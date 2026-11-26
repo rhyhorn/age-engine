@@ -3,8 +3,10 @@ import {
   CHAR_ADVANCE,
   drawText,
   easeInOutQuad,
+  easeOutQuad,
   linear,
   measureText,
+  REPEAT_INTERVAL,
   Tween,
   type ButtonMask,
   type Easing,
@@ -41,6 +43,9 @@ const START_DURATION = 14;
 // С ящиком игрок идёт в полтора раза медленнее и с разгоном и торможением на
 // каждой клетке — так чувствуется вес ящика.
 const PUSH_DURATION = 12;
+// Отмена хода (B) быстрее обычного шага: равна интервалу автоповтора кнопок,
+// чтобы при зажатой B ходы отматывались подряд без остановок.
+const UNDO_DURATION = REPEAT_INTERVAL;
 // Сколько тиков нужно держать стрелку, чтобы игрок пошёл дальше сам.
 const HOLD_DELAY = START_DURATION;
 
@@ -55,6 +60,8 @@ interface MoveAnimation {
   readonly move: Move;
   // Сколько клетки ещё осталось пройти: от 1 в начале шага до 0 в конце.
   readonly remaining: Tween;
+  // Отмена хода: игрок пятится назад, не разворачиваясь.
+  readonly isUndo: boolean;
 }
 
 type Mode = 'playing' | 'paused' | 'won';
@@ -148,6 +155,10 @@ export class LevelScene implements Scene {
       this.pauseMenu.open();
       return;
     }
+    if (input.isRepeated(Button.B)) {
+      this.undo();
+      return;
+    }
     // При нескольких направлениях сразу берётся первое по списку.
     const pressed = DIRECTIONS.find(([button]) => input.isPressed(button));
     if (pressed) this.queuedStep = pressed[1];
@@ -160,7 +171,8 @@ export class LevelScene implements Scene {
     const step = this.queuedStep ?? held?.[1];
     // Продолжение ходьбы без остановки: шаг по удержанию сразу после шага без
     // ящика. Во всех остальных случаях игрок трогается с места.
-    const keepsWalking = this.queuedStep === null && this.animation?.move.pushedBox === null;
+    const keepsWalking =
+      this.queuedStep === null && this.animation?.move.pushedBox === null && !this.animation.isUndo;
     this.queuedStep = null;
     if (!step) return;
 
@@ -169,13 +181,30 @@ export class LevelScene implements Scene {
     const move = this.board.tryMove(step);
     if (!move) return;
 
-    this.animation = { move, remaining: this.stepTween(move, keepsWalking) };
+    this.animation = { move, remaining: this.stepTween(move, keepsWalking), isUndo: false };
     this.moves++;
     if (this.board.isSolved()) {
       this.mode = 'won';
       this.wonAtTick = tick;
       this.winMenu.open(`MOVES ${this.moves}`);
     }
+  }
+
+  // Поле возвращается в состояние до последнего хода сразу, а на экране игрок
+  // (и ящик, если ход его сдвигал) отъезжает назад.
+  private undo(): void {
+    const move = this.board.undo();
+    if (!move) return;
+
+    const { dx, dy } = move.direction;
+    this.facing = facingOf(move.direction);
+    this.queuedStep = null;
+    this.moves--;
+    this.animation = {
+      move: { direction: { dx: -dx, dy: -dy }, pushedBox: move.pushedBox },
+      remaining: new Tween(1, 0, UNDO_DURATION, easeOutQuad),
+      isUndo: true,
+    };
   }
 
   private stepTween(move: Move, keepsWalking: boolean): Tween {

@@ -15,6 +15,9 @@ export class Board {
   readonly level: Level;
   private playerPos: Point;
   private readonly boxPositions: Point[];
+  // Сделанные ходы по порядку. Ход обратим: игрок и сдвинутый ящик
+  // возвращаются на клетку назад, поэтому хранить снимки поля не нужно.
+  private readonly history: Move[] = [];
 
   constructor(level: Level) {
     this.level = level;
@@ -47,7 +50,23 @@ export class Board {
     if (boxIndex !== -1) this.boxPositions[boxIndex] = { x: next.x + dx, y: next.y + dy };
 
     this.playerPos = next;
-    return { direction, pushedBox: boxIndex === -1 ? null : boxIndex };
+    const move = { direction, pushedBox: boxIndex === -1 ? null : boxIndex };
+    this.history.push(move);
+    return move;
+  }
+
+  // Отменяет последний ход и возвращает его (поле уже в состоянии до хода)
+  // или null, если отменять нечего.
+  undo(): Move | null {
+    const move = this.history.pop();
+    if (!move) return null;
+    const { dx, dy } = move.direction;
+    this.playerPos = { x: this.playerPos.x - dx, y: this.playerPos.y - dy };
+    if (move.pushedBox !== null) {
+      const box = this.boxPositions[move.pushedBox]!;
+      this.boxPositions[move.pushedBox] = { x: box.x - dx, y: box.y - dy };
+    }
+    return move;
   }
 
   isSolved(): boolean {
