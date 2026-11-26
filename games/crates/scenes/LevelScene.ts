@@ -2,7 +2,9 @@ import {
   Button,
   CHAR_ADVANCE,
   drawText,
+  easeOutQuad,
   measureText,
+  Tween,
   type ButtonMask,
   type FrameBuffer,
   type Input,
@@ -13,9 +15,9 @@ import {
   slideRight,
 } from 'age';
 import { TILES_IMAGE } from '../assetPaths.ts';
-import { Board, type Direction } from '../board.ts';
+import { Board, type Direction, type Move } from '../board.ts';
 import { FIELD_COLUMNS, FIELD_ROWS, GRID_COLUMNS, HUD_TOP, TILE_SIZE } from '../grid.ts';
-import { parseLevel, type Level } from '../level.ts';
+import { parseLevel, type Level, type Point } from '../level.ts';
 import { LEVELS } from '../levels.ts';
 import { HUD_BG, HUD_LABEL, HUD_VALUE } from '../palette.ts';
 import { PanelMenu } from '../PanelMenu.ts';
@@ -26,6 +28,16 @@ const HUD_TEXT_Y = HUD_TOP + 4;
 
 // Пауза перед экраном победы, чтобы игрок увидел, как последний ящик встал на место.
 const WIN_PANEL_DELAY = 30;
+
+// Длительность шага на одну клетку. Равна интервалу автоповтора ввода, чтобы
+// при удержании стрелки игрок шёл ровно, без остановок между клетками.
+const MOVE_DURATION = 6;
+
+interface MoveAnimation {
+  readonly move: Move;
+  // Сколько клетки ещё осталось пройти: от 1 в начале шага до 0 в конце.
+  readonly remaining: Tween;
+}
 
 type Mode = 'playing' | 'paused' | 'won';
 
@@ -48,6 +60,10 @@ export class LevelScene implements Scene {
   private moves = 0;
   private mode: Mode = 'playing';
   private wonAtTick = 0;
+  private animation: MoveAnimation | null = null;
+  // Направление, нажатое во время анимации шага: выполнится сразу после неё,
+  // чтобы быстрые нажатия не терялись.
+  private queuedStep: Direction | null = null;
 
   constructor(levelIndex = 0) {
     this.levelIndex = levelIndex;
@@ -87,6 +103,8 @@ export class LevelScene implements Scene {
   }
 
   update({ input, tick }: SceneContext): void {
+    if (this.mode !== 'paused') this.animation?.remaining.update();
+
     switch (this.mode) {
       case 'paused':
         this.pauseMenu.update(input);
@@ -113,15 +131,25 @@ export class LevelScene implements Scene {
       return;
     }
     // Один шаг за тик: при нескольких зажатых направлениях берётся первое по списку.
-    const step = DIRECTIONS.find(([button]) => input.isRepeated(button));
-    if (!step || !this.board.tryMove(step[1])) return;
+    const pressed = DIRECTIONS.find(([button]) => input.isRepeated(button));
+    if (pressed) this.queuedStep = pressed[1];
+    if (this.isAnimating() || !this.queuedStep) return;
 
+    const move = this.board.tryMove(this.queuedStep);
+    this.queuedStep = null;
+    if (!move) return;
+
+    this.animation = { move, remaining: new Tween(1, 0, MOVE_DURATION, easeOutQuad) };
     this.moves++;
     if (this.board.isSolved()) {
       this.mode = 'won';
       this.wonAtTick = tick;
       this.winMenu.open(`MOVES ${this.moves}`);
     }
+  }
+
+  private isAnimating(): boolean {
+    return this.animation !== null && !this.animation.remaining.isDone;
   }
 
   private isWinPanelVisible(tick: number): boolean {
@@ -132,6 +160,8 @@ export class LevelScene implements Scene {
     this.board = new Board(this.level);
     this.moves = 0;
     this.mode = 'playing';
+    this.animation = null;
+    this.queuedStep = null;
   }
 
   private drawField(screen: FrameBuffer): void {
@@ -148,20 +178,42 @@ export class LevelScene implements Scene {
       for (let x = 0; x < level.width; x++) {
         const i = y * level.width + x;
         const tile = level.tiles[i];
-        if (tile === 'wall') this.drawCell(screen, tiles.wall, x, y);
-        if (tile === 'floor') this.drawCell(screen, level.targets[i] ? tiles.target : tiles.floor, x, y);
+        if (tile === 'wall') this.drawCell(screen, tiles.wall, { x, y });
+        if (tile === 'floor') this.drawCell(screen, level.targets[i] ? tiles.target : tiles.floor, { x, y });
       }
     }
 
-    for (const box of board.boxes) {
-      this.drawCell(screen, board.isTarget(box) ? tiles.boxOnTarget : tiles.box, box.x, box.y);
-    }
+    board.boxes.forEach((box, index) => {
+      // Подсветка цели включается, только когда ящик доехал до неё.
+      const sprite = board.isTarget(box) && !this.isMoving(index) ? tiles.boxOnTarget : tiles.box;
+      this.drawCell(screen, sprite, this.animatedPosition(box, index));
+    });
 
-    this.drawCell(screen, tiles.player, board.player.x, board.player.y);
+    this.drawCell(screen, tiles.player, this.animatedPosition(board.player, null));
   }
 
-  private drawCell(screen: FrameBuffer, sprite: Sprite, x: number, y: number): void {
-    screen.drawSprite(sprite, (this.offsetColumn + x) * TILE_SIZE, (this.offsetRow + y) * TILE_SIZE);
+  // boxIndex === null — игрок.
+  private isMoving(boxIndex: number | null): boolean {
+    if (!this.isAnimating()) return false;
+    return boxIndex === null || this.animation!.move.pushedBox === boxIndex;
+  }
+
+  // Логическая позиция на поле уже конечная, поэтому во время шага объект
+  // рисуется со сдвигом назад, против направления движения.
+  private animatedPosition(cell: Point, boxIndex: number | null): Point {
+    if (!this.isMoving(boxIndex)) return cell;
+    const { move, remaining } = this.animation!;
+    return {
+      x: cell.x - move.direction.dx * remaining.value,
+      y: cell.y - move.direction.dy * remaining.value,
+    };
+  }
+
+  // Позиция — в клетках, может быть дробной во время анимации.
+  private drawCell(screen: FrameBuffer, sprite: Sprite, { x, y }: Point): void {
+    const left = Math.round((this.offsetColumn + x) * TILE_SIZE);
+    const top = Math.round((this.offsetRow + y) * TILE_SIZE);
+    screen.drawSprite(sprite, left, top);
   }
 
   private drawHud(screen: FrameBuffer): void {

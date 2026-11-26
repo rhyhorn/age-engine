@@ -8,6 +8,15 @@ export {
   slideRight,
   type Transition,
 } from "./core/Transition.ts";
+export { Tween, lerp } from "./animation/Tween.ts";
+export {
+  easeInOutQuad,
+  easeInQuad,
+  easeOutCubic,
+  easeOutQuad,
+  linear,
+  type Easing,
+} from "./animation/easing.ts";
 export { Assets } from "./assets/Assets.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export type { Bitmap } from "./graphics/Bitmap.ts";

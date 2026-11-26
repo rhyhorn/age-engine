@@ -5,6 +5,12 @@ export interface Direction {
   readonly dy: number;
 }
 
+export interface Move {
+  readonly direction: Direction;
+  // Индекс сдвинутого ящика в `boxes` или null, если игрок шагнул на пустой пол.
+  readonly pushedBox: number | null;
+}
+
 export class Board {
   readonly level: Level;
   private playerPos: Point;
@@ -24,19 +30,20 @@ export class Board {
     return this.boxPositions;
   }
 
-  tryMove({ dx, dy }: Direction): boolean {
+  tryMove(direction: Direction): Move | null {
+    const { dx, dy } = direction;
     const next = { x: this.playerPos.x + dx, y: this.playerPos.y + dy };
-    if (this.isWall(next)) return false;
+    if (this.isWall(next)) return null;
 
     const boxIndex = this.boxIndexAt(next);
     if (boxIndex !== -1) {
       const behind = { x: next.x + dx, y: next.y + dy };
-      if (this.isWall(behind) || this.boxIndexAt(behind) !== -1) return false;
+      if (this.isWall(behind) || this.boxIndexAt(behind) !== -1) return null;
       this.boxPositions[boxIndex] = behind;
     }
 
     this.playerPos = next;
-    return true;
+    return { direction, pushedBox: boxIndex === -1 ? null : boxIndex };
   }
 
   isSolved(): boolean {
