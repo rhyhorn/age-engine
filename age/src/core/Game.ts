@@ -17,3 +17,9 @@ export interface Game {
 
   draw(screen: FrameBuffer, ctx: GameContext): void;
 }
+
+/**
+ * То, что модуль игры экспортирует по умолчанию. Движок вызывает фабрику на
+ * каждый запуск, поэтому всё состояние игры создаётся внутри неё.
+ */
+export type GameFactory = () => Game;

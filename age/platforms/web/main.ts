@@ -1,4 +1,4 @@
-import { runGame, type Game } from "age";
+import { runGame, type GameFactory } from "age";
 import { WebPlatform } from "./WebPlatform.ts";
 
 /**
@@ -6,7 +6,7 @@ import { WebPlatform } from "./WebPlatform.ts";
  * Все игры находятся автоматически: games/<имя>/main.ts.
  * Запуск игры: /?game=<имя>. Без параметра — список игр.
  */
-const games = import.meta.glob<{ default: Game }>("../../../games/*/main.ts");
+const games = import.meta.glob<{ default: GameFactory }>("../../../games/*/main.ts");
 
 const byName = new Map(
   Object.entries(games).map(([path, load]) => [path.split("/").at(-2)!, load] as const),
@@ -36,7 +36,8 @@ async function start(): Promise<void> {
   const load = byName.get(name);
   if (!load) return showError(`Игра «${name}» не найдена.`);
 
-  const { default: game } = await load();
+  const { default: createGame } = await load();
+  const game = createGame();
   document.title = `${game.title} — AGE`;
   const canvas = document.createElement("canvas");
   document.body.replaceChildren(canvas);

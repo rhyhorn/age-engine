@@ -2,10 +2,12 @@ import {
   Button,
   CHAR_ADVANCE,
   drawText,
-  easeOutQuad,
+  easeInOutQuad,
+  linear,
   measureText,
   Tween,
   type ButtonMask,
+  type Easing,
   type FrameBuffer,
   type Input,
   type Scene,
@@ -15,15 +17,14 @@ import {
   slideLeft,
   slideRight,
 } from 'age';
-import { PLAYER_IMAGE, TILES_IMAGE } from '../assetPaths.ts';
 import { Board, type Direction, type Move } from '../board.ts';
 import { FIELD_COLUMNS, FIELD_ROWS, GRID_COLUMNS, HUD_TOP, TILE_SIZE } from '../grid.ts';
 import { parseLevel, type Level, type Point } from '../level.ts';
 import { LEVELS } from '../levels.ts';
 import { HUD_BG, HUD_LABEL, HUD_VALUE } from '../palette.ts';
 import { PanelMenu } from '../PanelMenu.ts';
-import { facingOf, slicePlayer, type Facing, type PlayerAnimations, type Pose } from '../player.ts';
-import { sliceTiles, type TileSprites } from '../tiles.ts';
+import { facingOf, type Facing, type Pose } from '../player.ts';
+import type { Resources } from '../resources.ts';
 import { TitleScene } from './TitleScene.ts';
 
 const HUD_TEXT_Y = HUD_TOP + 4;
@@ -31,9 +32,24 @@ const HUD_TEXT_Y = HUD_TOP + 4;
 // Пауза перед экраном победы, чтобы игрок увидел, как последний ящик встал на место.
 const WIN_PANEL_DELAY = 30;
 
-// Длительность шага на одну клетку. Равна интервалу автоповтора ввода, чтобы
-// при удержании стрелки игрок шёл ровно, без остановок между клетками.
-const MOVE_DURATION = 6;
+// Длительность шага на одну клетку, в тиках, когда игрок уже идёт.
+const WALK_DURATION = 8;
+// Первый шаг с места длиннее: это окно, за которое можно отпустить стрелку и
+// пройти ровно одну клетку. Чтобы не было паузы, решение «идти дальше»
+// принимается ровно в конце этого шага (HOLD_DELAY).
+const START_DURATION = 14;
+// С ящиком игрок идёт в полтора раза медленнее и с разгоном и торможением на
+// каждой клетке — так чувствуется вес ящика.
+const PUSH_DURATION = 12;
+// Сколько тиков нужно держать стрелку, чтобы игрок пошёл дальше сам.
+const HOLD_DELAY = START_DURATION;
+
+// Разгон с места: скорость растёт равномерно и к концу клетки становится
+// скоростью ходьбы, поэтому переход в следующий шаг идёт без рывка.
+// Производная в конце равна START_DURATION / WALK_DURATION; нужно
+// START_DURATION <= 2 * WALK_DURATION, иначе в начале шага будет откат назад.
+const START_ACCELERATION = START_DURATION / WALK_DURATION - 1;
+const startFromRest: Easing = (t) => START_ACCELERATION * t * t + (1 - START_ACCELERATION) * t;
 
 interface MoveAnimation {
   readonly move: Move;
@@ -51,17 +67,17 @@ const DIRECTIONS: readonly (readonly [ButtonMask, Direction])[] = [
 ];
 
 export class LevelScene implements Scene {
+  private readonly resources: Resources;
   private readonly levelIndex: number;
+  private readonly level: Level;
+  private readonly offsetColumn: number;
+  private readonly offsetRow: number;
+  private readonly playerSprite: SpriteAnimator;
+  // Пункты меню переключают сцены, а SceneManager доступен только из контекста.
   private pauseMenu!: PanelMenu;
   private winMenu!: PanelMenu;
-  private tiles!: TileSprites;
-  private playerAnimations!: PlayerAnimations;
-  private playerSprite!: SpriteAnimator;
   private facing: Facing = 'down';
-  private level!: Level;
-  private board!: Board;
-  private offsetColumn = 0;
-  private offsetRow = 0;
+  private board: Board;
   private moves = 0;
   private mode: Mode = 'playing';
   private wonAtTick = 0;
@@ -70,25 +86,25 @@ export class LevelScene implements Scene {
   // чтобы быстрые нажатия не терялись.
   private queuedStep: Direction | null = null;
 
-  constructor(levelIndex = 0) {
+  constructor(resources: Resources, levelIndex = 0) {
+    this.resources = resources;
     this.levelIndex = levelIndex;
-  }
-
-  enter({ assets, scenes }: SceneContext): void {
-    this.tiles = sliceTiles(assets.image(TILES_IMAGE));
-    this.playerAnimations = slicePlayer(assets.image(PLAYER_IMAGE));
-    this.playerSprite = new SpriteAnimator(this.playerAnimations.down.idle);
-    this.level = parseLevel(LEVELS[this.levelIndex]!);
+    this.level = parseLevel(LEVELS[levelIndex]!);
     // Сдвиг целым числом тайлов, чтобы уровень совпадал с сеткой фона.
     this.offsetColumn = Math.floor((FIELD_COLUMNS - this.level.width) / 2);
     this.offsetRow = Math.floor((FIELD_ROWS - this.level.height) / 2);
+    this.playerSprite = new SpriteAnimator(resources.player.down.idle);
+    this.board = new Board(this.level);
+  }
+
+  enter({ scenes }: SceneContext): void {
 
     this.pauseMenu = new PanelMenu({
       title: 'PAUSED',
       items: [
         { label: 'CONTINUE', onSelect: () => (this.mode = 'playing') },
         { label: 'RESTART', onSelect: () => this.restart() },
-        { label: 'MAIN MENU', onSelect: () => scenes.switchTo(new TitleScene(), slideRight()) },
+        { label: 'MAIN MENU', onSelect: () => scenes.switchTo(new TitleScene(this.resources), slideRight()) },
       ],
       onBack: () => (this.mode = 'playing'),
     });
@@ -100,13 +116,11 @@ export class LevelScene implements Scene {
       items: [
         {
           label: isLast ? 'START OVER' : 'NEXT LEVEL',
-          onSelect: () => scenes.switchTo(new LevelScene(nextIndex), slideLeft()),
+          onSelect: () => scenes.switchTo(new LevelScene(this.resources, nextIndex), slideLeft()),
         },
         { label: 'REPLAY', onSelect: () => this.restart() },
       ],
     });
-
-    this.restart();
   }
 
   update({ input, tick }: SceneContext): void {
@@ -118,7 +132,7 @@ export class LevelScene implements Scene {
     this.animation?.remaining.update();
     if (this.mode === 'won' && this.isWinPanelVisible(tick)) this.winMenu.update(input);
     if (this.mode === 'playing') this.updatePlaying(input, tick);
-    this.updatePlayerSprite();
+    this.updatePlayerSprite(input);
   }
 
   draw(screen: FrameBuffer, { tick }: SceneContext): void {
@@ -134,18 +148,28 @@ export class LevelScene implements Scene {
       this.pauseMenu.open();
       return;
     }
-    // Один шаг за тик: при нескольких зажатых направлениях берётся первое по списку.
-    const pressed = DIRECTIONS.find(([button]) => input.isRepeated(button));
+    // При нескольких направлениях сразу берётся первое по списку.
+    const pressed = DIRECTIONS.find(([button]) => input.isPressed(button));
     if (pressed) this.queuedStep = pressed[1];
-    if (this.isAnimating() || !this.queuedStep) return;
+    if (this.isAnimating()) return;
+
+    // Шаги разной длины (с ящиком и без), поэтому вместо автоповтора с
+    // фиксированным интервалом: шаг закончился, а кнопку держат дольше
+    // HOLD_DELAY — сразу следующий шаг, без остановки между клетками.
+    const held = DIRECTIONS.find(([button]) => input.heldTicks(button) >= HOLD_DELAY);
+    const step = this.queuedStep ?? held?.[1];
+    // Продолжение ходьбы без остановки: шаг по удержанию сразу после шага без
+    // ящика. Во всех остальных случаях игрок трогается с места.
+    const keepsWalking = this.queuedStep === null && this.animation?.move.pushedBox === null;
+    this.queuedStep = null;
+    if (!step) return;
 
     // Поворачивается и при упоре в стену — видно, куда игрок пытался пойти.
-    this.facing = facingOf(this.queuedStep);
-    const move = this.board.tryMove(this.queuedStep);
-    this.queuedStep = null;
+    this.facing = facingOf(step);
+    const move = this.board.tryMove(step);
     if (!move) return;
 
-    this.animation = { move, remaining: new Tween(1, 0, MOVE_DURATION, easeOutQuad) };
+    this.animation = { move, remaining: this.stepTween(move, keepsWalking) };
     this.moves++;
     if (this.board.isSolved()) {
       this.mode = 'won';
@@ -154,13 +178,29 @@ export class LevelScene implements Scene {
     }
   }
 
-  private updatePlayerSprite(): void {
+  private stepTween(move: Move, keepsWalking: boolean): Tween {
+    if (move.pushedBox !== null) return new Tween(1, 0, PUSH_DURATION, easeInOutQuad);
+    if (keepsWalking) return new Tween(1, 0, WALK_DURATION, linear);
+    return new Tween(1, 0, START_DURATION, startFromRest);
+  }
+
+  private updatePlayerSprite(input: Input): void {
     let pose: Pose = 'idle';
     if (this.isAnimating()) pose = this.animation!.move.pushedBox === null ? 'walk' : 'push';
+    else if (this.isPushingAgainstObstacle(input)) pose = 'push';
     // play не перезапускает ту же анимацию, поэтому при ходьбе подряд цикл
     // кадров продолжается с клетки на клетку.
-    this.playerSprite.play(this.playerAnimations[this.facing][pose]);
+    this.playerSprite.play(this.resources.player[this.facing][pose]);
     this.playerSprite.update();
+  }
+
+  // Стрелка зажата в сторону стены или ящика, который некуда сдвинуть: игрок
+  // упирается руками, хотя хода нет.
+  private isPushingAgainstObstacle(input: Input): boolean {
+    if (this.mode !== 'playing') return false;
+    const entry = DIRECTIONS.find(([, direction]) => facingOf(direction) === this.facing);
+    if (!entry || !input.isDown(entry[0])) return false;
+    return !this.board.canMove(entry[1]);
   }
 
   private isAnimating(): boolean {
@@ -178,11 +218,12 @@ export class LevelScene implements Scene {
     this.animation = null;
     this.queuedStep = null;
     this.facing = 'down';
-    this.playerSprite.play(this.playerAnimations.down.idle);
+    this.playerSprite.play(this.resources.player.down.idle);
   }
 
   private drawField(screen: FrameBuffer): void {
-    const { tiles, board } = this;
+    const { board } = this;
+    const { tiles } = this.resources;
     const { level } = board;
 
     for (let row = 0; row < FIELD_ROWS; row++) {

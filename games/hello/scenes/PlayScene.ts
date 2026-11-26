@@ -2,33 +2,35 @@ import {
   Button,
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
-  Sprite,
   drawTextCentered,
   slideRight,
   type FrameBuffer,
+  type Sprite,
   type Scene,
   type SceneContext,
 } from 'age';
-import { HERO_IMAGE } from '../assetPaths.ts';
 import { BG, DIM } from '../palette.ts';
+import type { Resources } from '../resources.ts';
 import { TitleScene } from './TitleScene.ts';
 
 const HERO_SPEED = 2;
 
 export class PlayScene implements Scene {
-  private hero!: Sprite;
-  private x = 0;
-  private y = 0;
+  private readonly resources: Resources;
+  private readonly hero: Sprite;
+  private x: number;
+  private y: number;
 
-  enter({ assets }: SceneContext): void {
-    this.hero = new Sprite(assets.image(HERO_IMAGE));
+  constructor(resources: Resources) {
+    this.resources = resources;
+    this.hero = resources.hero;
     this.x = Math.floor((SCREEN_WIDTH - this.hero.width) / 2);
     this.y = Math.floor((SCREEN_HEIGHT - this.hero.height) / 2);
   }
 
   update({ input, scenes }: SceneContext): void {
     if (input.isPressed(Button.B)) {
-      scenes.switchTo(new TitleScene(), slideRight());
+      scenes.switchTo(new TitleScene(this.resources), slideRight());
       return;
     }
     if (input.isDown(Button.Left)) this.x -= HERO_SPEED;

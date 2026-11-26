@@ -1,14 +1,17 @@
 import { SceneManager, type Game } from 'age';
-import { IMAGES } from './assetPaths.ts';
+import { loadResources } from './resources.ts';
 import { TitleScene } from './scenes/TitleScene.ts';
 
-const scenes = new SceneManager(new TitleScene());
+export default function createGame(): Game {
+  let scenes: SceneManager;
 
-const game: Game = {
-  title: 'Crates',
-  init: ({ assets }) => assets.loadImages(IMAGES),
-  update: (ctx) => scenes.update(ctx),
-  draw: (screen, ctx) => scenes.draw(screen, ctx),
-};
-
-export default game;
+  return {
+    title: 'Crates',
+    async init({ assets }) {
+      const resources = await loadResources(assets);
+      scenes = new SceneManager(new TitleScene(resources));
+    },
+    update: (ctx) => scenes.update(ctx),
+    draw: (screen, ctx) => scenes.draw(screen, ctx),
+  };
+}

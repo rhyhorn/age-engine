@@ -30,17 +30,21 @@ export class Board {
     return this.boxPositions;
   }
 
+  canMove({ dx, dy }: Direction): boolean {
+    const next = { x: this.playerPos.x + dx, y: this.playerPos.y + dy };
+    if (this.isWall(next)) return false;
+    if (this.boxIndexAt(next) === -1) return true;
+    const behind = { x: next.x + dx, y: next.y + dy };
+    return !this.isWall(behind) && this.boxIndexAt(behind) === -1;
+  }
+
   tryMove(direction: Direction): Move | null {
+    if (!this.canMove(direction)) return null;
+
     const { dx, dy } = direction;
     const next = { x: this.playerPos.x + dx, y: this.playerPos.y + dy };
-    if (this.isWall(next)) return null;
-
     const boxIndex = this.boxIndexAt(next);
-    if (boxIndex !== -1) {
-      const behind = { x: next.x + dx, y: next.y + dy };
-      if (this.isWall(behind) || this.boxIndexAt(behind) !== -1) return null;
-      this.boxPositions[boxIndex] = behind;
-    }
+    if (boxIndex !== -1) this.boxPositions[boxIndex] = { x: next.x + dx, y: next.y + dy };
 
     this.playerPos = next;
     return { direction, pushedBox: boxIndex === -1 ? null : boxIndex };

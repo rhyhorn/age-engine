@@ -13,34 +13,83 @@
 загружают заранее — в `init` игры: движок дождётся окончания `init` и только
 потом запустит цикл.
 
-```ts
-import { SceneManager, type Game } from 'age';
+### Рекомендуемый способ: объект `Resources`
 
-const scenes = new SceneManager(new TitleScene());
-
-const game: Game = {
-  title: 'My Game',
-  init: ({ assets }) => assets.loadImages(['sprites/hero.png', 'sprites/enemies.png']),
-  update: (ctx) => scenes.update(ctx),
-  draw: (screen, ctx) => scenes.draw(screen, ctx),
-};
-```
-
-После загрузки картинка берётся синхронно, где угодно:
+Загрузите всё в `init` и сразу превратите картинки в то, что нужно игре:
+спрайты, нарезанные листы кадров, анимации. Получится один типизированный
+объект, который сцены принимают в конструкторе:
 
 ```ts
-enter({ assets }: SceneContext): void {
-  this.hero = new Sprite(assets.image('sprites/hero.png'));
+// games/my-game/resources.ts
+import { Sprite, spriteSheet, type Assets } from 'age';
+
+export interface Resources {
+  readonly hero: Sprite;
+  readonly coins: readonly Sprite[];
+}
+
+export async function loadResources(assets: Assets): Promise<Resources> {
+  const [hero, coins] = await Promise.all([
+    assets.loadImage('sprites/hero.png'),
+    assets.loadImage('sprites/coins.png'),
+  ]);
+  return { hero: new Sprite(hero), coins: spriteSheet(coins, 8, 8) };
 }
 ```
 
-Пути удобно держать константами в одном файле игры, чтобы не опечататься
-и видеть полный список для `loadImages`:
+```ts
+// games/my-game/main.ts
+import { SceneManager, type Game } from 'age';
+import { loadResources } from './resources.ts';
+import { TitleScene } from './scenes/TitleScene.ts';
+
+export default function createGame(): Game {
+  let scenes: SceneManager;
+  return {
+    title: 'My Game',
+    async init({ assets }) {
+      const resources = await loadResources(assets);
+      scenes = new SceneManager(new TitleScene(resources));
+    },
+    update: (ctx) => scenes.update(ctx),
+    draw: (screen, ctx) => scenes.draw(screen, ctx),
+  };
+}
+```
 
 ```ts
-// games/my-game/assetPaths.ts
-export const HERO_IMAGE = 'sprites/hero.png';
-export const IMAGES = [HERO_IMAGE];
+// games/my-game/scenes/TitleScene.ts
+export class TitleScene implements Scene {
+  private readonly resources: Resources;
+
+  constructor(resources: Resources) {
+    this.resources = resources;
+  }
+
+  draw(screen: FrameBuffer): void {
+    screen.drawSprite(this.resources.hero, 10, 10);
+  }
+  // ...
+}
+```
+
+Что это даёт:
+
+- пути к файлам записаны в одном месте — в `resources.ts`;
+- опечатку в имени поля находит проверка типов, а не запуск игры;
+- листы кадров нарезаются один раз, а не при каждом входе в сцену;
+- сцене не нужен `enter`, чтобы достать картинки, и её поля могут быть
+  `readonly`.
+
+### Доступ по пути
+
+Загруженную картинку можно взять и синхронно, по пути: `assets.image(path)`.
+Это удобно, если ресурсов много и заводить поле под каждый неудобно:
+
+```ts
+await assets.loadImages(['sprites/hero.png', 'sprites/enemies.png']);
+// позже, где угодно:
+const hero = new Sprite(assets.image('sprites/hero.png'));
 ```
 
 ## `Assets`

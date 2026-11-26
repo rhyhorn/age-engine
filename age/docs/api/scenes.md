@@ -6,22 +6,27 @@
 
 ## Подключение
 
-Игра создаёт `SceneManager` с первой сценой и передаёт ему `update` и `draw`:
+Игра создаёт `SceneManager` с первой сценой и передаёт ему `update` и `draw`.
+`SceneManager` создают внутри [фабрики игры](game.md#gamefactory), а не на
+верхнем уровне модуля:
 
 ```ts
 import { SceneManager, type Game } from 'age';
 import { TitleScene } from './TitleScene.ts';
 
-const scenes = new SceneManager(new TitleScene());
-
-const game: Game = {
-  title: 'My Game',
-  update: (ctx) => scenes.update(ctx),
-  draw: (screen, ctx) => scenes.draw(screen, ctx),
-};
-
-export default game;
+export default function createGame(): Game {
+  const scenes = new SceneManager(new TitleScene());
+  return {
+    title: 'My Game',
+    update: (ctx) => scenes.update(ctx),
+    draw: (screen, ctx) => scenes.draw(screen, ctx),
+  };
+}
 ```
+
+Если сценам нужны ресурсы, создайте `SceneManager` в `init` после загрузки и
+передайте ресурсы первой сцене в конструкторе. Как это сделать — в разделе
+[объект `Resources`](assets.md#рекомендуемый-способ-объект-resources).
 
 ## `Scene`
 
@@ -41,7 +46,11 @@ interface Scene {
 | `update` | Каждый шаг логики, пока сцена активна. Во время анимированного перехода не вызывается. |
 | `draw` | Каждый кадр, пока сцена активна или участвует в переходе. Может быть вызван раньше первого `update` — состояние должно быть готово уже после `enter`. |
 
-Сцену удобно делать классом:
+Сцену удобно делать классом. Всё, что сцене нужно и что не зависит от
+контекста (ресурсы, номер уровня), передавайте в конструктор: тогда поля
+готовы сразу и могут быть `readonly`. В `enter` остаётся только то, что
+требует `SceneContext`, например пункты меню, которые вызывают
+`scenes.switchTo`.
 
 ```ts
 import { Button, drawTextCentered, rgb, type FrameBuffer, type Scene, type SceneContext } from 'age';

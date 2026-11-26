@@ -8,14 +8,21 @@ import {
   type SceneContext,
 } from 'age';
 import { ACCENT, BG, DIM, FG } from '../palette.ts';
+import type { Resources } from '../resources.ts';
 import { PlayScene } from './PlayScene.ts';
 
 export class TitleScene implements Scene {
+  private readonly resources: Resources;
+  // Пункты меню переключают сцены, а SceneManager доступен только из контекста.
   private menu!: Menu;
+
+  constructor(resources: Resources) {
+    this.resources = resources;
+  }
 
   enter({ scenes }: SceneContext): void {
     this.menu = new Menu(
-      [{ label: 'START', onSelect: () => scenes.switchTo(new PlayScene(), slideLeft()) }, { label: 'EXIT' }],
+      [{ label: 'START', onSelect: () => scenes.switchTo(new PlayScene(this.resources), slideLeft()) }, { label: 'EXIT' }],
       { textColor: FG, selectedTextColor: BG, barColor: ACCENT, barWidth: 80 },
     );
   }

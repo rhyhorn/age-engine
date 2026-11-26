@@ -52,16 +52,20 @@ npm run build          # typecheck + статическая сборка в dist
 ## Как устроена игра
 
 Игра — папка `games/<имя>/` с файлом `main.ts`, который по умолчанию
-экспортирует объект `Game` (`title`, необязательный `init`, `update`, `draw`).
+экспортирует фабрику `() => Game` (`GameFactory`; `Game` — `title`,
+необязательный `init`, `update`, `draw`). Всё состояние игры создаётся внутри
+фабрики, не на верхнем уровне модуля.
 Движок импортируется только как `"age"` (алиас на `age/src/index.ts`).
 `update` вызывается 60 раз в секунду, `draw` рисует в `FrameBuffer` 320×240.
 Встроенный шрифт — 5×8, только ASCII (кириллицы пока нет).
 Игры с несколькими экранами строятся из сцен (`Scene`, `SceneManager` в
 `age/src/core/Scene.ts`); `games/hello` — пример.
 
-Структура игры: `main.ts`, `assetPaths.ts`, `palette.ts`, `scenes/`,
-`assets/` (ресурсы, напр. `assets/sprites/*.png`). Игра загружает ресурсы в
-`init` через `ctx.assets` по пути относительно своей `assets/`.
+Структура игры: `main.ts`, `resources.ts`, `palette.ts`, `scenes/`,
+`assets/` (ресурсы, напр. `assets/sprites/*.png`). `resources.ts` в `init`
+загружает ресурсы через `ctx.assets` (путь относительно своей `assets/`) и
+нарезает их в типизированный объект `Resources`; сцены получают его в
+конструкторе.
 Веб-платформа сопоставляет эти пути с URL через `import.meta.glob`
 (`games/*/assets/**`); в сборке ресурсы — отдельные файлы
 (`assetsInlineLimit: 0`).

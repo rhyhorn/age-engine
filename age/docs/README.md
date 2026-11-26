@@ -8,7 +8,7 @@ AGE (Another Game Engine) — движок для вымышленной кон�
 - [Быстрый старт](getting-started.md) — как создать и запустить игру.
 - [Режим отладки](debug.md) — FPS, время кадра и память поверх игры (F3).
 - Справочник API:
-  - [Игра и игровой цикл](api/game.md) — `Game`, `GameContext`, `TICKS_PER_SECOND`.
+  - [Игра и игровой цикл](api/game.md) — `GameFactory`, `Game`, `GameContext`, `TICKS_PER_SECOND`.
   - [Сцены](api/scenes.md) — `Scene`, `SceneManager`, переходы между экранами.
   - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты, текст.
   - [Анимация](api/animation.md) — `Tween`, `lerp`, функции сглаживания, `SpriteAnimator`.

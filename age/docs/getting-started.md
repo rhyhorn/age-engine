@@ -9,19 +9,22 @@
 // games/my-game/main.ts
 import { drawTextCentered, rgb, type Game } from 'age';
 
-const game: Game = {
-  title: 'My Game',
+export default function createGame(): Game {
+  return {
+    title: 'My Game',
 
-  update() {},
+    update() {},
 
-  draw(screen) {
-    screen.clear(rgb(0, 0, 0));
-    drawTextCentered(screen, 116, 'HELLO', rgb(255, 255, 255));
-  },
-};
-
-export default game;
+    draw(screen) {
+      screen.clear(rgb(0, 0, 0));
+      drawTextCentered(screen, 116, 'HELLO', rgb(255, 255, 255));
+    },
+  };
+}
 ```
+
+`main.ts` экспортирует не сам объект игры, а функцию, которая его создаёт
+([`GameFactory`](api/game.md#gamefactory)): состояние игры живёт внутри неё.
 
 ## Структура папки игры
 
@@ -30,8 +33,8 @@ export default game;
 
 ```
 games/my-game/
-├── main.ts          — точка входа: экспортирует Game, загружает ресурсы
-├── assetPaths.ts    — пути к ресурсам константами + списки для загрузки
+├── main.ts          — точка входа: фабрика Game, создаёт SceneManager
+├── resources.ts     — загрузка ресурсов в типизированный объект Resources
 ├── palette.ts       — цвета игры
 ├── scenes/          — сцены, по файлу на сцену: TitleScene.ts, PlayScene.ts
 └── assets/          — ресурсы, доступны через ctx.assets

@@ -29,21 +29,25 @@ const ALL_BUTTONS: readonly ButtonMask[] = Object.values(Button);
 export class Input {
   private current: ButtonMask = 0;
   private previous: ButtonMask = 0;
-  private readonly heldTicks = new Map<ButtonMask, number>(ALL_BUTTONS.map((b) => [b, 0]));
+  private readonly heldCounts = new Map<ButtonMask, number>(ALL_BUTTONS.map((b) => [b, 0]));
 
   /** Вызывается движком один раз за шаг логики. */
   update(state: InputState): void {
     this.previous = this.current;
     this.current = state.buttons;
     for (const button of ALL_BUTTONS) {
-      this.heldTicks.set(button, this.isDown(button) ? this.heldTicks.get(button)! + 1 : 0);
+      this.heldCounts.set(button, this.isDown(button) ? this.heldCounts.get(button)! + 1 : 0);
     }
   }
 
   isRepeated(button: ButtonMask, delay = REPEAT_DELAY, interval = REPEAT_INTERVAL): boolean {
-    const held = this.heldTicks.get(button) ?? 0;
+    const held = this.heldCounts.get(button) ?? 0;
     if (held === 1) return true;
     return held > delay && (held - delay - 1) % interval === 0;
+  }
+
+  heldTicks(button: ButtonMask): number {
+    return this.heldCounts.get(button) ?? 0;
   }
 
   isDown(button: ButtonMask): boolean {

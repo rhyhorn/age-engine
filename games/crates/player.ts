@@ -11,10 +11,11 @@ export type PlayerAnimations = Readonly<Record<Facing, Readonly<Record<Pose, Spr
 const ROWS: readonly Facing[] = ['down', 'up', 'left', 'right'];
 const FRAMES_PER_ROW = 5;
 
-// Шаг на клетку длится 6 тиков: цикл ходьбы из 4 кадров по 3 тика — это два
-// шага, поэтому ноги чередуются от клетки к клетке. Толкание — кадр на клетку.
-const WALK_FRAME_TICKS = 3;
-const PUSH_FRAME_TICKS = 6;
+// Под длительность шагов в LevelScene: шаг 8 тиков, с ящиком — 12. Цикл
+// ходьбы из 4 кадров по 4 тика — это два шага, поэтому ноги чередуются от
+// клетки к клетке. Толкание — кадр на клетку.
+const WALK_FRAME_TICKS = 4;
+const PUSH_FRAME_TICKS = 12;
 
 export function slicePlayer(image: Bitmap): PlayerAnimations {
   const frames = spriteSheet(image, TILE_SIZE, TILE_SIZE);
