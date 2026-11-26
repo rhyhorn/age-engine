@@ -1,6 +1,13 @@
 // Публичный API движка AGE. Игры импортируют только отсюда: `import ... from "age"`.
 export { runGame, TICKS_PER_SECOND } from "./core/Engine.ts";
 export type { Game, GameContext } from "./core/Game.ts";
+export { SceneManager, type Scene, type SceneContext } from "./core/Scene.ts";
+export {
+  DEFAULT_TRANSITION_DURATION,
+  slideLeft,
+  slideRight,
+  type Transition,
+} from "./core/Transition.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export { rgb, rgba, type Color } from "./graphics/color.ts";
 export { SCREEN_WIDTH, SCREEN_HEIGHT } from "./graphics/screen.ts";

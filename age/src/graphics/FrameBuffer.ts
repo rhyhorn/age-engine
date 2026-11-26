@@ -35,4 +35,20 @@ export class FrameBuffer {
       this.pixels.fill(color, row + x0, row + x1);
     }
   }
+
+  blit(src: FrameBuffer, x: number, y: number): void {
+    const dx = Math.floor(x);
+    const dy = Math.floor(y);
+    const x0 = Math.max(0, dx);
+    const y0 = Math.max(0, dy);
+    const x1 = Math.min(this.width, dx + src.width);
+    const y1 = Math.min(this.height, dy + src.height);
+    if (x0 >= x1) return;
+
+    for (let yy = y0; yy < y1; yy++) {
+      const srcRow = (yy - dy) * src.width;
+      const row = src.pixels.subarray(srcRow + x0 - dx, srcRow + x1 - dx);
+      this.pixels.set(row, yy * this.width + x0);
+    }
+  }
 }
