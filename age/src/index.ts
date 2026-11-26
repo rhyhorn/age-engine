@@ -9,6 +9,7 @@ export {
   type Transition,
 } from "./core/Transition.ts";
 export { Tween, lerp } from "./animation/Tween.ts";
+export { SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
 export {
   easeInOutQuad,
   easeInQuad,

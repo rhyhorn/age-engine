@@ -11,16 +11,18 @@ import {
   type Scene,
   type SceneContext,
   type Sprite,
+  SpriteAnimator,
   slideLeft,
   slideRight,
 } from 'age';
-import { TILES_IMAGE } from '../assetPaths.ts';
+import { PLAYER_IMAGE, TILES_IMAGE } from '../assetPaths.ts';
 import { Board, type Direction, type Move } from '../board.ts';
 import { FIELD_COLUMNS, FIELD_ROWS, GRID_COLUMNS, HUD_TOP, TILE_SIZE } from '../grid.ts';
 import { parseLevel, type Level, type Point } from '../level.ts';
 import { LEVELS } from '../levels.ts';
 import { HUD_BG, HUD_LABEL, HUD_VALUE } from '../palette.ts';
 import { PanelMenu } from '../PanelMenu.ts';
+import { facingOf, slicePlayer, type Facing, type PlayerAnimations, type Pose } from '../player.ts';
 import { sliceTiles, type TileSprites } from '../tiles.ts';
 import { TitleScene } from './TitleScene.ts';
 
@@ -53,6 +55,9 @@ export class LevelScene implements Scene {
   private pauseMenu!: PanelMenu;
   private winMenu!: PanelMenu;
   private tiles!: TileSprites;
+  private playerAnimations!: PlayerAnimations;
+  private playerSprite!: SpriteAnimator;
+  private facing: Facing = 'down';
   private level!: Level;
   private board!: Board;
   private offsetColumn = 0;
@@ -71,6 +76,8 @@ export class LevelScene implements Scene {
 
   enter({ assets, scenes }: SceneContext): void {
     this.tiles = sliceTiles(assets.image(TILES_IMAGE));
+    this.playerAnimations = slicePlayer(assets.image(PLAYER_IMAGE));
+    this.playerSprite = new SpriteAnimator(this.playerAnimations.down.idle);
     this.level = parseLevel(LEVELS[this.levelIndex]!);
     // Сдвиг целым числом тайлов, чтобы уровень совпадал с сеткой фона.
     this.offsetColumn = Math.floor((FIELD_COLUMNS - this.level.width) / 2);
@@ -103,18 +110,15 @@ export class LevelScene implements Scene {
   }
 
   update({ input, tick }: SceneContext): void {
-    if (this.mode !== 'paused') this.animation?.remaining.update();
-
-    switch (this.mode) {
-      case 'paused':
-        this.pauseMenu.update(input);
-        return;
-      case 'won':
-        if (this.isWinPanelVisible(tick)) this.winMenu.update(input);
-        return;
-      case 'playing':
-        this.updatePlaying(input, tick);
+    if (this.mode === 'paused') {
+      this.pauseMenu.update(input);
+      return;
     }
+
+    this.animation?.remaining.update();
+    if (this.mode === 'won' && this.isWinPanelVisible(tick)) this.winMenu.update(input);
+    if (this.mode === 'playing') this.updatePlaying(input, tick);
+    this.updatePlayerSprite();
   }
 
   draw(screen: FrameBuffer, { tick }: SceneContext): void {
@@ -135,6 +139,8 @@ export class LevelScene implements Scene {
     if (pressed) this.queuedStep = pressed[1];
     if (this.isAnimating() || !this.queuedStep) return;
 
+    // Поворачивается и при упоре в стену — видно, куда игрок пытался пойти.
+    this.facing = facingOf(this.queuedStep);
     const move = this.board.tryMove(this.queuedStep);
     this.queuedStep = null;
     if (!move) return;
@@ -146,6 +152,15 @@ export class LevelScene implements Scene {
       this.wonAtTick = tick;
       this.winMenu.open(`MOVES ${this.moves}`);
     }
+  }
+
+  private updatePlayerSprite(): void {
+    let pose: Pose = 'idle';
+    if (this.isAnimating()) pose = this.animation!.move.pushedBox === null ? 'walk' : 'push';
+    // play не перезапускает ту же анимацию, поэтому при ходьбе подряд цикл
+    // кадров продолжается с клетки на клетку.
+    this.playerSprite.play(this.playerAnimations[this.facing][pose]);
+    this.playerSprite.update();
   }
 
   private isAnimating(): boolean {
@@ -162,6 +177,8 @@ export class LevelScene implements Scene {
     this.mode = 'playing';
     this.animation = null;
     this.queuedStep = null;
+    this.facing = 'down';
+    this.playerSprite.play(this.playerAnimations.down.idle);
   }
 
   private drawField(screen: FrameBuffer): void {
@@ -189,7 +206,7 @@ export class LevelScene implements Scene {
       this.drawCell(screen, sprite, this.animatedPosition(box, index));
     });
 
-    this.drawCell(screen, tiles.player, this.animatedPosition(board.player, null));
+    this.drawCell(screen, this.playerSprite.frame, this.animatedPosition(board.player, null));
   }
 
   // boxIndex === null — игрок.
