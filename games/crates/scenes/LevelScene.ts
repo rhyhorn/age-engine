@@ -10,6 +10,7 @@ import {
   type SceneContext,
   type Sprite,
   slideLeft,
+  slideRight,
 } from 'age';
 import { TILES_IMAGE } from '../assetPaths.ts';
 import { Board, type Direction } from '../board.ts';
@@ -19,6 +20,7 @@ import { LEVELS } from '../levels.ts';
 import { HUD_BG, HUD_LABEL, HUD_VALUE } from '../palette.ts';
 import { PanelMenu } from '../PanelMenu.ts';
 import { sliceTiles, type TileSprites } from '../tiles.ts';
+import { TitleScene } from './TitleScene.ts';
 
 const HUD_TEXT_Y = HUD_TOP + 4;
 
@@ -36,14 +38,7 @@ const DIRECTIONS: readonly (readonly [ButtonMask, Direction])[] = [
 
 export class LevelScene implements Scene {
   private readonly levelIndex: number;
-  private readonly pauseMenu = new PanelMenu({
-    title: 'PAUSED',
-    items: [
-      { label: 'CONTINUE', onSelect: () => (this.mode = 'playing') },
-      { label: 'RESTART', onSelect: () => this.restart() },
-    ],
-    onBack: () => (this.mode = 'playing'),
-  });
+  private pauseMenu!: PanelMenu;
   private winMenu!: PanelMenu;
   private tiles!: TileSprites;
   private level!: Level;
@@ -64,6 +59,16 @@ export class LevelScene implements Scene {
     // Сдвиг целым числом тайлов, чтобы уровень совпадал с сеткой фона.
     this.offsetColumn = Math.floor((FIELD_COLUMNS - this.level.width) / 2);
     this.offsetRow = Math.floor((FIELD_ROWS - this.level.height) / 2);
+
+    this.pauseMenu = new PanelMenu({
+      title: 'PAUSED',
+      items: [
+        { label: 'CONTINUE', onSelect: () => (this.mode = 'playing') },
+        { label: 'RESTART', onSelect: () => this.restart() },
+        { label: 'MAIN MENU', onSelect: () => scenes.switchTo(new TitleScene(), slideRight()) },
+      ],
+      onBack: () => (this.mode = 'playing'),
+    });
 
     const isLast = this.levelIndex === LEVELS.length - 1;
     const nextIndex = isLast ? 0 : this.levelIndex + 1;

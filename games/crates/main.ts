@@ -1,8 +1,8 @@
 import { SceneManager, type Game } from 'age';
 import { IMAGES } from './assetPaths.ts';
-import { LevelScene } from './scenes/LevelScene.ts';
+import { TitleScene } from './scenes/TitleScene.ts';
 
-const scenes = new SceneManager(new LevelScene(0));
+const scenes = new SceneManager(new TitleScene());
 
 const game: Game = {
   title: 'Crates',

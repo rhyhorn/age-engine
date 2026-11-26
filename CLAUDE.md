@@ -153,9 +153,11 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   └── crates/        — головоломка «толкай ящики» (жанр Sokoban): сетка
 │                        тайлов 16×16 = 20×15, поле 20×14 + строка HUD;
 │                        уровни — текстовая запись Sokoban в levels.ts;
+│                        сцены: TitleScene (START) → LevelScene;
 │                        логика поля — board.ts; панели поверх поля —
 │                        PanelMenu.ts (на движковом Menu): пауза по Start
-│                        (CONTINUE / RESTART) и победа (NEXT LEVEL / REPLAY,
+│                        (CONTINUE / RESTART / MAIN MENU) и победа
+│                        (NEXT LEVEL / REPLAY,
 │                        после последнего уровня — START OVER)
 ├── tools/             — вспомогательные инструменты (play.mjs — запуск игры)
 ├── vite.config.ts     — сборка веб-версии
