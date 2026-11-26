@@ -1,0 +1,9 @@
+{
+  // Игры: без DOM, движок доступен только через публичный API "age".
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "paths": { "age": ["../age/src/index.ts"] }
+  },
+  "include": ["."]
+}

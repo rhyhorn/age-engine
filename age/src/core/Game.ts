@@ -1,0 +1,17 @@
+import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
+import type { Input } from '../input/InputState.ts';
+
+export interface GameContext {
+  readonly input: Input;
+  readonly tick: number;
+}
+
+export interface Game {
+  readonly title: string;
+
+  init?(ctx: GameContext): void | Promise<void>;
+
+  update(ctx: GameContext): void;
+
+  draw(screen: FrameBuffer, ctx: GameContext): void;
+}

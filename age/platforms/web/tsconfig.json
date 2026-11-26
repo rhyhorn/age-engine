@@ -1,0 +1,10 @@
+{
+  // Веб-платформа: единственное место, где разрешён DOM.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "paths": { "age": ["../../src/index.ts"] }
+  },
+  "include": ["."]
+}

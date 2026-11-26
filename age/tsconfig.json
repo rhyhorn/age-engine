@@ -1,0 +1,8 @@
+{
+  // Ядро движка: без DOM. Обращение к window/document/fetch здесь — ошибка компиляции.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"]
+  },
+  "include": ["src"]
+}

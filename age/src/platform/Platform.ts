@@ -1,0 +1,21 @@
+import type { InputState } from "../input/InputState.ts";
+
+/**
+ * Единственная точка контакта ядра движка с внешним миром.
+ * Реализации: age/platforms/web, (позже) native, headless.
+ * Интерфейс намеренно узкий, чтобы его можно было реализовать и на C.
+ */
+export interface Platform {
+  /** Показать кадр (320×240, раскладка RGBA, см. graphics/color.ts). */
+  present(frame: Uint32Array): void;
+  /** Снимок кнопок консоли на этот шаг. */
+  readInput(): InputState;
+  /** Отдать звуковые сэмплы. Пока движок звук не генерирует. */
+  submitAudio(samples: Float32Array): void;
+  /** Загрузить ресурс игры как сырые байты. */
+  loadAsset(path: string): Promise<Uint8Array>;
+  /** Монотонное время в миллисекундах. */
+  now(): number;
+  /** Платформа крутит цикл и вызывает step на каждом кадре дисплея. */
+  run(step: () => void): void;
+}
