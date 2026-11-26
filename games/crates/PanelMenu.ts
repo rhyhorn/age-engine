@@ -1,0 +1,78 @@
+import {
+  Button,
+  Menu,
+  SCREEN_WIDTH,
+  drawTextCentered,
+  type FrameBuffer,
+  type Input,
+  type MenuItem,
+} from 'age';
+import { HUD_TOP } from './grid.ts';
+import { ACCENT, HUD_LABEL, HUD_VALUE, PANEL_BG, PANEL_BORDER } from './palette.ts';
+
+const PANEL_WIDTH = 160;
+const BORDER = 2;
+const PADDING = 8;
+const LINE_GAP = 12;
+const MENU_GAP = 20;
+const MENU_ITEM_SPACING = 16;
+const MENU_BAR_HEIGHT = 10;
+
+export interface PanelMenuOptions {
+  readonly title: string;
+  readonly items: readonly MenuItem[];
+  // Без onBack кнопка B ничего не делает: из панели можно выйти только пунктом меню.
+  readonly onBack?: () => void;
+}
+
+export class PanelMenu {
+  private readonly title: string;
+  private readonly menu: Menu;
+  private readonly onBack: (() => void) | undefined;
+  private subtitle = '';
+
+  constructor({ title, items, onBack }: PanelMenuOptions) {
+    this.title = title;
+    this.onBack = onBack;
+    this.menu = new Menu(items, {
+      textColor: HUD_VALUE,
+      selectedTextColor: PANEL_BG,
+      barColor: ACCENT,
+      barWidth: 112,
+      itemSpacing: MENU_ITEM_SPACING,
+    });
+  }
+
+  open(subtitle = ''): void {
+    this.subtitle = subtitle;
+    this.menu.selected = 0;
+  }
+
+  update(input: Input): void {
+    if (this.onBack && input.isPressed(Button.B)) {
+      this.onBack();
+      return;
+    }
+    this.menu.update(input);
+  }
+
+  draw(screen: FrameBuffer): void {
+    const titleY = PADDING;
+    const subtitleY = titleY + LINE_GAP;
+    const menuY = (this.subtitle ? subtitleY : titleY) + MENU_GAP;
+    const menuBottom = menuY + (this.menu.items.length - 1) * MENU_ITEM_SPACING + MENU_BAR_HEIGHT;
+    const hintY = menuBottom + PADDING;
+    const height = hintY + PADDING * 2;
+
+    const x = Math.floor((SCREEN_WIDTH - PANEL_WIDTH) / 2);
+    const y = Math.floor((HUD_TOP - height) / 2);
+
+    screen.fillRect(x, y, PANEL_WIDTH, height, PANEL_BORDER);
+    screen.fillRect(x + BORDER, y + BORDER, PANEL_WIDTH - BORDER * 2, height - BORDER * 2, PANEL_BG);
+    drawTextCentered(screen, y + titleY, this.title, ACCENT);
+    if (this.subtitle) drawTextCentered(screen, y + subtitleY, this.subtitle, HUD_VALUE);
+    this.menu.draw(screen, y + menuY);
+    const hint = this.onBack ? 'A/START - OK   B - BACK' : 'A/START - OK';
+    drawTextCentered(screen, y + hintY, hint, HUD_LABEL);
+  }
+}

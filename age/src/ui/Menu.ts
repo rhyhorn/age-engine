@@ -54,8 +54,8 @@ export class Menu {
   }
 
   update(input: Input): void {
-    if (input.isPressed(Button.Down)) this.selected++;
-    if (input.isPressed(Button.Up)) this.selected--;
+    if (input.isRepeated(Button.Down)) this.selected++;
+    if (input.isRepeated(Button.Up)) this.selected--;
     if (input.isPressed(Button.A) || input.isPressed(Button.Start)) this.selectedItem.onSelect?.();
   }
 

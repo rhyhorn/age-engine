@@ -1,18 +1,6 @@
-import { Button, SCREEN_HEIGHT, SCREEN_WIDTH, type ButtonMask, type InputState, type Platform } from "age";
-
-/** Клавиатура → кнопки консоли. */
-const KEY_MAP: Record<string, ButtonMask> = {
-  ArrowUp: Button.Up,
-  ArrowDown: Button.Down,
-  ArrowLeft: Button.Left,
-  ArrowRight: Button.Right,
-  KeyZ: Button.A,
-  KeyX: Button.B,
-  Enter: Button.Start,
-  ShiftRight: Button.Select,
-};
-
-const DEBUG_KEY = "F3";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type InputState, type Platform } from "age";
+import { readGamepads } from "./GamepadInput.ts";
+import { KeyboardInput } from "./KeyboardInput.ts";
 
 /**
  * Платформа для браузера: выводит кадровый буфер на <canvas> через putImageData.
@@ -22,10 +10,7 @@ export class WebPlatform implements Platform {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly image: ImageData;
   private readonly bytes: Uint8ClampedArray;
-  private buttons: ButtonMask = 0;
-  /** Нажатия с прошлого опроса — чтобы короткое нажатие между шагами не потерялось. */
-  private latched: ButtonMask = 0;
-  private debugToggleRequested = false;
+  private readonly keyboard = new KeyboardInput();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -39,9 +24,6 @@ export class WebPlatform implements Platform {
     this.image = ctx.createImageData(SCREEN_WIDTH, SCREEN_HEIGHT);
     this.bytes = this.image.data;
 
-    window.addEventListener("keydown", (e) => this.onKey(e, true));
-    window.addEventListener("keyup", (e) => this.onKey(e, false));
-    window.addEventListener("blur", () => (this.buttons = this.latched = 0));
     window.addEventListener("resize", () => this.fit());
     this.fit();
   }
@@ -52,10 +34,8 @@ export class WebPlatform implements Platform {
   }
 
   readInput(): InputState {
-    const state = { buttons: this.buttons | this.latched, toggleDebug: this.debugToggleRequested };
-    this.latched = 0;
-    this.debugToggleRequested = false;
-    return state;
+    const keyboard = this.keyboard.read();
+    return { buttons: keyboard.buttons | readGamepads(), toggleDebug: keyboard.toggleDebug };
   }
 
   submitAudio(_samples: Float32Array): void {
@@ -86,23 +66,6 @@ export class WebPlatform implements Platform {
   memoryUsage(): number | null {
     const memory = (performance as { memory?: { usedJSHeapSize: number } }).memory;
     return memory?.usedJSHeapSize ?? null;
-  }
-
-  private onKey(e: KeyboardEvent, down: boolean): void {
-    if (e.code === DEBUG_KEY) {
-      e.preventDefault();
-      if (down && !e.repeat) this.debugToggleRequested = true;
-      return;
-    }
-    const button = KEY_MAP[e.code];
-    if (button === undefined) return;
-    e.preventDefault();
-    if (down) {
-      this.buttons |= button;
-      this.latched |= button;
-    } else {
-      this.buttons &= ~button;
-    }
   }
 
   /** Наибольший целый масштаб, помещающийся в окно. */
