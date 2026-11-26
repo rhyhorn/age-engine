@@ -29,6 +29,7 @@ export class FrameBuffer {
     const y0 = Math.max(0, Math.floor(y));
     const x1 = Math.min(this.width, Math.floor(x + w));
     const y1 = Math.min(this.height, Math.floor(y + h));
+
     for (let yy = y0; yy < y1; yy++) {
       const row = yy * this.width;
       this.pixels.fill(color, row + x0, row + x1);

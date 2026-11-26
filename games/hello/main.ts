@@ -1,48 +1,33 @@
-import {
-  Button,
-  SCREEN_HEIGHT,
-  SCREEN_WIDTH,
-  TICKS_PER_SECOND,
-  drawText,
-  measureText,
-  rgb,
-  type Game,
-} from 'age';
+import { Menu, SCREEN_HEIGHT, drawTextCentered, rgb, type Game } from 'age';
 
 const BG = rgb(16, 24, 48);
 const FG = rgb(255, 255, 255);
 const ACCENT = rgb(255, 200, 64);
 const DIM = rgb(120, 140, 180);
 
-const TITLE = 'HELLO, AGE!';
-const SUBTITLE = 'Another Game Engine';
-
-let accent = true;
+const menu = new Menu([{ label: 'START' }, { label: 'EXIT' }], {
+  textColor: FG,
+  selectedTextColor: BG,
+  barColor: ACCENT,
+  barWidth: 80,
+});
 
 const game: Game = {
   title: 'Hello',
 
   update({ input }) {
-    if (input.isPressed(Button.Start)) accent = !accent;
+    menu.update(input);
   },
 
-  draw(screen, { tick }) {
+  draw(screen) {
     screen.clear(BG);
 
-    const t = measureText(TITLE);
-    drawText(screen, Math.floor((SCREEN_WIDTH - t.width) / 2), 100, TITLE, accent ? ACCENT : FG);
+    drawTextCentered(screen, 70, 'HELLO, AGE!', ACCENT);
+    drawTextCentered(screen, 84, 'Another Game Engine', DIM);
 
-    const s = measureText(SUBTITLE);
-    drawText(screen, Math.floor((SCREEN_WIDTH - s.width) / 2), 114, SUBTITLE, DIM);
+    menu.draw(screen, 130);
 
-    // Мигающая подсказка — видно, что цикл работает.
-    if (Math.floor(tick / (TICKS_PER_SECOND / 2)) % 2 === 0) {
-      const hint = 'PRESS ENTER';
-      const h = measureText(hint);
-      drawText(screen, Math.floor((SCREEN_WIDTH - h.width) / 2), 150, hint, FG);
-    }
-
-    drawText(screen, 2, SCREEN_HEIGHT - 10, `tick ${tick}`, DIM);
+    drawTextCentered(screen, SCREEN_HEIGHT - 20, 'UP/DOWN - SELECT', DIM);
   },
 };
 

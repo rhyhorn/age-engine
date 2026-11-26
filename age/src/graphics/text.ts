@@ -26,6 +26,11 @@ export function drawText(fb: FrameBuffer, x: number, y: number, text: string, co
   }
 }
 
+export function drawTextCentered(fb: FrameBuffer, y: number, text: string, color: Color): void {
+  const { width } = measureText(text);
+  drawText(fb, Math.floor((fb.width - width) / 2), y, text, color);
+}
+
 /** Размер текста в пикселях (для выравнивания). */
 export function measureText(text: string): { width: number; height: number } {
   const lines = text.split("\n");

@@ -1,0 +1,83 @@
+import { rgb, type Color } from '../graphics/color.ts';
+import { GLYPH_HEIGHT } from '../graphics/font.ts';
+import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
+import { drawTextCentered, measureText } from '../graphics/text.ts';
+import { Button, type Input } from '../input/InputState.ts';
+
+export interface MenuItem {
+  readonly label: string;
+  readonly onSelect?: () => void;
+}
+
+export interface MenuStyle {
+  readonly textColor: Color;
+  readonly selectedTextColor: Color;
+  readonly barColor: Color;
+  readonly itemSpacing: number;
+  readonly barWidth: number | 'auto';
+  readonly barPaddingX: number;
+  readonly barPaddingY: number;
+}
+
+export const DEFAULT_MENU_STYLE: MenuStyle = {
+  textColor: rgb(255, 255, 255),
+  selectedTextColor: rgb(0, 0, 0),
+  barColor: rgb(255, 200, 64),
+  itemSpacing: 16,
+  barWidth: 'auto',
+  barPaddingX: 8,
+  barPaddingY: 2,
+};
+
+export class Menu {
+  readonly items: readonly MenuItem[];
+  readonly style: MenuStyle;
+  private selectedIndex = 0;
+
+  constructor(items: readonly MenuItem[], style: Partial<MenuStyle> = {}) {
+    if (items.length === 0) throw new Error('Menu: нужен хотя бы один пункт');
+    this.items = items;
+    this.style = { ...DEFAULT_MENU_STYLE, ...style };
+  }
+
+  get selected(): number {
+    return this.selectedIndex;
+  }
+
+  set selected(index: number) {
+    const count = this.items.length;
+    this.selectedIndex = ((index % count) + count) % count;
+  }
+
+  get selectedItem(): MenuItem {
+    return this.items[this.selectedIndex]!;
+  }
+
+  update(input: Input): void {
+    if (input.isPressed(Button.Down)) this.selected++;
+    if (input.isPressed(Button.Up)) this.selected--;
+    if (input.isPressed(Button.A) || input.isPressed(Button.Start)) this.selectedItem.onSelect?.();
+  }
+
+  draw(screen: FrameBuffer, top: number): void {
+    const { textColor, selectedTextColor, barColor, itemSpacing, barPaddingY } = this.style;
+    const barWidth = this.resolveBarWidth();
+    const barX = Math.floor((screen.width - barWidth) / 2);
+
+    this.items.forEach((item, i) => {
+      const y = top + i * itemSpacing;
+      const isSelected = i === this.selectedIndex;
+      if (isSelected) {
+        screen.fillRect(barX, y - barPaddingY, barWidth, GLYPH_HEIGHT + barPaddingY * 2, barColor);
+      }
+      drawTextCentered(screen, y, item.label, isSelected ? selectedTextColor : textColor);
+    });
+  }
+
+  private resolveBarWidth(): number {
+    const { barWidth, barPaddingX } = this.style;
+    if (barWidth !== 'auto') return barWidth;
+    const widest = Math.max(...this.items.map((item) => measureText(item.label).width));
+    return widest + barPaddingX * 2;
+  }
+}
