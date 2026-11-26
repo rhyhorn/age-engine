@@ -12,6 +12,23 @@ const byName = new Map(
   Object.entries(games).map(([path, load]) => [path.split("/").at(-2)!, load] as const),
 );
 
+// Vite выдаёт для каждого файла ресурса URL (в сборке — с хешем в имени),
+// поэтому игра обращается к ресурсам по пути внутри своей папки assets/.
+const assetUrls = import.meta.glob<string>("../../../games/*/assets/**/*", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
+function assetsOf(game: string): Map<string, string> {
+  const prefix = `../../../games/${game}/assets/`;
+  return new Map(
+    Object.entries(assetUrls)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([path, url]) => [path.slice(prefix.length), url]),
+  );
+}
+
 async function start(): Promise<void> {
   const name = new URLSearchParams(location.search).get("game");
   if (!name) return showLauncher();
@@ -23,7 +40,8 @@ async function start(): Promise<void> {
   document.title = `${game.title} — AGE`;
   const canvas = document.createElement("canvas");
   document.body.replaceChildren(canvas);
-  await runGame(new WebPlatform(canvas), game);
+  const debug = new URLSearchParams(location.search).get("debug") === "1";
+  await runGame(new WebPlatform(canvas, assetsOf(name)), game, { debug });
 }
 
 function showLauncher(): void {

@@ -16,6 +16,8 @@ export type ButtonMask = number;
 export interface InputState {
   /** Нажатые сейчас кнопки. */
   readonly buttons: ButtonMask;
+  // Системная клавиша платформы, а не кнопка консоли: игре не видна.
+  readonly toggleDebug?: boolean;
 }
 
 /** Обёртка для игр: удержание и нажатие в этом шаге. */

@@ -18,4 +18,6 @@ export interface Platform {
   now(): number;
   /** Платформа крутит цикл и вызывает step на каждом кадре дисплея. */
   run(step: () => void): void;
+  /** Занятая куча JS в байтах, если платформа умеет её измерять; иначе null. */
+  memoryUsage?(): number | null;
 }

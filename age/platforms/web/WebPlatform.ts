@@ -12,6 +12,8 @@ const KEY_MAP: Record<string, ButtonMask> = {
   ShiftRight: Button.Select,
 };
 
+const DEBUG_KEY = "F3";
+
 /**
  * Платформа для браузера: выводит кадровый буфер на <canvas> через putImageData.
  * Масштабирование до размера окна — только CSS, целым множителем, без сглаживания.
@@ -23,8 +25,12 @@ export class WebPlatform implements Platform {
   private buttons: ButtonMask = 0;
   /** Нажатия с прошлого опроса — чтобы короткое нажатие между шагами не потерялось. */
   private latched: ButtonMask = 0;
+  private debugToggleRequested = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly assetUrls: ReadonlyMap<string, string>,
+  ) {
     canvas.width = SCREEN_WIDTH;
     canvas.height = SCREEN_HEIGHT;
     const ctx = canvas.getContext("2d", { alpha: false });
@@ -46,9 +52,10 @@ export class WebPlatform implements Platform {
   }
 
   readInput(): InputState {
-    const buttons = this.buttons | this.latched;
+    const state = { buttons: this.buttons | this.latched, toggleDebug: this.debugToggleRequested };
     this.latched = 0;
-    return { buttons };
+    this.debugToggleRequested = false;
+    return state;
   }
 
   submitAudio(_samples: Float32Array): void {
@@ -56,8 +63,10 @@ export class WebPlatform implements Platform {
   }
 
   async loadAsset(path: string): Promise<Uint8Array> {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(`Не удалось загрузить ${path}: ${res.status}`);
+    const url = this.assetUrls.get(path);
+    if (!url) throw new Error(`Ресурс "${path}" не найден в папке assets/ игры`);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Не удалось загрузить "${path}": ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
   }
 
@@ -73,7 +82,18 @@ export class WebPlatform implements Platform {
     requestAnimationFrame(frame);
   }
 
+  // Нестандартное API, есть только в Chromium; значение грубое и обновляется с задержкой.
+  memoryUsage(): number | null {
+    const memory = (performance as { memory?: { usedJSHeapSize: number } }).memory;
+    return memory?.usedJSHeapSize ?? null;
+  }
+
   private onKey(e: KeyboardEvent, down: boolean): void {
+    if (e.code === DEBUG_KEY) {
+      e.preventDefault();
+      if (down && !e.repeat) this.debugToggleRequested = true;
+      return;
+    }
     const button = KEY_MAP[e.code];
     if (button === undefined) return;
     e.preventDefault();

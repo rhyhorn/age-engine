@@ -86,7 +86,7 @@ export class SceneManager {
   }
 
   private sceneContext(ctx: GameContext): SceneContext {
-    return { input: ctx.input, tick: ctx.tick, scenes: this };
+    return { ...ctx, scenes: this };
   }
 
   // Первый draw может прийти раньше первого update, поэтому старт ленивый в обоих.

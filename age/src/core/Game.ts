@@ -1,9 +1,11 @@
+import type { Assets } from '../assets/Assets.ts';
 import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
 import type { Input } from '../input/InputState.ts';
 
 export interface GameContext {
   readonly input: Input;
   readonly tick: number;
+  readonly assets: Assets;
 }
 
 export interface Game {

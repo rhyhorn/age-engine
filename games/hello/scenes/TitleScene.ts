@@ -7,7 +7,7 @@ import {
   type Scene,
   type SceneContext,
 } from 'age';
-import { ACCENT, BG, DIM, FG } from './palette.ts';
+import { ACCENT, BG, DIM, FG } from '../palette.ts';
 import { PlayScene } from './PlayScene.ts';
 
 export class TitleScene implements Scene {
