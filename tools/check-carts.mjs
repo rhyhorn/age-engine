@@ -13,7 +13,9 @@ const START = 1 << 6;
 const pressedAt = (frame) => (frame % 120 >= 60 && frame % 120 < 64 ? START : 0);
 
 const r = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
-const built = existsSync(r("dist/carts")) ? readdirSync(r("dist/carts")) : [];
+const built = existsSync(r("dist/carts"))
+  ? readdirSync(r("dist/carts"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+  : [];
 const names = process.argv.length > 2 ? process.argv.slice(2) : built;
 if (names.length === 0) {
   console.error("Нет собранных картриджей: сначала npm run build:carts");

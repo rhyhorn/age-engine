@@ -1,6 +1,7 @@
 /*
- * Нативный хост AGE: исполняет картридж (dist/carts/<игра>/) в QuickJS.
- *   age <папка-картриджа> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]
+ * Нативный хост AGE: исполняет картридж в QuickJS — файл <игра>.age или
+ * папку dist/carts/<игра>/ (для разработки).
+ *   age <картридж> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]
  * --frames N — выйти после N кадров; --dump — записать последний кадр
  * (320×240, сырые байты RGBA) — для проверок без человека.
  * --stats — раз в 5 секунд печатать, на что уходит время кадра.
@@ -15,14 +16,14 @@
 #endif
 
 #include "backend.h"
-#include "files.h"
+#include "cart.h"
 #include "js_host.h"
 
-#define USAGE "Использование: age <папка-картриджа> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]\n"
+#define USAGE "Использование: age <картридж.age | папка> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]\n"
 #define STATS_INTERVAL_MS 5000.0
 
 typedef struct {
-    const char *cart_dir;
+    const char *cart_path;
     bool debug;
     bool stats;
     bool no_raster;
@@ -51,21 +52,13 @@ static bool parse_options(int argc, char **argv, Options *options) {
             if (options->frames <= 0) return false;
         } else if (strcmp(argv[i], "--dump") == 0 && i + 1 < argc) {
             options->dump_path = argv[++i];
-        } else if (argv[i][0] == '-' || options->cart_dir) {
+        } else if (argv[i][0] == '-' || options->cart_path) {
             return false;
         } else {
-            options->cart_dir = argv[i];
+            options->cart_path = argv[i];
         }
     }
-    return options->cart_dir != NULL;
-}
-
-static const char *base_name(const char *path) {
-    const char *name = path;
-    for (const char *p = path; *p; p++) {
-        if ((*p == '/' || *p == '\\') && p[1]) name = p + 1;
-    }
-    return name;
+    return options->cart_path != NULL;
 }
 
 static void stats_record(FrameStats *stats, double js_ms, double present_ms, double wait_ms) {
@@ -114,24 +107,26 @@ int main(int argc, char **argv) {
         return 2;
     }
 
-    char script_path[1024];
-    snprintf(script_path, sizeof script_path, "%s/game.js", options.cart_dir);
+    Cart *cart = cart_open(options.cart_path);
+    if (!cart) return 1;
     size_t length;
-    char *source = read_file(script_path, &length);
+    char *source = cart_read(cart, "game.js", &length);
     if (!source) {
-        fprintf(stderr, "Не удалось прочитать %s\n", script_path);
+        fprintf(stderr, "В картридже %s нет game.js\n", options.cart_path);
+        cart_close(cart);
         return 1;
     }
 
     char title[256];
-    snprintf(title, sizeof title, "AGE - %s", base_name(options.cart_dir));
+    snprintf(title, sizeof title, "AGE - %s", cart_name(cart));
     if (!backend_init(title)) {
         free(source);
+        cart_close(cart);
         return 1;
     }
 
     int status = 1;
-    JsHost *host = js_host_create(options.cart_dir, options.debug, !options.no_raster);
+    JsHost *host = js_host_create(cart, options.debug, !options.no_raster);
     if (!host) {
         fprintf(stderr, "Не удалось создать QuickJS\n");
     } else if (js_host_start(host, source, length)) {
@@ -159,5 +154,6 @@ int main(int argc, char **argv) {
     js_host_destroy(host);
     backend_shutdown();
     free(source);
+    cart_close(cart);
     return status;
 }

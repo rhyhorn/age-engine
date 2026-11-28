@@ -29,8 +29,10 @@
   Компилятор — `zig cc` (и для ПК, и для кросс-сборки под ARM); зависимости
   (QuickJS-ng, SDL2) скачивает `npm run native:deps` в `vendor/` (не в git).
   Хост и его контракт — `age/platforms/native/README.md`. Бэкенды: SDL2
-  (Windows) и Miyoo (статический ARM с musl, пакеты приложений OnionOS);
-  на самом устройстве Miyoo-бэкенд ещё не проверялся.
+  (Windows) и Miyoo (статический ARM с musl; на устройстве проверен, 60 FPS).
+  Картридж для хоста — один файл `<игра>.age` (формат — в README платформы)
+  или папка (для разработки). В Onion AGE — отдельная консоль в Games:
+  `Emu/AGE/` (хост, config.json, launch.sh, иконка) + `Roms/AGE/*.age`.
 
 ## Запуск
 
@@ -40,13 +42,13 @@ npm run dev            # dev-сервер, http://localhost:5173 — списо�
 npm run play hello     # dev-сервер и сразу открыть игру games/hello
 npm run typecheck      # проверка типов: ядро, игры, веб- и нативная платформы
 npm run build          # typecheck + статическая сборка в dist/web
-npm run build:carts    # картриджи для нативного хоста: dist/carts/<игра>/
+npm run build:carts    # картриджи: dist/carts/<игра>/ и dist/carts/<игра>.age
 npm run check:carts    # прогнать картриджи в пустом контексте JS с поддельным хостом
 npm run check:raster   # рисование на C (нативный хост) == JS-путь движка, до пикселя
 npm run native:deps    # скачать QuickJS-ng и SDL2 для нативного хоста
 npm run host:build     # собрать нативный хост (zig cc) в dist/host/windows
 npm run play:native duel  # картридж + хост, запуск игры в QuickJS на ПК
-npm run build:miyoo    # пакеты для Miyoo (OnionOS): dist/miyoo → корень SD-карты
+npm run build:miyoo    # консоль AGE для Onion: dist/miyoo (Emu/AGE, Roms/AGE) → корень SD-карты
 ```
 
 - Игра открывается по адресу `/?game=<имя>`; без параметра — список игр.

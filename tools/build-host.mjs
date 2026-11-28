@@ -15,7 +15,7 @@ const TARGETS = {
     triple: "x86_64-windows-gnu",
     arch: [],
     exe: "age.exe",
-    sources: ["main.c", "js_host.c", "raster.c", "files.c", "backend_sdl.c"],
+    sources: ["main.c", "js_host.c", "raster.c", "cart.c", "files.c", "backend_sdl.c"],
     cflags: [`-I${SDL2}/include/SDL2`],
     // Импорт-библиотека явно: по -lSDL2 линкер берёт статическую libSDL2.a,
     // которой нужна ещё дюжина системных библиотек Windows.
@@ -27,7 +27,7 @@ const TARGETS = {
     triple: "arm-linux-musleabihf",
     arch: ["-mcpu=cortex_a7"],
     exe: "age",
-    sources: ["main.c", "js_host.c", "raster.c", "files.c", "backend_miyoo.c"],
+    sources: ["main.c", "js_host.c", "raster.c", "cart.c", "files.c", "backend_miyoo.c"],
     cflags: [],
     // -s — без отладочной информации: бинарник лежит на SD-карте.
     ldflags: ["-static", "-s"],

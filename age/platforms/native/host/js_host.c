@@ -4,17 +4,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cart.h"
 #include "files.h"
 #include "quickjs.h"
 #include "raster.h"
 
 #define FRAME_BYTES (SCREEN_WIDTH * SCREEN_HEIGHT * 4)
-#define PATH_MAX_LEN 1024
 
 struct JsHost {
     JSRuntime *rt;
     JSContext *ctx;
-    char cart_dir[PATH_MAX_LEN];
+    const Cart *cart;
     JSValue step;
     bool has_step;
     BackendInput input;
@@ -135,14 +135,11 @@ static JSValue host_read_file(JSContext *ctx, JSValueConst this_val, int argc, J
     if (!path) return JS_EXCEPTION;
 
     JSValue result;
-    char full[PATH_MAX_LEN];
     size_t length;
     char *data = NULL;
     if (!is_safe_cart_path(path)) {
         result = JS_ThrowTypeError(ctx, "readFile: путь \"%s\" вне картриджа", path);
-    } else if (snprintf(full, sizeof full, "%s/%s", host_of(ctx)->cart_dir, path) >= (int)sizeof full) {
-        result = JS_ThrowRangeError(ctx, "readFile: слишком длинный путь");
-    } else if (!(data = read_file(full, &length))) {
+    } else if (!(data = cart_read(host_of(ctx)->cart, path, &length))) {
         result = JS_ThrowReferenceError(ctx, "readFile: нет файла \"%s\"", path);
     } else {
         result = JS_NewArrayBufferCopy(ctx, (const uint8_t *)data, length);
@@ -203,13 +200,10 @@ static void define_host_object(JsHost *host, bool debug, bool raster) {
 
 /* ---- жизненный цикл ---- */
 
-JsHost *js_host_create(const char *cart_dir, bool debug, bool raster) {
+JsHost *js_host_create(const Cart *cart, bool debug, bool raster) {
     JsHost *host = calloc(1, sizeof *host);
     if (!host) return NULL;
-    if (snprintf(host->cart_dir, sizeof host->cart_dir, "%s", cart_dir) >= (int)sizeof host->cart_dir) {
-        free(host);
-        return NULL;
-    }
+    host->cart = cart;
 
     host->rt = JS_NewRuntime();
     host->ctx = host->rt ? JS_NewContext(host->rt) : NULL;

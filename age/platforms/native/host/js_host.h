@@ -6,12 +6,14 @@
 #include <stdint.h>
 
 #include "backend.h"
+#include "cart.h"
 
 typedef struct JsHost JsHost;
 
 /* Создаёт QuickJS и глобальный ageHost (контракт — README.md платформы).
+   Картридж должен жить дольше хоста: readFile читает из него.
    raster — дать ли картриджу циклы рисования на C (ageHost.raster). */
-JsHost *js_host_create(const char *cart_dir, bool debug, bool raster);
+JsHost *js_host_create(const Cart *cart, bool debug, bool raster);
 void js_host_destroy(JsHost *host);
 
 /* Исполнить game.js и дождаться, пока картридж вызовет ageHost.run. */

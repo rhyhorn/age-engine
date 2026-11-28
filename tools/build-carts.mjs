@@ -1,6 +1,7 @@
 // Сборка картриджей для нативного хоста: npm run build:carts [имя...]
-// Без имён собираются все игры. Результат — dist/carts/<игра>/game.js + assets/.
-import { cpSync, existsSync, readdirSync } from "node:fs";
+// Без имён собираются все игры. Результат — dist/carts/<игра>/ (game.js +
+// assets/, для разработки) и тот же картридж одним файлом dist/carts/<игра>.age.
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
@@ -63,5 +64,42 @@ for (const name of names) {
       filter: (src) => !src.endsWith(".gitkeep"),
     });
   }
-  console.log(`dist/carts/${name}/`);
+  writeFileSync(r(`dist/carts/${name}.age`), packCart(outDir));
+  console.log(`dist/carts/${name}/, dist/carts/${name}.age`);
+}
+
+// Формат .age (числа little-endian; описан в age/platforms/native/README.md):
+//   "AGECART1", u32 число файлов,
+//   по файлу: u16 длина имени, имя (UTF-8, через "/"), u32 смещение, u32 размер,
+//   затем данные файлов.
+function packCart(dir) {
+  const files = listFiles(dir).map((name) => ({ name, data: readFileSync(`${dir}/${name}`) }));
+  const names = files.map((file) => Buffer.from(file.name, "utf8"));
+  const indexSize = 8 + 4 + names.reduce((sum, name) => sum + 2 + name.length + 8, 0);
+
+  const header = Buffer.alloc(indexSize);
+  header.write("AGECART1", 0, "latin1");
+  header.writeUInt32LE(files.length, 8);
+  let at = 12;
+  let offset = indexSize;
+  files.forEach((file, i) => {
+    header.writeUInt16LE(names[i].length, at);
+    names[i].copy(header, at + 2);
+    at += 2 + names[i].length;
+    header.writeUInt32LE(offset, at);
+    header.writeUInt32LE(file.data.length, at + 4);
+    at += 8;
+    offset += file.data.length;
+  });
+  return Buffer.concat([header, ...files.map((file) => file.data)]);
+}
+
+function listFiles(dir, prefix = "") {
+  return readdirSync(dir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap((entry) =>
+      entry.isDirectory()
+        ? listFiles(`${dir}/${entry.name}`, `${prefix}${entry.name}/`)
+        : [`${prefix}${entry.name}`],
+    );
 }
