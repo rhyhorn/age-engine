@@ -67,8 +67,8 @@ npm run dev            # dev-сервер со списком всех игр
 
 | Кнопка консоли | Клавиша       |
 |----------------|---------------|
-| Up/Down/Left/Right | стрелки   |
-| A              | Z             |
+| Up/Down/Left/Right | стрелки или WASD |
+| A              | Z или пробел  |
 | B              | X             |
 | Start          | Enter         |
 | Select         | правый Shift  |

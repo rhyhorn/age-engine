@@ -2,18 +2,22 @@ import type { CardDef, CardInstance } from './types.ts';
 
 /** Сколько карт помещается в стек ударов над героем. */
 export const ATTACK_STACK_SIZE = 3;
+/** Сколько карт помещается в стек ударов над врагом. */
+export const ENEMY_STACK_SIZE = 1;
 
-/** Карты героя: рука и стек ударов. */
+/** Карты бойца: рука и стек ударов. */
 export class Deck {
   readonly hand: CardInstance[];
   readonly stack: CardInstance[] = [];
+  readonly stackSize: number;
 
-  constructor(cards: readonly CardDef[]) {
+  constructor(cards: readonly CardDef[], stackSize = ATTACK_STACK_SIZE) {
     this.hand = cards.map((def, uid) => ({ uid, def }));
+    this.stackSize = stackSize;
   }
 
   get isStackFull(): boolean {
-    return this.stack.length >= ATTACK_STACK_SIZE;
+    return this.stack.length >= this.stackSize;
   }
 
   /** Переложить карту из руки в конец стека. Возвращает false, если стек полон. */

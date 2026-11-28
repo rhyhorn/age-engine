@@ -11,6 +11,9 @@
 #include <string.h>
 
 #define GLYPH_HEIGHT 8
+/* Единица координат в спрайте у affine: 1/131072 пикселя (AFFINE_ONE в transform.ts). */
+#define AFFINE_SHIFT 17
+#define OPAQUE_ALPHA 128
 
 /* Данные типизированного массива с элементами нужного размера; NULL — исключение уже брошено. */
 static void *typed_array(JSContext *ctx, JSValueConst value, size_t element_size, int64_t *count) {
@@ -137,6 +140,53 @@ static JSValue raster_copy_spans(JSContext *ctx, JSValueConst this_val, int argc
     return JS_UNDEFINED;
 }
 
+/* Целые аргументы args[from .. from + n) как int64: координаты в спрайте у affine — в 1/131072 пикселя. */
+static bool int64_args(JSContext *ctx, JSValueConst *argv, int from, int n, int64_t *out) {
+    for (int i = 0; i < n; i++) {
+        if (JS_ToInt64(ctx, &out[i], argv[from + i]) != 0) return false;
+    }
+    return true;
+}
+
+/* affine(dst, dstWidth, src, srcWidth, srcX, srcY, w, h, flipX, x0, y0, x1, y1, u0, v0, duX, dvX, duY, dvY) */
+static JSValue raster_affine(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 19) return JS_ThrowTypeError(ctx, "raster.affine: мало аргументов");
+    int64_t dst_count, src_count;
+    uint32_t *dst = typed_array(ctx, argv[0], 4, &dst_count);
+    if (!dst) return JS_EXCEPTION;
+    uint32_t *src = typed_array(ctx, argv[2], 4, &src_count);
+    if (!src) return JS_EXCEPTION;
+    int32_t dst_width, a[10];
+    int64_t f[6];
+    if (JS_ToInt32(ctx, &dst_width, argv[1]) != 0 || !int_args(ctx, argv, 3, 10, a) || !int64_args(ctx, argv, 13, 6, f)) {
+        return JS_EXCEPTION;
+    }
+    int32_t src_width = a[0], src_x = a[1], src_y = a[2], w = a[3], h = a[4], flip_x = a[5];
+    int32_t x0 = a[6], y0 = a[7], x1 = a[8], y1 = a[9];
+    int64_t u0 = f[0], v0 = f[1], du_x = f[2], dv_x = f[3], du_y = f[4], dv_y = f[5];
+    if (!rect_inside(x0, y0, x1, y1, dst_width, dst_count) ||
+        !rect_inside(src_x, src_y, (int64_t)src_x + w, (int64_t)src_y + h, src_width, src_count)) {
+        return out_of_bounds(ctx, "affine");
+    }
+
+    for (int32_t y = y0; y < y1; y++) {
+        int64_t u = u0 + (int64_t)(y - y0) * du_y;
+        int64_t v = v0 + (int64_t)(y - y0) * dv_y;
+        uint32_t *dst_row = dst + (int64_t)y * dst_width;
+        for (int32_t x = x0; x < x1; x++, u += du_x, v += dv_x) {
+            // Отрицательные u, v — за левым/верхним краем спрайта; сдвиг для них не нужен.
+            if (u < 0 || v < 0) continue;
+            int64_t col = u >> AFFINE_SHIFT, row = v >> AFFINE_SHIFT;
+            if (col >= w || row >= h) continue;
+            if (flip_x) col = w - 1 - col;
+            uint32_t color = src[((int64_t)src_y + row) * src_width + src_x + col];
+            if ((color >> 24) >= OPAQUE_ALPHA) dst_row[x] = color;
+        }
+    }
+    return JS_UNDEFINED;
+}
+
 /* glyph(dst, dstWidth, columns, offset, x, y, colFrom, colTo, rowFrom, rowTo, color) */
 static JSValue raster_glyph(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)this_val;
@@ -172,6 +222,7 @@ void raster_define(JSContext *ctx, JSValueConst host_object) {
     JS_SetPropertyStr(ctx, raster, "fill", JS_NewCFunction(ctx, raster_fill, "fill", 7));
     JS_SetPropertyStr(ctx, raster, "copy", JS_NewCFunction(ctx, raster_copy, "copy", 10));
     JS_SetPropertyStr(ctx, raster, "copySpans", JS_NewCFunction(ctx, raster_copy_spans, "copySpans", 14));
+    JS_SetPropertyStr(ctx, raster, "affine", JS_NewCFunction(ctx, raster_affine, "affine", 19));
     JS_SetPropertyStr(ctx, raster, "glyph", JS_NewCFunction(ctx, raster_glyph, "glyph", 11));
     JS_SetPropertyStr(ctx, host_object, "raster", raster);
 }

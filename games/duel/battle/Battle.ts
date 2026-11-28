@@ -1,8 +1,8 @@
-import type { BattleEvent } from './events.ts';
+import { Random } from 'age';
+import type { BattleEvent, Weapon } from './events.ts';
 import { isOpponent, opposite, type Facing, type Fighter, type Side } from './fighter.ts';
 import { Health, MAX_MAX_HEALTH, MIN_MAX_HEALTH } from './health.ts';
 import { Lane } from './lane.ts';
-import { Random } from './random.ts';
 
 const HERO_MAX_HEALTH = 5;
 
@@ -57,8 +57,8 @@ export class Battle {
   }
 
   /** Удар по клеткам: урон получают только противники source. */
-  attack(source: Fighter, cells: readonly number[], damage: number): BattleEvent[] {
-    const events: BattleEvent[] = [{ type: 'attacked', fighter: source, cells }];
+  attack(source: Fighter, cells: readonly number[], damage: number, weapon: Weapon): BattleEvent[] {
+    const events: BattleEvent[] = [{ type: 'attacked', fighter: source, weapon, cells }];
     for (const cell of cells) {
       const target = this.lane.fighterAt(cell);
       if (target && isOpponent(source, target)) events.push(...this.damage(target, damage));
@@ -74,8 +74,11 @@ export class Battle {
   private damage(target: Fighter, amount: number): BattleEvent[] {
     const blocked = Math.min(target.block, amount);
     target.block -= blocked;
-    target.health.lose(amount - blocked);
-    const events: BattleEvent[] = [{ type: 'damaged', fighter: target, amount: amount - blocked, blocked }];
+    // Урон сверх оставшихся сердечек пропадает: в событии — сколько здоровья
+    // потеряно на самом деле, иначе анимация «вытечет» несуществующие сердечки.
+    const lost = Math.min(target.health.current, amount - blocked);
+    target.health.lose(lost);
+    const events: BattleEvent[] = [{ type: 'damaged', fighter: target, amount: lost, blocked }];
     if (target.health.isDead) {
       this.lane.remove(target);
       events.push({ type: 'died', fighter: target });

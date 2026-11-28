@@ -30,6 +30,21 @@ export interface Rasterizer {
   ): void;
 
   /**
+   * Спрайт с поворотом: для каждого пикселя экрана в [x0, x1) × [y0, y1) —
+   * координаты в спрайте (u, v) в единицах 1/131072 пикселя; у пикселя
+   * (x0, y0) это (u0, v0), шаг по x — (duX, dvX), по y — (duY, dvY).
+   * Пиксель спрайта — (floor(u / 131072), floor(v / 131072)), при flipX
+   * столбец отражается: w − 1 − столбец. Рисуется, если он внутри w × h
+   * (область src от srcX, srcY) и его альфа ≥ 128.
+   */
+  affine(
+    dst: Uint32Array, dstWidth: number,
+    src: Uint32Array, srcWidth: number, srcX: number, srcY: number, w: number, h: number, flipX: number,
+    x0: number, y0: number, x1: number, y1: number,
+    u0: number, v0: number, duX: number, dvX: number, duY: number, dvY: number,
+  ): void;
+
+  /**
    * Глиф шрифта: столбцы — columns[offset + col], бит row — пиксель строки.
    * Рисуются столбцы [colFrom, colTo) и строки [rowFrom, rowTo), угол глифа в (x, y).
    */

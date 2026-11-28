@@ -1,8 +1,4 @@
-/**
- * Генератор псевдослучайных чисел с зерном (mulberry32). Одно и то же зерно
- * даёт один и тот же бой — его можно воспроизвести и проверить в тесте.
- * Битовые операции здесь — сам алгоритм: он работает с 32-битным состоянием.
- */
+// mulberry32. Битовые операции здесь — сам алгоритм: он работает с 32-битным состоянием.
 export class Random {
   private state: number;
 
@@ -24,6 +20,7 @@ export class Random {
     return min + Math.floor(this.next() * (max - min + 1));
   }
 
+  /** Случайный элемент непустого списка. */
   pick<T>(items: readonly T[]): T {
     if (items.length === 0) throw new Error('Random.pick: пустой список');
     return items[Math.floor(this.next() * items.length)]!;

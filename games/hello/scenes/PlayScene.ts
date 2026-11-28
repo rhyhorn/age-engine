@@ -1,5 +1,6 @@
 import {
   Button,
+  clamp,
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
   drawTextCentered,
@@ -37,8 +38,8 @@ export class PlayScene implements Scene {
     if (input.isDown(Button.Right)) this.x += HERO_SPEED;
     if (input.isDown(Button.Up)) this.y -= HERO_SPEED;
     if (input.isDown(Button.Down)) this.y += HERO_SPEED;
-    this.x = Math.min(Math.max(this.x, 0), SCREEN_WIDTH - this.hero.width);
-    this.y = Math.min(Math.max(this.y, 0), SCREEN_HEIGHT - this.hero.height);
+    this.x = clamp(this.x, 0, SCREEN_WIDTH - this.hero.width);
+    this.y = clamp(this.y, 0, SCREEN_HEIGHT - this.hero.height);
   }
 
   draw(screen: FrameBuffer): void {

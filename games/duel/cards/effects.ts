@@ -12,8 +12,9 @@ export function playCard(battle: Battle, source: Fighter, card: CardDef): Battle
 function resolveEffect(battle: Battle, source: Fighter, effect: Effect): BattleEvent[] {
   switch (effect.kind) {
     case 'hit':
+      return battle.attack(source, targetCells(battle.lane, source, effect), effect.damage, 'blade');
     case 'shot':
-      return battle.attack(source, targetCells(battle.lane, source, effect), effect.damage);
+      return battle.attack(source, targetCells(battle.lane, source, effect), effect.damage, 'arrow');
     case 'move':
       return battle.moveBy(source, effect.cells);
     case 'turn':

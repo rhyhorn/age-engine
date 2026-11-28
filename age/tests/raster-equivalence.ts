@@ -58,7 +58,7 @@ function randomOp(): Op {
     const y = coord() - 80;
     return (fb) => fb.blit(image, x, y);
   }
-  if (kind < 0.75) {
+  if (kind < 0.65) {
     const image = randomImage(70, 50, true);
     let region: SpriteRegion | undefined;
     if (random() < 0.5) {
@@ -69,6 +69,20 @@ function randomOp(): Op {
     const sprite = new Sprite(image, region);
     const [x, y] = [coord(), coord() - 80];
     return (fb) => fb.drawSprite(sprite, x, y);
+  }
+  if (kind < 0.8) {
+    const sprite = new Sprite(randomImage(60, 50, true));
+    // Прямые углы — точные значения таблицы; остальные — любые, в том числе
+    // отрицательные, дробные и больше полного оборота.
+    const angle = random() < 0.3 ? pick([0, 90, 180, 270, -90]) : int(-400, 400) + pick([0, 0, 0.4, 0.6]);
+    const transform = {
+      angle,
+      pivotX: int(-20, sprite.width + 20),
+      pivotY: int(-20, sprite.height + 20),
+      flipX: random() < 0.5,
+    };
+    const [x, y] = [coord(), coord() - 80];
+    return (fb) => fb.drawSpriteTransformed(sprite, x, y, transform);
   }
   let text = "";
   for (let i = int(0, 40); i > 0; i--) {

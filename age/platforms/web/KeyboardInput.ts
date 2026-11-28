@@ -1,20 +1,18 @@
 import { Button, type ButtonMask } from "age";
-
-const KEY_MAP: Record<string, ButtonMask> = {
-  ArrowUp: Button.Up,
-  ArrowDown: Button.Down,
-  ArrowLeft: Button.Left,
-  ArrowRight: Button.Right,
-  KeyZ: Button.A,
-  KeyX: Button.B,
-  Enter: Button.Start,
-  ShiftRight: Button.Select,
-};
+import { KEYBOARD_BINDINGS, type ButtonName } from "./bindings.ts";
 
 const DEBUG_KEY = "F3";
 
+// Обратная таблица «клавиша → кнопки»: одна клавиша тоже может нажимать несколько кнопок.
+const KEY_BUTTONS = new Map<string, ButtonMask>();
+for (const [name, codes] of Object.entries(KEYBOARD_BINDINGS) as [ButtonName, readonly string[]][]) {
+  for (const code of codes) KEY_BUTTONS.set(code, (KEY_BUTTONS.get(code) ?? 0) | Button[name]);
+}
+
 export class KeyboardInput {
-  private held: ButtonMask = 0;
+  // Удержание хранится по клавишам, а не по кнопкам: если на кнопке две
+  // клавиши, отпускание одной не должно отпускать кнопку, пока держат другую.
+  private readonly heldKeys = new Set<string>();
   // Короткое нажатие между двумя опросами иначе потерялось бы.
   private pressedSinceRead: ButtonMask = 0;
   private debugToggleRequested = false;
@@ -23,13 +21,15 @@ export class KeyboardInput {
     window.addEventListener("keydown", (e) => this.onKey(e, true));
     window.addEventListener("keyup", (e) => this.onKey(e, false));
     window.addEventListener("blur", () => {
-      this.held = 0;
+      this.heldKeys.clear();
       this.pressedSinceRead = 0;
     });
   }
 
   read(): { buttons: ButtonMask; toggleDebug: boolean } {
-    const state = { buttons: this.held | this.pressedSinceRead, toggleDebug: this.debugToggleRequested };
+    let held: ButtonMask = 0;
+    for (const code of this.heldKeys) held |= KEY_BUTTONS.get(code)!;
+    const state = { buttons: held | this.pressedSinceRead, toggleDebug: this.debugToggleRequested };
     this.pressedSinceRead = 0;
     this.debugToggleRequested = false;
     return state;
@@ -41,14 +41,15 @@ export class KeyboardInput {
       if (down && !e.repeat) this.debugToggleRequested = true;
       return;
     }
-    const button = KEY_MAP[e.code];
-    if (button === undefined) return;
+    const buttons = KEY_BUTTONS.get(e.code);
+    if (buttons === undefined) return;
+    // Иначе пробел прокручивает страницу, а стрелки двигают её.
     e.preventDefault();
     if (down) {
-      this.held |= button;
-      this.pressedSinceRead |= button;
+      this.heldKeys.add(e.code);
+      this.pressedSinceRead |= buttons;
     } else {
-      this.held &= ~button;
+      this.heldKeys.delete(e.code);
     }
   }
 }

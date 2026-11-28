@@ -28,4 +28,8 @@ export const ARROW: CardDef = {
   effects: [{ kind: 'shot', damage: 1 }],
 };
 
-export const STARTING_DECK: readonly CardDef[] = [SLASH, DASH, GUARD, ARROW];
+// Пока отлаживаем атаки — в колоде SLASH и ARROW; DASH и GUARD ждут своей очереди.
+export const STARTING_DECK: readonly CardDef[] = [SLASH, ARROW];
+
+/** Колода каждого врага. */
+export const ENEMY_DECK: readonly CardDef[] = [SLASH];

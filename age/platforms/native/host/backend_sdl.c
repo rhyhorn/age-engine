@@ -73,17 +73,37 @@ void backend_present(const uint8_t *rgba) {
     SDL_RenderPresent(renderer);
 }
 
+/*
+ * Раскладка: какие клавиши нажимают кнопку консоли. На одну кнопку можно
+ * повесить несколько клавиш — кнопка нажата, пока нажата хоть одна. Та же
+ * раскладка, что в браузере (age/platforms/web/bindings.ts).
+ */
+static const struct {
+    uint32_t button;
+    SDL_Scancode keys[2];
+} BINDINGS[] = {
+    {BUTTON_UP, {SDL_SCANCODE_UP, SDL_SCANCODE_W}},
+    {BUTTON_DOWN, {SDL_SCANCODE_DOWN, SDL_SCANCODE_S}},
+    {BUTTON_LEFT, {SDL_SCANCODE_LEFT, SDL_SCANCODE_A}},
+    {BUTTON_RIGHT, {SDL_SCANCODE_RIGHT, SDL_SCANCODE_D}},
+    {BUTTON_A, {SDL_SCANCODE_Z, SDL_SCANCODE_SPACE}},
+    {BUTTON_B, {SDL_SCANCODE_X}},
+    {BUTTON_START, {SDL_SCANCODE_RETURN}},
+    {BUTTON_SELECT, {SDL_SCANCODE_RSHIFT}},
+};
+
+/* Состояние клавиатуры опрашивается целиком на каждом кадре, поэтому кнопка
+ * собирается заново из всех её клавиш — отпускание одной не мешает другой. */
 static uint32_t read_buttons(void) {
     const Uint8 *keys = SDL_GetKeyboardState(NULL);
     uint32_t buttons = 0;
-    if (keys[SDL_SCANCODE_UP]) buttons |= BUTTON_UP;
-    if (keys[SDL_SCANCODE_DOWN]) buttons |= BUTTON_DOWN;
-    if (keys[SDL_SCANCODE_LEFT]) buttons |= BUTTON_LEFT;
-    if (keys[SDL_SCANCODE_RIGHT]) buttons |= BUTTON_RIGHT;
-    if (keys[SDL_SCANCODE_Z]) buttons |= BUTTON_A;
-    if (keys[SDL_SCANCODE_X]) buttons |= BUTTON_B;
-    if (keys[SDL_SCANCODE_RETURN]) buttons |= BUTTON_START;
-    if (keys[SDL_SCANCODE_RSHIFT]) buttons |= BUTTON_SELECT;
+    for (size_t i = 0; i < sizeof BINDINGS / sizeof BINDINGS[0]; i++) {
+        for (size_t k = 0; k < sizeof BINDINGS[i].keys / sizeof BINDINGS[i].keys[0]; k++) {
+            // Пустые места в списке клавиш — нули, SDL_SCANCODE_UNKNOWN.
+            SDL_Scancode key = BINDINGS[i].keys[k];
+            if (key != SDL_SCANCODE_UNKNOWN && keys[key]) buttons |= BINDINGS[i].button;
+        }
+    }
     return buttons;
 }
 

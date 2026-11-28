@@ -1,9 +1,10 @@
 import type { Bitmap } from "./Bitmap.ts";
-import type { Color } from "./color.ts";
+import { alphaOf, type Color } from "./color.ts";
 import { rasterizer } from "./Rasterizer.ts";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screen.ts";
-import { opaqueSpans } from "./spans.ts";
+import { OPAQUE_ALPHA_THRESHOLD, opaqueSpans } from "./spans.ts";
 import type { Sprite } from "./Sprite.ts";
+import { AFFINE_ONE, affineSpan, normalizeAngle, type SpriteTransform } from "./transform.ts";
 
 /** Программный кадровый буфер. Всё рисование идёт сюда, платформа лишь выводит его. */
 export class FrameBuffer implements Bitmap {
@@ -46,6 +47,13 @@ export class FrameBuffer implements Bitmap {
     }
   }
 
+  strokeRect(x: number, y: number, w: number, h: number, color: Color): void {
+    this.fillRect(x, y, w, 1, color);
+    this.fillRect(x, y + h - 1, w, 1, color);
+    this.fillRect(x, y + 1, 1, h - 2, color);
+    this.fillRect(x + w - 1, y + 1, 1, h - 2, color);
+  }
+
   drawSprite(sprite: Sprite, x: number, y: number): void {
     const dx = Math.floor(x);
     const dy = Math.floor(y);
@@ -75,6 +83,51 @@ export class FrameBuffer implements Bitmap {
         const start = Math.max(spans[i]!, visibleLeft);
         const end = Math.min(spans[i + 1]!, visibleRight);
         if (start < end) this.pixels.set(src.subarray(srcRow + start, srcRow + end), dstRow + start);
+      }
+    }
+  }
+
+  /**
+   * Спрайт с поворотом вокруг точки опоры и отражением. Точка опоры встаёт в
+   * (x, y). Без поворота и отражения — то же, что drawSprite(sprite, x − pivotX, y − pivotY).
+   */
+  drawSpriteTransformed(sprite: Sprite, x: number, y: number, transform: SpriteTransform): void {
+    const angle = normalizeAngle(transform.angle ?? 0);
+    const pivotX = Math.floor(transform.pivotX ?? 0);
+    const pivotY = Math.floor(transform.pivotY ?? 0);
+    const flipX = transform.flipX ?? false;
+    if (angle === 0 && !flipX) {
+      this.drawSprite(sprite, Math.floor(x) - pivotX, Math.floor(y) - pivotY);
+      return;
+    }
+
+    const span = affineSpan(
+      sprite.width, sprite.height, pivotX, pivotY, Math.floor(x), Math.floor(y), angle, this.width, this.height,
+    );
+    if (!span) return;
+    const { x0, y0, x1, y1, u0, v0, duX, dvX, duY, dvY } = span;
+    const src = sprite.image.pixels;
+    const srcWidth = sprite.image.width;
+
+    const native = rasterizer();
+    if (native) {
+      native.affine(
+        this.pixels, this.width, src, srcWidth, sprite.x, sprite.y, sprite.width, sprite.height, flipX ? 1 : 0,
+        x0, y0, x1, y1, u0, v0, duX, dvX, duY, dvY,
+      );
+      return;
+    }
+    for (let yy = y0; yy < y1; yy++) {
+      let u = u0 + (yy - y0) * duY;
+      let v = v0 + (yy - y0) * dvY;
+      const dstRow = yy * this.width;
+      for (let xx = x0; xx < x1; xx++, u += duX, v += dvX) {
+        const col = Math.floor(u / AFFINE_ONE);
+        const row = Math.floor(v / AFFINE_ONE);
+        if (col < 0 || row < 0 || col >= sprite.width || row >= sprite.height) continue;
+        const srcCol = flipX ? sprite.width - 1 - col : col;
+        const color = src[(sprite.y + row) * srcWidth + sprite.x + srcCol]!;
+        if (alphaOf(color) >= OPAQUE_ALPHA_THRESHOLD) this.pixels[dstRow + xx] = color;
       }
     }
   }

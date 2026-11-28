@@ -2,14 +2,16 @@ import { SCREEN_WIDTH } from 'age';
 
 const CELL_GAP = 4;
 export const FLOOR_Y = 150;
+// Высота плиты клетки (tile.png).
+export const TILE_HEIGHT = 16;
 // Ступни чуть утоплены в плиту, чтобы бойцы не висели над её светлой кромкой.
 export const FEET_Y = FLOOR_Y + 2;
-// Сердечки под плитой клетки: плита 16 px высотой плюс отступ.
-export const HEARTS_TOP = FLOOR_Y + 18;
+// Сердечки под плитой клетки с отступом.
+export const HEARTS_TOP = FLOOR_Y + TILE_HEIGHT + 2;
 
 /** Где на экране клетки линии: плиты по центру экрана с зазором между ними. */
 export class ArenaLayout {
-  private readonly cellWidth: number;
+  readonly cellWidth: number;
   private readonly laneX: number;
 
   constructor(cellCount: number, cellWidth: number) {

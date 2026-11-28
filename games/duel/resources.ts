@@ -8,6 +8,10 @@ const FIGHTER_SIZE = 36;
 export interface FighterSprites {
   readonly idle: Record<Facing, Sprite>;
   readonly jump: Record<Facing, Sprite>;
+  /** Замах: меч поднят, удар будет в следующий ход. null — поза не нарисована, боец стоит. */
+  readonly windup: Record<Facing, Sprite> | null;
+  /** Выпад: меч вытянут вперёд, пока идёт удар. null — поза не нарисована, боец стоит. */
+  readonly strike: Record<Facing, Sprite> | null;
 }
 
 export interface Resources {
@@ -30,20 +34,25 @@ export const FIGHTER_ANCHOR_X = 12;
 export const FIGHTER_ANCHOR_Y = 35;
 export const FIGHTER_WIDTH = FIGHTER_SIZE;
 
-// Лист героя: стоит → / прыжок → / стоит ← / прыжок ←. Лист врага: стоит → / стоит ←.
+// Лист героя: стоит → / прыжок → / стоит ← / прыжок ←.
+// Лист врага: стоит → / стоит ← / замах → / замах ← / выпад → / выпад ←.
 function sliceHero(image: Bitmap): FighterSprites {
   const [idleRight, jumpRight, idleLeft, jumpLeft] = spriteSheet(image, FIGHTER_SIZE, FIGHTER_SIZE);
   return {
     idle: { 1: idleRight!, [-1]: idleLeft! },
     jump: { 1: jumpRight!, [-1]: jumpLeft! },
+    windup: null,
+    strike: null,
   };
 }
 
 function sliceEnemy(image: Bitmap): FighterSprites {
-  const [right, left] = spriteSheet(image, FIGHTER_SIZE, FIGHTER_SIZE);
+  const [right, left, windupRight, windupLeft, strikeRight, strikeLeft] = spriteSheet(image, FIGHTER_SIZE, FIGHTER_SIZE);
   return {
     idle: { 1: right!, [-1]: left! },
     jump: { 1: right!, [-1]: left! },
+    windup: { 1: windupRight!, [-1]: windupLeft! },
+    strike: { 1: strikeRight!, [-1]: strikeLeft! },
   };
 }
 

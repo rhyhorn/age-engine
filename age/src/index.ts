@@ -22,6 +22,7 @@ export { Assets } from "./assets/Assets.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export type { Bitmap } from "./graphics/Bitmap.ts";
 export { Sprite, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
+export type { SpriteTransform } from "./graphics/transform.ts";
 export { rgb, rgba, type Color } from "./graphics/color.ts";
 export { SCREEN_WIDTH, SCREEN_HEIGHT } from "./graphics/screen.ts";
 export { drawText, drawTextCentered, measureText } from "./graphics/text.ts";
@@ -37,3 +38,6 @@ export {
 export type { Platform } from "./platform/Platform.ts";
 export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";
+export { drawPanel, type PanelStyle } from "./ui/Panel.ts";
+export { Random } from "./math/Random.ts";
+export { clamp } from "./math/clamp.ts";

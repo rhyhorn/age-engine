@@ -1,16 +1,7 @@
 import { Button, type ButtonMask } from "age";
+import { GAMEPAD_BINDINGS, type ButtonName } from "./bindings.ts";
 
-// Индексы кнопок в «standard»-раскладке Gamepad API (Xbox/PlayStation-совместимые).
-const BUTTON_MAP: readonly (readonly [index: number, button: ButtonMask])[] = [
-  [12, Button.Up],
-  [13, Button.Down],
-  [14, Button.Left],
-  [15, Button.Right],
-  [0, Button.A],
-  [1, Button.B],
-  [9, Button.Start],
-  [8, Button.Select],
-];
+const BINDINGS = Object.entries(GAMEPAD_BINDINGS) as [ButtonName, readonly number[]][];
 
 // Стик считается наклонённым только дальше половины хода, иначе дребезг у
 // центра даёт ложные нажатия.
@@ -21,8 +12,8 @@ export function readGamepads(): ButtonMask {
   for (const pad of navigator.getGamepads?.() ?? []) {
     if (!pad?.connected) continue;
 
-    for (const [index, button] of BUTTON_MAP) {
-      if (pad.buttons[index]?.pressed) buttons |= button;
+    for (const [name, indices] of BINDINGS) {
+      if (indices.some((index) => pad.buttons[index]?.pressed)) buttons |= Button[name];
     }
 
     const x = pad.axes[0] ?? 0;

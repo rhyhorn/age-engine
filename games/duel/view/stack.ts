@@ -1,35 +1,48 @@
-import { SCREEN_WIDTH, type FrameBuffer } from 'age';
-import { ATTACK_STACK_SIZE } from '../cards/deck.ts';
+import { drawPanel, type FrameBuffer, type PanelStyle } from 'age';
 import type { CardInstance } from '../cards/types.ts';
-import { PANEL_BORDER, PANEL_FILL, PANEL_TRIM, STACK_EMPTY } from '../palette.ts';
+import { AIM_BRIGHT, AIM_DIM, PANEL_BORDER, PANEL_FILL } from '../palette.ts';
 import type { Resources } from '../resources.ts';
+import { EMPTY_SLOT, FILLED_SLOT, SLOT_GAP, SLOT_SIZE } from './slot.ts';
 
-const SLOT_SIZE = 20;
-const SLOT_GAP = 2;
-// Зазор между нижним краем ячеек и макушкой героя.
+// Зазор между нижним краем ячеек и ступнями бойца (высота бойца плюс отступ).
 const ABOVE_HEAD = 38;
 
-/** Стек ударов над героем: ATTACK_STACK_SIZE ячеек слева направо в порядке добавления. */
+// Свечение заполненной ячейки: кромка и ореол вокруг неё мерцают, меняясь цветами.
+const GLOW_BRIGHT: PanelStyle = { borders: [PANEL_BORDER, AIM_BRIGHT], fill: PANEL_FILL };
+const GLOW_DIM: PanelStyle = { borders: [PANEL_BORDER, AIM_DIM], fill: PANEL_FILL };
+// Полпериода мерцания, тиков.
+const GLOW_PULSE_TICKS = 12;
+
+/**
+ * Стек ударов над бойцом: size ячеек столбиком. Первая карта — нижняя, у
+ * головы: она разыгрывается первой, новые ложатся сверху. glowTicks — тики
+ * для мерцания, если карты стека светятся (враг прицелился); null — не светятся.
+ */
 export function drawAttackStack(
   screen: FrameBuffer,
   resources: Resources,
   stack: readonly CardInstance[],
-  heroX: number,
-  heroFeetY: number,
+  size: number,
+  fighterX: number,
+  fighterFeetY: number,
+  glowTicks: number | null,
 ): void {
-  const width = ATTACK_STACK_SIZE * SLOT_SIZE + (ATTACK_STACK_SIZE - 1) * SLOT_GAP;
-  const left = Math.min(Math.max(heroX - Math.floor(width / 2), 0), SCREEN_WIDTH - width);
-  const top = heroFeetY - ABOVE_HEAD - SLOT_SIZE;
+  const bright = glowTicks !== null && Math.floor(glowTicks / GLOW_PULSE_TICKS) % 2 === 0;
+  const left = fighterX - Math.floor(SLOT_SIZE / 2);
+  const bottomSlotTop = fighterFeetY - ABOVE_HEAD - SLOT_SIZE;
 
-  for (let i = 0; i < ATTACK_STACK_SIZE; i++) {
-    const x = left + i * (SLOT_SIZE + SLOT_GAP);
+  for (let i = 0; i < size; i++) {
+    const y = bottomSlotTop - i * (SLOT_SIZE + SLOT_GAP);
     const card = stack[i];
-    screen.fillRect(x, top, SLOT_SIZE, SLOT_SIZE, PANEL_BORDER);
-    screen.fillRect(x + 1, top + 1, SLOT_SIZE - 2, SLOT_SIZE - 2, card ? PANEL_TRIM : STACK_EMPTY);
-    screen.fillRect(x + 2, top + 2, SLOT_SIZE - 4, SLOT_SIZE - 4, PANEL_FILL);
+    if (card && glowTicks !== null) {
+      drawPanel(screen, left, y, SLOT_SIZE, SLOT_SIZE, bright ? GLOW_BRIGHT : GLOW_DIM);
+      screen.strokeRect(left - 1, y - 1, SLOT_SIZE + 2, SLOT_SIZE + 2, bright ? AIM_DIM : AIM_BRIGHT);
+    } else {
+      drawPanel(screen, left, y, SLOT_SIZE, SLOT_SIZE, card ? FILLED_SLOT : EMPTY_SLOT);
+    }
     if (card) {
       const icon = resources.cardIcons[card.def.icon];
-      screen.drawSprite(icon, x + (SLOT_SIZE - icon.width) / 2, top + (SLOT_SIZE - icon.height) / 2);
+      screen.drawSprite(icon, left + (SLOT_SIZE - icon.width) / 2, y + (SLOT_SIZE - icon.height) / 2);
     }
   }
 }

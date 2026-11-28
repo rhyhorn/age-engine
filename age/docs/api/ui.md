@@ -79,3 +79,36 @@ const menu = new Menu(items, {
   barWidth: 80,
 });
 ```
+
+## `drawPanel`
+
+```ts
+drawPanel(screen: FrameBuffer, x: number, y: number, w: number, h: number, style: PanelStyle): void
+```
+
+Панель: несколько рамок по 1 px снаружи внутрь, заливка внутри и, по
+желанию, светлая строка вдоль верхнего края заливки. Подходит для окон,
+плашек HUD, ячеек инвентаря.
+
+```ts
+import { drawPanel, type PanelStyle } from 'age';
+
+const WINDOW: PanelStyle = {
+  borders: [DARK, ACCENT],   // внешняя рамка тёмная, под ней — цветная
+  fill: BG,
+  highlight: BG_LIGHT,
+};
+
+drawPanel(screen, 80, 60, 160, 100, WINDOW);
+```
+
+### `PanelStyle`
+
+| Поле | Описание |
+|------|----------|
+| `borders` | Цвета рамок снаружи внутрь, каждая толщиной 1 px. Рамка толще — тот же цвет несколько раз: `[BORDER, BORDER]` — 2 px. Пустой список — без рамки. |
+| `fill` | Цвет заливки внутри рамок. |
+| `highlight` | Необязательно. Цвет строки высотой 1 px по верхнему краю заливки. |
+
+Внутренняя область, куда рисовать содержимое, начинается на
+`borders.length` пикселей внутрь от каждого края.

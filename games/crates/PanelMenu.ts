@@ -2,21 +2,24 @@ import {
   Button,
   Menu,
   SCREEN_WIDTH,
+  drawPanel,
   drawTextCentered,
   type FrameBuffer,
   type Input,
   type MenuItem,
+  type PanelStyle,
 } from 'age';
 import { HUD_TOP } from './grid.ts';
 import { ACCENT, HUD_LABEL, HUD_VALUE, PANEL_BG, PANEL_BORDER } from './palette.ts';
 
 const PANEL_WIDTH = 160;
-const BORDER = 2;
 const PADDING = 8;
 const LINE_GAP = 12;
 const MENU_GAP = 20;
 const MENU_ITEM_SPACING = 16;
 const MENU_BAR_HEIGHT = 10;
+// Рамка в 2 px — два слоя одного цвета.
+const PANEL: PanelStyle = { borders: [PANEL_BORDER, PANEL_BORDER], fill: PANEL_BG };
 
 export interface PanelMenuOptions {
   readonly title: string;
@@ -67,8 +70,7 @@ export class PanelMenu {
     const x = Math.floor((SCREEN_WIDTH - PANEL_WIDTH) / 2);
     const y = Math.floor((HUD_TOP - height) / 2);
 
-    screen.fillRect(x, y, PANEL_WIDTH, height, PANEL_BORDER);
-    screen.fillRect(x + BORDER, y + BORDER, PANEL_WIDTH - BORDER * 2, height - BORDER * 2, PANEL_BG);
+    drawPanel(screen, x, y, PANEL_WIDTH, height, PANEL);
     drawTextCentered(screen, y + titleY, this.title, ACCENT);
     if (this.subtitle) drawTextCentered(screen, y + subtitleY, this.subtitle, HUD_VALUE);
     this.menu.draw(screen, y + menuY);

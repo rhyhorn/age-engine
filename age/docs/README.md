@@ -10,11 +10,12 @@ AGE (Another Game Engine) — движок для вымышленной кон�
 - Справочник API:
   - [Игра и игровой цикл](api/game.md) — `GameFactory`, `Game`, `GameContext`, `TICKS_PER_SECOND`.
   - [Сцены](api/scenes.md) — `Scene`, `SceneManager`, переходы между экранами.
-  - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты, текст.
+  - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты (в том числе с поворотом и отражением), текст.
   - [Анимация](api/animation.md) — `Tween`, `lerp`, функции сглаживания, `SpriteAnimator`.
   - [Ресурсы](api/assets.md) — папка `assets/`, загрузка картинок, `Assets`.
   - [Ввод](api/input.md) — кнопки консоли, `Input`.
-  - [Интерфейс](api/ui.md) — `Menu`.
+  - [Интерфейс](api/ui.md) — `Menu`, `drawPanel`.
+  - [Математика](api/math.md) — `Random` (ГПСЧ с зерном), `clamp`.
   - [Платформа](api/platform.md) — `Platform`, `Rasterizer`: для переноса движка на новое устройство.
 
 ## Соглашения

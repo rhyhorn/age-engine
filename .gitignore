@@ -2,3 +2,4 @@ node_modules/
 dist/
 .idea
 age/platforms/native/vendor/
+games/*/references/*
