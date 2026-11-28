@@ -1,4 +1,4 @@
-import { SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawText, measureText, type FrameBuffer, type PanelStyle } from 'age';
+import { GridLayout, SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawText, measureText, type FrameBuffer, type PanelStyle } from 'age';
 import { cardValue } from '../cards/effects.ts';
 import type { CardInstance } from '../cards/types.ts';
 import { CARD_SELECTION, CARD_VALUE, PANEL_BORDER, PANEL_FILL, PANEL_HIGHLIGHT, PANEL_TRIM } from '../palette.ts';
@@ -23,8 +23,8 @@ export function drawHand(
 ): void {
   if (cards.length === 0) return;
   const { card: frame, cardIcons } = resources;
-  const cardsWidth = cards.length * frame.width + Math.max(0, cards.length - 1) * CARD_GAP;
-  const panelWidth = cardsWidth + PANEL_PADDING * 2;
+  const row = new GridLayout({ count: cards.length, cellWidth: frame.width, cellHeight: frame.height, gap: CARD_GAP });
+  const panelWidth = row.width + PANEL_PADDING * 2;
   const panelHeight = frame.height + PANEL_PADDING * 2;
   const panelX = Math.floor((SCREEN_WIDTH - panelWidth) / 2);
   const panelY = SCREEN_HEIGHT - BOTTOM_MARGIN - panelHeight;
@@ -32,7 +32,7 @@ export function drawHand(
   drawPanel(screen, panelX, panelY, panelWidth, panelHeight, PANEL);
 
   cards.forEach((card, i) => {
-    const x = panelX + PANEL_PADDING + i * (frame.width + CARD_GAP);
+    const x = panelX + PANEL_PADDING + row.x(i);
     const isSelected = i === selected;
     const y = panelY + PANEL_PADDING - (isSelected ? SELECTED_LIFT : 0);
     if (isSelected) screen.strokeRect(x - 2, y - 2, frame.width + 4, frame.height + 4, CARD_SELECTION);

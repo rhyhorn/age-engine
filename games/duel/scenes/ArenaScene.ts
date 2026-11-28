@@ -13,14 +13,16 @@ import { EventPlayer } from '../view/EventPlayer.ts';
 import { drawFighter } from '../view/fighter.ts';
 import { drawHand } from '../view/hand.ts';
 import { drawHearts } from '../view/hearts.ts';
-import { drawItemPanel } from '../view/items.ts';
+import { ITEM_SLOT_COUNT, drawItemPanel } from '../view/items.ts';
 import { ArenaLayout, FEET_Y, FLOOR_Y, HEARTS_TOP } from '../view/layout.ts';
 import { drawAttackStack } from '../view/stack.ts';
 import { drawArrow } from '../view/arrow.ts';
 import { drawStrike } from '../view/strike.ts';
 
-const WALK_HINT = 'L/R MOVE  UP TURN  DOWN CARDS  Z ATTACK  X SKIP';
-const CARDS_HINT = 'L/R CHOOSE  Z STACK  UP/X BACK';
+// Подсказки — по клавишам клавиатуры; Q и E — кнопки L и R консоли.
+const WALK_HINT = 'L/R MOVE  UP TURN  DOWN CARDS  Z ATK  X SKIP  Q ITEM';
+const CARDS_HINT = 'L/R CHOOSE  Z STACK  UP/X BACK  Q ITEM';
+const ITEMS_HINT = 'UP/DOWN CHOOSE  E BACK';
 
 // Пауза после конца боя (гибель последнего врага или героя) перед новым боем, тиков.
 const BATTLE_END_PAUSE = 30;
@@ -28,8 +30,8 @@ const BATTLE_END_PAUSE = 30;
 const TURN_COUNTER_X = 6;
 const TURN_COUNTER_Y = 20;
 
-/** walk — ходьба по линии, cards — выбор карты в руке. */
-type Mode = 'walk' | 'cards';
+/** walk — ходьба по линии, cards — выбор карты в руке, items — фокус на панели предметов. */
+type Mode = 'walk' | 'cards' | 'items';
 
 /** Идущая атака: чей стек разыгрывается и сколько его карт уже разыграно. */
 interface Attack {
@@ -49,6 +51,7 @@ export class ArenaScene implements Scene {
   private readonly player: EventPlayer;
   private mode: Mode = 'walk';
   private selectedCard = 0;
+  private selectedItem = 0;
   /** Враги, которые ещё не сходили после хода героя. Пока очередь не пуста, ввод героя не принимается. */
   private readonly enemiesToAct: Fighter[] = [];
   private attack: Attack | null = null;
@@ -85,8 +88,24 @@ export class ArenaScene implements Scene {
       return;
     }
 
-    if (this.mode === 'cards') this.updateCardSelect(input);
+    // L переводит фокус на панель предметов и из ходьбы, и из выбора карты.
+    if (this.mode !== 'items' && input.isPressed(Button.L)) {
+      this.mode = 'items';
+      return;
+    }
+    if (this.mode === 'items') this.updateItemSelect(input);
+    else if (this.mode === 'cards') this.updateCardSelect(input);
     else this.updateWalk(input);
+  }
+
+  // Предметов пока нет: в фокусе панели можно только листать ячейки и вернуться на поле.
+  private updateItemSelect(input: Input): void {
+    if (input.isPressed(Button.R)) {
+      this.mode = 'walk';
+      return;
+    }
+    if (input.isRepeated(Button.Down)) this.selectedItem = clamp(this.selectedItem + 1, 0, ITEM_SLOT_COUNT - 1);
+    else if (input.isRepeated(Button.Up)) this.selectedItem = clamp(this.selectedItem - 1, 0, ITEM_SLOT_COUNT - 1);
   }
 
   private updateCardSelect(input: Input): void {
@@ -238,8 +257,9 @@ export class ArenaScene implements Scene {
 
     const selecting = this.mode === 'cards';
     drawHand(screen, resources, deck.hand, selecting ? this.selectedCard : null);
-    drawItemPanel(screen);
-    drawTextCentered(screen, 6, selecting ? CARDS_HINT : WALK_HINT, HINT);
+    drawItemPanel(screen, this.mode === 'items' ? this.selectedItem : null);
+    const hint = { walk: WALK_HINT, cards: CARDS_HINT, items: ITEMS_HINT }[this.mode];
+    drawTextCentered(screen, 6, hint, HINT);
     drawText(screen, TURN_COUNTER_X, TURN_COUNTER_Y, `TURN ${battle.turnCount}`, TURN_COUNTER);
     if (selecting) drawTextCentered(screen, 20, deck.hand[this.selectedCard]!.def.name, CARD_NAME);
   }

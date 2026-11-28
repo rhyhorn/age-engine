@@ -25,6 +25,14 @@ export class Sprite {
     this.width = width;
     this.height = height;
   }
+
+  /** Часть этого спрайта; координаты — внутри спрайта. */
+  crop(x: number, y: number, width: number, height: number): Sprite {
+    if (x < 0 || y < 0 || x + width > this.width || y + height > this.height) {
+      throw new Error(`Sprite.crop: область ${x},${y} ${width}×${height} выходит за спрайт ${this.width}×${this.height}`);
+    }
+    return new Sprite(this.image, { x: this.x + x, y: this.y + y, width, height });
+  }
 }
 
 export function spriteSheet(image: Bitmap, frameWidth: number, frameHeight: number): Sprite[] {

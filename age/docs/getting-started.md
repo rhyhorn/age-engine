@@ -72,6 +72,8 @@ npm run dev            # dev-сервер со списком всех игр
 | B              | X             |
 | Start          | Enter         |
 | Select         | правый Shift  |
+| L              | Q             |
+| R              | E             |
 
 ## Ограничения для игр
 

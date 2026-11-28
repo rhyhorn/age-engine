@@ -18,6 +18,8 @@
 | `Button.B`      | X            | правая кнопка (Xbox **B**, PlayStation **○**) |
 | `Button.Start`  | Enter        | Start / Menu / Options |
 | `Button.Select` | правый Shift | Back / View / Share |
+| `Button.L`      | Q            | левый бампер (Xbox **LB**, PlayStation **L1**) |
+| `Button.R`      | E            | правый бампер (Xbox **RB**, PlayStation **R1**) |
 
 Клавиатура и геймпад работают одновременно; кнопка считается нажатой, если
 нажата любая из её клавиш или кнопок геймпада — например, A остаётся

@@ -8,6 +8,10 @@ export const Button = {
   B: 1 << 5,
   Start: 1 << 6,
   Select: 1 << 7,
+  /** Левый плечевой (бампер). */
+  L: 1 << 8,
+  /** Правый плечевой (бампер). */
+  R: 1 << 9,
 } as const;
 
 export type ButtonMask = number;

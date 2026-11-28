@@ -4,7 +4,8 @@
  * каналов — здесь, на процессоре.
  *
  * Кнопки (коды из Onion, src/common/system/keymap_hw.h): крестовина — стрелки,
- * A — SPACE, B — LEFTCTRL, Start — ENTER, Select — RIGHTCTRL, Menu — ESC.
+ * A — SPACE, B — LEFTCTRL, Start — ENTER, Select — RIGHTCTRL, L1 — E,
+ * R1 — T, Menu — ESC.
  * Menu отдельно — выход в лаунчер, Menu + Select — режим отладки.
  */
 #define _GNU_SOURCE
@@ -228,6 +229,8 @@ static uint32_t button_of(unsigned code) {
     case KEY_LEFTCTRL: return BUTTON_B;
     case KEY_ENTER: return BUTTON_START;
     case KEY_RIGHTCTRL: return BUTTON_SELECT;
+    case KEY_E: return BUTTON_L;
+    case KEY_T: return BUTTON_R;
     default: return 0;
     }
 }

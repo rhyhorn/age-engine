@@ -21,7 +21,12 @@ export interface Resources {
   readonly enemy: FighterSprites;
   readonly card: Sprite;
   readonly cardIcons: Record<CardIcon, Sprite>;
-  readonly hearts: { readonly full: Sprite; readonly empty: Sprite };
+  readonly hearts: {
+    readonly full: Sprite;
+    readonly empty: Sprite;
+    /** Вытекающее сердечко: [n] — полное без n верхних строк; [0] — целое. */
+    readonly draining: readonly Sprite[];
+  };
 }
 
 const HEART_WIDTH = 7;
@@ -61,6 +66,16 @@ function sliceCardIcons(image: Bitmap): Record<CardIcon, Sprite> {
   return Object.fromEntries(CARD_ICONS.map((icon, i) => [icon, frames[i]!])) as Record<CardIcon, Sprite>;
 }
 
+// Кадры нарезаются заранее: drawSprite запоминает разбор прозрачности для
+// каждого спрайта, а новый спрайт на каждом кадре разбирался бы заново.
+function drainingFrames(full: Sprite): Sprite[] {
+  const frames: Sprite[] = [];
+  for (let drained = 0; drained < full.height; drained++) {
+    frames.push(full.crop(0, drained, full.width, full.height - drained));
+  }
+  return frames;
+}
+
 export async function loadResources(assets: Assets): Promise<Resources> {
   const [background, tile, hero, enemy, card, cardIcons, hearts] = await Promise.all([
     assets.loadImage('backgrounds/dusk.png'),
@@ -79,6 +94,6 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     enemy: sliceEnemy(enemy),
     card: new Sprite(card),
     cardIcons: sliceCardIcons(cardIcons),
-    hearts: { full: fullHeart!, empty: emptyHeart! },
+    hearts: { full: fullHeart!, empty: emptyHeart!, draining: drainingFrames(fullHeart!) },
   };
 }

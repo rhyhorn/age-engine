@@ -39,5 +39,6 @@ export type { Platform } from "./platform/Platform.ts";
 export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";
 export { drawPanel, type PanelStyle } from "./ui/Panel.ts";
+export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";

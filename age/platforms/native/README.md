@@ -35,7 +35,7 @@ assets/...  — ресурсы игры, как в games/<игра>/assets/
 | `raster` | циклы рисования на C — `Rasterizer` движка (см. `age/docs/api/platform.md`); нет при `--no-raster` |
 
 Биты кнопок (совпадают с `Button` в `age/src/input/InputState.ts`):
-Up 0, Down 1, Left 2, Right 3, A 4, B 5, Start 6, Select 7.
+Up 0, Down 1, Left 2, Right 3, A 4, B 5, Start 6, Select 7, L 8, R 9.
 
 ## Цикл хоста
 
@@ -122,7 +122,7 @@ dist/miyoo/Roms/AGE/   <Игра>.age — по картриджу на игру;
   Страниц у fb0 несколько — рисуем в заднюю и переключаем. На Miyoo смена
   страницы сама ждёт обновления экрана, и кадры идут по нему; если нет
   (хост решает по первой секунде и пишет в log.txt) — 60 Гц держит таймер.
-- Кнопки: крестовина, A, B, Start, Select. Menu — выход в лаунчер,
+- Кнопки: крестовина, A, B, Start, Select, L1 (= L), R1 (= R). Menu — выход в лаунчер,
   Menu + Select — режим отладки. Пока Menu зажата, игра кнопок не видит.
 
 ## Проверка без устройства

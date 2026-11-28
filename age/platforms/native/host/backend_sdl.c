@@ -1,7 +1,7 @@
 /*
  * Бэкенд для ПК на SDL2: окно с целым масштабом, клавиатура, часы.
  * Управление как в вебе: стрелки, Z = A, X = B, Enter = Start,
- * правый Shift = Select, F3 — отладка, Esc — выход.
+ * правый Shift = Select, Q = L, E = R, F3 — отладка, Esc — выход.
  */
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -90,6 +90,8 @@ static const struct {
     {BUTTON_B, {SDL_SCANCODE_X}},
     {BUTTON_START, {SDL_SCANCODE_RETURN}},
     {BUTTON_SELECT, {SDL_SCANCODE_RSHIFT}},
+    {BUTTON_L, {SDL_SCANCODE_Q}},
+    {BUTTON_R, {SDL_SCANCODE_E}},
 };
 
 /* Состояние клавиатуры опрашивается целиком на каждом кадре, поэтому кнопка

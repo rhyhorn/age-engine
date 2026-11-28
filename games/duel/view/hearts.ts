@@ -1,4 +1,4 @@
-import { Sprite, type FrameBuffer } from 'age';
+import { GridLayout, type FrameBuffer } from 'age';
 import type { Resources } from '../resources.ts';
 import type { HeartsView } from './EventPlayer.ts';
 
@@ -17,29 +17,26 @@ export function drawHearts(
   cx: number,
   top: number,
 ): void {
-  const { full, empty } = resources.hearts;
+  const { full, empty, draining } = resources.hearts;
   const drained = Math.round(view.drain * full.height);
+  const grid = new GridLayout({
+    count: max,
+    cellWidth: full.width,
+    cellHeight: full.height,
+    columns: HEARTS_PER_ROW,
+    gap: HEART_GAP,
+    align: 'center',
+  });
+  const left = cx - Math.floor(grid.width / 2);
 
   for (let i = 0; i < max; i++) {
-    const column = i % HEARTS_PER_ROW;
-    const row = Math.floor(i / HEARTS_PER_ROW);
-    const inRow = Math.min(HEARTS_PER_ROW, max - row * HEARTS_PER_ROW);
-    const rowWidth = inRow * full.width + (inRow - 1) * HEART_GAP;
-    const x = cx - Math.floor(rowWidth / 2) + column * (full.width + HEART_GAP);
-    const y = top + row * (full.height + HEART_GAP);
+    const x = left + grid.x(i);
+    const y = top + grid.y(i);
     if (i < view.full) {
       screen.drawSprite(full, x, y);
     } else {
       screen.drawSprite(empty, x, y);
-      if (i < view.draining && drained < full.height) {
-        const rest = new Sprite(full.image, {
-          x: full.x,
-          y: full.y + drained,
-          width: full.width,
-          height: full.height - drained,
-        });
-        screen.drawSprite(rest, x, y + drained);
-      }
+      if (i < view.draining && drained < full.height) screen.drawSprite(draining[drained]!, x, y + drained);
     }
   }
 }

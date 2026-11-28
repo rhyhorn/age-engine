@@ -20,3 +20,4 @@ export const AIM_DIM = rgb(160, 36, 44);
 export const ARROW_SHAFT = rgb(186, 140, 84);
 export const ARROW_HEAD = rgb(238, 242, 248);
 export const ARROW_FLETCH = rgb(214, 70, 60);
+export const ITEMS_FOCUS = rgb(150, 120, 60);
