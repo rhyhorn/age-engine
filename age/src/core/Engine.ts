@@ -1,6 +1,7 @@
 import { Assets } from "../assets/Assets.ts";
 import { DebugOverlay } from "../debug/DebugOverlay.ts";
 import { FrameBuffer } from "../graphics/FrameBuffer.ts";
+import { setRasterizer } from "../graphics/Rasterizer.ts";
 import { Input } from "../input/InputState.ts";
 import type { Platform } from "../platform/Platform.ts";
 import type { Game, GameContext } from "./Game.ts";
@@ -16,6 +17,7 @@ export interface RunOptions {
 
 /** Запускает игру на заданной платформе. */
 export async function runGame(platform: Platform, game: Game, options: RunOptions = {}): Promise<void> {
+  setRasterizer(platform.rasterizer ?? null);
   const screen = new FrameBuffer();
   const input = new Input();
   const assets = new Assets(platform);

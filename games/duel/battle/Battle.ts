@@ -1,5 +1,5 @@
 import type { BattleEvent } from './events.ts';
-import { isOpponent, type Facing, type Fighter, type Side } from './fighter.ts';
+import { isOpponent, opposite, type Facing, type Fighter, type Side } from './fighter.ts';
 import { Health, MAX_MAX_HEALTH, MIN_MAX_HEALTH } from './health.ts';
 import { Lane } from './lane.ts';
 import { Random } from './random.ts';
@@ -52,7 +52,7 @@ export class Battle {
   }
 
   turn(fighter: Fighter): BattleEvent[] {
-    fighter.facing = fighter.facing === 1 ? -1 : 1;
+    fighter.facing = opposite(fighter.facing);
     return [{ type: 'turned', fighter }];
   }
 

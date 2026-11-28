@@ -35,4 +35,5 @@ export {
   type InputState,
 } from "./input/InputState.ts";
 export type { Platform } from "./platform/Platform.ts";
+export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";

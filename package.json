@@ -7,7 +7,14 @@
     "play": "node tools/play.mjs",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p age && tsc -p games && tsc -p age/platforms/web"
+    "typecheck": "tsc -p age && tsc -p games && tsc -p age/platforms/web && tsc -p age/platforms/native",
+    "build:carts": "npm run typecheck && node tools/build-carts.mjs",
+    "check:carts": "node tools/check-carts.mjs",
+    "native:deps": "node tools/fetch-native-deps.mjs",
+    "host:build": "node tools/build-host.mjs",
+    "play:native": "node tools/play-native.mjs",
+    "build:miyoo": "npm run typecheck && node tools/package-miyoo.mjs",
+    "check:raster": "node tools/check-raster.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

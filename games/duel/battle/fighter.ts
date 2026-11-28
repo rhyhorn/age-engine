@@ -3,6 +3,10 @@ import type { Health } from './health.ts';
 /** Куда смотрит боец: 1 — вправо по линии, -1 — влево. */
 export type Facing = 1 | -1;
 
+export function opposite(facing: Facing): Facing {
+  return facing === 1 ? -1 : 1;
+}
+
 export type Side = 'hero' | 'enemy';
 
 /** Боец на линии. Герой и враги устроены одинаково, поэтому карты работают для любой стороны. */

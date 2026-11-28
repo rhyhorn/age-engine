@@ -38,9 +38,12 @@ const GLYPHS = new Uint8Array([
   0x00,0x00,0x77,0x00,0x00, 0x00,0x41,0x36,0x08,0x00, 0x02,0x01,0x02,0x04,0x02,                            // | } ~
 ]);
 
-/** Возвращает столбцы глифа или null, если символа нет в шрифте. */
-export function glyphColumns(code: number): Uint8Array | null {
+/** Столбцы глифов подряд, по GLYPH_WIDTH на символ (см. glyphOffset). */
+export const GLYPH_COLUMNS: Uint8Array = GLYPHS;
+
+/** Индекс первого столбца глифа в GLYPH_COLUMNS или -1, если символа нет в шрифте. */
+export function glyphOffset(code: number): number {
   const i = code - FIRST_CHAR;
-  if (i < 0 || i * GLYPH_WIDTH >= GLYPHS.length) return null;
-  return GLYPHS.subarray(i * GLYPH_WIDTH, i * GLYPH_WIDTH + GLYPH_WIDTH);
+  if (i < 0 || i * GLYPH_WIDTH >= GLYPHS.length) return -1;
+  return i * GLYPH_WIDTH;
 }

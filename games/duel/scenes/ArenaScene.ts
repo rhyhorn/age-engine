@@ -12,8 +12,8 @@ import { drawHearts } from '../view/hearts.ts';
 import { ArenaLayout, FEET_Y, FLOOR_Y, HEARTS_TOP } from '../view/layout.ts';
 import { drawAttackStack } from '../view/stack.ts';
 
-const WALK_HINT = 'L/R - MOVE  UP - TURN  DOWN - CARDS  Z - CLEAR';
-const CARDS_HINT = 'L/R - CHOOSE  Z - STACK  UP/X - BACK';
+const WALK_HINT = 'L/R MOVE  UP TURN  DOWN CARDS  Z CLEAR  X SKIP';
+const CARDS_HINT = 'L/R CHOOSE  Z STACK  UP/X BACK';
 
 const TURN_COUNTER_X = 6;
 const TURN_COUNTER_Y = 20;
@@ -69,6 +69,11 @@ export class ArenaScene implements Scene {
 
     if (input.isPressed(Button.A)) {
       if (this.deck.returnStackToHand()) this.player.play(this.battle.endTurn());
+      return;
+    }
+
+    if (input.isPressed(Button.B)) {
+      this.player.play(this.battle.endTurn());
       return;
     }
 

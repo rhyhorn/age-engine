@@ -1,3 +1,4 @@
+import type { Rasterizer } from "../graphics/Rasterizer.ts";
 import type { InputState } from "../input/InputState.ts";
 
 /**
@@ -20,4 +21,6 @@ export interface Platform {
   run(step: () => void): void;
   /** Занятая куча JS в байтах, если платформа умеет её измерять; иначе null. */
   memoryUsage?(): number | null;
+  /** Быстрые циклы рисования (нативный код). Нет — движок рисует на JS. */
+  readonly rasterizer?: Rasterizer;
 }

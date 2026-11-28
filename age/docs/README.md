@@ -15,6 +15,7 @@ AGE (Another Game Engine) — движок для вымышленной кон�
   - [Ресурсы](api/assets.md) — папка `assets/`, загрузка картинок, `Assets`.
   - [Ввод](api/input.md) — кнопки консоли, `Input`.
   - [Интерфейс](api/ui.md) — `Menu`.
+  - [Платформа](api/platform.md) — `Platform`, `Rasterizer`: для переноса движка на новое устройство.
 
 ## Соглашения
 

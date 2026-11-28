@@ -17,6 +17,6 @@ export function drawFighter(screen: FrameBuffer, resources: Resources, fighter: 
 
   const sprites = fighter.side === 'hero' ? resources.hero : resources.enemy;
   const frames = pose.jumping ? sprites.jump : sprites.idle;
-  const anchorX = fighter.facing === 1 ? FIGHTER_ANCHOR_X : FIGHTER_WIDTH - 1 - FIGHTER_ANCHOR_X;
-  screen.drawSprite(frames[fighter.facing], x - anchorX, FEET_Y - lift - FIGHTER_ANCHOR_Y);
+  const anchorX = pose.facing === 1 ? FIGHTER_ANCHOR_X : FIGHTER_WIDTH - 1 - FIGHTER_ANCHOR_X;
+  screen.drawSprite(frames[pose.facing], x - anchorX, FEET_Y - lift - FIGHTER_ANCHOR_Y);
 }

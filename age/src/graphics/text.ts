@@ -1,28 +1,49 @@
 import type { Color } from "./color.ts";
-import { CHAR_ADVANCE, GLYPH_HEIGHT, GLYPH_WIDTH, LINE_HEIGHT, glyphColumns } from "./font.ts";
+import { CHAR_ADVANCE, GLYPH_COLUMNS, GLYPH_HEIGHT, GLYPH_WIDTH, LINE_HEIGHT, glyphOffset } from "./font.ts";
 import type { FrameBuffer } from "./FrameBuffer.ts";
+import { rasterizer } from "./Rasterizer.ts";
 
 const QUESTION_MARK = 0x3f;
 
 /** Рисует текст встроенным шрифтом. Поддерживает перевод строки. Неизвестные символы рисуются как '?'. */
 export function drawText(fb: FrameBuffer, x: number, y: number, text: string, color: Color): void {
-  let cx = x;
-  let cy = y;
+  const left = Math.floor(x);
+  let cx = left;
+  let cy = Math.floor(y);
   for (let i = 0; i < text.length; i++) {
     const code = text.charCodeAt(i);
     if (code === 0x0a) {
-      cx = x;
+      cx = left;
       cy += LINE_HEIGHT;
       continue;
     }
-    const cols = glyphColumns(code) ?? glyphColumns(QUESTION_MARK)!;
-    for (let col = 0; col < GLYPH_WIDTH; col++) {
-      const bits = cols[col]!;
-      for (let row = 0; row < GLYPH_HEIGHT; row++) {
-        if (bits & (1 << row)) fb.setPixel(cx + col, cy + row, color);
-      }
-    }
+    const offset = glyphOffset(code);
+    drawGlyph(fb, offset >= 0 ? offset : glyphOffset(QUESTION_MARK), cx, cy, color);
     cx += CHAR_ADVANCE;
+  }
+}
+
+// Пишет прямо в pixels, а обрезку по краям считает один раз на глиф:
+// setPixel на каждую точку — заметная доля кадра в интерпретаторе (QuickJS).
+function drawGlyph(fb: FrameBuffer, offset: number, x: number, y: number, color: Color): void {
+  const colFrom = Math.max(0, -x);
+  const colTo = Math.min(GLYPH_WIDTH, fb.width - x);
+  const rowFrom = Math.max(0, -y);
+  const rowTo = Math.min(GLYPH_HEIGHT, fb.height - y);
+  if (colFrom >= colTo || rowFrom >= rowTo) return;
+
+  const native = rasterizer();
+  if (native) {
+    native.glyph(fb.pixels, fb.width, GLYPH_COLUMNS, offset, x, y, colFrom, colTo, rowFrom, rowTo, color);
+    return;
+  }
+  const pixels = fb.pixels;
+
+  for (let col = colFrom; col < colTo; col++) {
+    const bits = GLYPH_COLUMNS[offset + col]!;
+    for (let row = rowFrom; row < rowTo; row++) {
+      if (bits & (1 << row)) pixels[(y + row) * fb.width + x + col] = color;
+    }
   }
 }
 
