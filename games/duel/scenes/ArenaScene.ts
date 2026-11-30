@@ -1,4 +1,4 @@
-import { Button, clamp, drawText, drawTextCentered, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
+import { Button, SCREEN_WIDTH, clamp, drawText, measureText, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
 import { chooseEnemyAction, type EnemyState } from '../ai/enemy.ts';
 import { Battle } from '../battle/Battle.ts';
 import type { Fighter } from '../battle/fighter.ts';
@@ -7,7 +7,7 @@ import { Deck, ENEMY_STACK_SIZE } from '../cards/deck.ts';
 import { playCard } from '../cards/effects.ts';
 import type { CardInstance } from '../cards/types.ts';
 import type { BattleEvent } from '../battle/events.ts';
-import { CARD_NAME, HINT, TURN_COUNTER } from '../palette.ts';
+import { HUD_TEXT } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 import { EventPlayer } from '../view/EventPlayer.ts';
 import { drawFighter } from '../view/fighter.ts';
@@ -18,17 +18,25 @@ import { ArenaLayout, FEET_Y, FLOOR_Y, HEARTS_TOP } from '../view/layout.ts';
 import { drawAttackStack } from '../view/stack.ts';
 import { drawArrow } from '../view/arrow.ts';
 import { drawStrike } from '../view/strike.ts';
+import { drawWaveBanner, drawWaveTrack } from '../view/waves.ts';
 
-// Подсказки — по клавишам клавиатуры; Q и E — кнопки L и R консоли.
-const WALK_HINT = 'L/R MOVE  UP TURN  DOWN CARDS  Z ATK  X SKIP  Q ITEM';
-const CARDS_HINT = 'L/R CHOOSE  Z STACK  UP/X BACK  Q ITEM';
-const ITEMS_HINT = 'UP/DOWN CHOOSE  E BACK';
-
-// Пауза после конца боя (гибель последнего врага или героя) перед новым боем, тиков.
+// Пауза после конца комнаты (перебита последняя волна или погиб герой) перед следующей, тиков.
 const BATTLE_END_PAUSE = 30;
 
-const TURN_COUNTER_X = 6;
-const TURN_COUNTER_Y = 20;
+// Счётчики комнаты и ходов — в правом верхнем углу, по правому краю.
+const STATS_RIGHT = SCREEN_WIDTH - 6;
+const STATS_TOP = 4;
+const STATS_LINE = 10;
+
+/** С чем герой входит в комнату. */
+interface RoomEntry {
+  /** Номер комнаты с 1. */
+  readonly room: number;
+  /** Сердечки, оставшиеся с прошлой комнаты; нет — полное здоровье. */
+  readonly heroHealth?: number;
+}
+
+const FIRST_ROOM: RoomEntry = { room: 1 };
 
 /** walk — ходьба по линии, cards — выбор карты в руке, items — фокус на панели предметов. */
 type Mode = 'walk' | 'cards' | 'items';
@@ -44,7 +52,8 @@ interface Attack {
 export class ArenaScene implements Scene {
   private readonly resources: Resources;
   // Бой детерминирован по зерну; случайно только само зерно, чтобы каждый бой был другим.
-  private readonly battle = new Battle(Math.floor(Math.random() * 2 ** 32));
+  private readonly battle: Battle;
+  private readonly room: number;
   private readonly deck = new Deck(STARTING_DECK);
   private readonly enemyStates = new Map<Fighter, EnemyState>();
   private readonly layout: ArenaLayout;
@@ -59,8 +68,10 @@ export class ArenaScene implements Scene {
   /** Тики сцены — для мерцания подсветки стека. */
   private ticks = 0;
 
-  constructor(resources: Resources) {
+  constructor(resources: Resources, entry: RoomEntry = FIRST_ROOM) {
     this.resources = resources;
+    this.room = entry.room;
+    this.battle = new Battle(Math.floor(Math.random() * 2 ** 32), entry.heroHealth);
     this.layout = new ArenaLayout(this.battle.lane.cellCount, resources.tile.width);
     this.player = new EventPlayer(this.layout);
   }
@@ -75,10 +86,21 @@ export class ArenaScene implements Scene {
       this.continueAttack(this.attack);
       return;
     }
-    // Конец боя: анимации доиграны, врагов нет или герой погиб — новый бой с нуля, герой снова в центре.
-    if (this.battle.enemies.length === 0 || this.battle.hero.health.isDead) {
+    // Конец комнаты: анимации доиграны. Погиб герой — всё сначала, с первой комнаты.
+    // Перебиты все волны — следующая комната, сердечки героя переходят в неё.
+    const { hero } = this.battle;
+    if (hero.health.isDead || this.battle.isRoomCleared) {
       this.battleEndTicks++;
-      if (this.battleEndTicks === BATTLE_END_PAUSE) scenes.switchTo(new ArenaScene(this.resources), slideLeft());
+      if (this.battleEndTicks === BATTLE_END_PAUSE) {
+        const next = hero.health.isDead ? FIRST_ROOM : { room: this.room + 1, heroHealth: hero.health.current };
+        scenes.switchTo(new ArenaScene(this.resources, next), slideLeft());
+      }
+      return;
+    }
+    // Врагов осталось не больше одного — выходит следующая волна; новые враги ходят со следующего хода.
+    const waveEvents = this.battle.nextWaveIfDue();
+    if (waveEvents.length > 0) {
+      this.player.play(waveEvents);
       return;
     }
     // Враги ходят по одному: следующий — когда доиграна анимация предыдущего.
@@ -243,7 +265,9 @@ export class ArenaScene implements Scene {
     // Герой рисуется последним, чтобы в прыжке быть поверх врагов.
     // Погибшие рисуются, пока не проиграна их анимация гибели.
     const { dyingFighters } = this.player;
-    const enemies = [...battle.enemies, ...dyingFighters.filter((fighter) => fighter !== battle.hero)];
+    const enemies = [...battle.enemies, ...dyingFighters.filter((fighter) => fighter !== battle.hero)].filter(
+      (enemy) => !this.player.isHidden(enemy),
+    );
     for (const enemy of enemies) {
       const { deck: enemyDeck, aiming } = this.enemyState(enemy);
       this.drawFighterWithStatus(screen, enemy, enemyDeck, aiming);
@@ -255,13 +279,21 @@ export class ArenaScene implements Scene {
     if (strike) drawStrike(screen, this.layout, strike);
     if (arrow) drawArrow(screen, arrow);
 
-    const selecting = this.mode === 'cards';
-    drawHand(screen, resources, deck.hand, selecting ? this.selectedCard : null);
+    drawHand(screen, resources, deck.hand, this.mode === 'cards' ? this.selectedCard : null);
     drawItemPanel(screen, this.mode === 'items' ? this.selectedItem : null);
-    const hint = { walk: WALK_HINT, cards: CARDS_HINT, items: ITEMS_HINT }[this.mode];
-    drawTextCentered(screen, 6, hint, HINT);
-    drawText(screen, TURN_COUNTER_X, TURN_COUNTER_Y, `TURN ${battle.turnCount}`, TURN_COUNTER);
-    if (selecting) drawTextCentered(screen, 20, deck.hand[this.selectedCard]!.def.name, CARD_NAME);
+    this.drawHud(screen);
+  }
+
+  private drawHud(screen: FrameBuffer): void {
+    const { battle } = this;
+    const currentWave = battle.isRoomCleared ? battle.waveCount : battle.wave - 1;
+    drawWaveTrack(screen, this.resources, currentWave, battle.waveCount);
+    const banner = this.player.waveBanner;
+    if (banner) drawWaveBanner(screen, banner, this.ticks);
+    const stats = [`ROOM ${this.room}`, `TURN ${battle.turnCount}`];
+    stats.forEach((line, i) => {
+      drawText(screen, STATS_RIGHT - measureText(line).width, STATS_TOP + i * STATS_LINE, line, HUD_TEXT);
+    });
   }
 
   // Боец, его стек над головой и сердечки под плитой. У погибающего — только он сам.

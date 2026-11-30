@@ -7,6 +7,12 @@ import { Lane } from './lane.ts';
 const HERO_MAX_HEALTH = 5;
 
 /**
+ * Сколько врагов выходит в каждой волне комнаты. Волна сменяется, когда врагов
+ * остаётся не больше одного, поэтому в волне должно быть хотя бы двое.
+ */
+const WAVES: readonly number[] = [2, 2, 3];
+
+/**
  * Состояние боя и его правила. Без графики и ввода: каждое действие сразу
  * доводит состояние до конечного и возвращает события для анимации.
  */
@@ -16,11 +22,43 @@ export class Battle {
   private readonly random: Random;
   private nextId = 0;
   private turnsTaken = 0;
+  /** Индекс идущей волны; -1 — бой ещё не начат, первую волну выпускает nextWaveIfDue. */
+  private waveIndex = -1;
 
-  constructor(seed: number) {
+  /** heroHealth — сколько сердечек у героя осталось с прошлой комнаты. */
+  constructor(seed: number, heroHealth = HERO_MAX_HEALTH) {
     this.random = new Random(seed);
     this.hero = this.addFighter('hero', Math.floor(this.lane.cellCount / 2), 1, HERO_MAX_HEALTH);
-    this.spawnEnemy();
+    this.hero.health.current = heroHealth;
+  }
+
+  /** Номер идущей волны с 1; 0 — первая ещё не вышла. */
+  get wave(): number {
+    return this.waveIndex + 1;
+  }
+
+  get waveCount(): number {
+    return WAVES.length;
+  }
+
+  /** Комната пройдена: последняя волна вышла и перебита целиком. */
+  get isRoomCleared(): boolean {
+    return this.waveIndex === WAVES.length - 1 && this.enemies.length === 0;
+  }
+
+  /**
+   * Выпустить следующую волну, если пора: врагов на линии не больше одного,
+   * а волны в комнате ещё остались. Иначе — ничего, пустой список.
+   */
+  nextWaveIfDue(): BattleEvent[] {
+    if (this.waveIndex >= WAVES.length - 1 || this.enemies.length > 1) return [];
+    this.waveIndex++;
+    const events: BattleEvent[] = [{ type: 'waveStarted', wave: this.wave, waveCount: WAVES.length }];
+    for (let i = 0; i < WAVES[this.waveIndex]!; i++) {
+      const enemy = this.spawnEnemy();
+      if (enemy) events.push({ type: 'spawned', fighter: enemy });
+    }
+    return events;
   }
 
   /** Сколько ходов сделал герой с начала боя. */
@@ -86,11 +124,16 @@ export class Battle {
     return events;
   }
 
-  private spawnEnemy(): void {
-    const cells = this.lane.freeCells();
-    if (cells.length === 0) return;
-    this.addFighter('enemy', this.random.pick(cells), 1, this.random.int(MIN_MAX_HEALTH, MAX_MAX_HEALTH));
+  // Новый враг не встаёт вплотную к герою, пока есть другие свободные клетки:
+  // иначе он бил бы в первый же ход, не дав герою отойти.
+  private spawnEnemy(): Fighter | null {
+    const free = this.lane.freeCells();
+    if (free.length === 0) return null;
+    const distant = free.filter((cell) => Math.abs(cell - this.hero.cell) > 1);
+    const cell = this.random.pick(distant.length > 0 ? distant : free);
+    const enemy = this.addFighter('enemy', cell, 1, this.random.int(MIN_MAX_HEALTH, MAX_MAX_HEALTH));
     this.faceEnemiesToHero();
+    return enemy;
   }
 
   private addFighter(side: Side, cell: number, facing: Facing, maxHealth: number): Fighter {

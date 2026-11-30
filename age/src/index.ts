@@ -9,6 +9,7 @@ export {
   type Transition,
 } from "./core/Transition.ts";
 export { Tween, lerp } from "./animation/Tween.ts";
+export { blink } from "./animation/blink.ts";
 export { SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
 export {
   easeInOutQuad,
@@ -25,7 +26,15 @@ export { Sprite, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
 export type { SpriteTransform } from "./graphics/transform.ts";
 export { rgb, rgba, type Color } from "./graphics/color.ts";
 export { SCREEN_WIDTH, SCREEN_HEIGHT } from "./graphics/screen.ts";
-export { drawText, drawTextCentered, measureText } from "./graphics/text.ts";
+export {
+  drawText,
+  drawTextCentered,
+  measureText,
+  type RichText,
+  type TextContent,
+  type TextSpan,
+} from "./graphics/text.ts";
+export { richText, type RichTextNames } from "./graphics/richText.ts";
 export { CHAR_ADVANCE, GLYPH_HEIGHT, LINE_HEIGHT } from "./graphics/font.ts";
 export {
   Button,

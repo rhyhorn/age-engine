@@ -167,9 +167,11 @@ screen.drawSpriteTransformed(walk, x, y, { flipX: facing < 0 });
 ASCII (в том числе кириллица) рисуются как `?`.
 
 ```ts
-function drawText(screen: FrameBuffer, x: number, y: number, text: string, color: Color): void;
-function drawTextCentered(screen: FrameBuffer, y: number, text: string, color: Color): void;
-function measureText(text: string): { width: number; height: number };
+type TextContent = string | RichText;
+
+function drawText(screen: FrameBuffer, x: number, y: number, text: TextContent, color: Color): void;
+function drawTextCentered(screen: FrameBuffer, y: number, text: TextContent, color: Color): void;
+function measureText(text: TextContent): { width: number; height: number };
 ```
 
 | Функция | Описание |
@@ -177,6 +179,8 @@ function measureText(text: string): { width: number; height: number };
 | `drawText` | Текст с левым верхним углом в `(x, y)`. `\n` переводит строку. |
 | `drawTextCentered` | Текст, выровненный по центру экрана по горизонтали. Многострочный текст центрируется как блок по самой длинной строке. |
 | `measureText` | Размер текста в пикселях — для своего выравнивания. |
+
+Все три функции принимают и строку, и `RichText` (см. ниже).
 
 | Константа | Значение | Описание |
 |-----------|----------|----------|
@@ -190,3 +194,71 @@ drawText(screen, 2, 2, `SCORE ${score}`, rgb(255, 255, 255));
 const { width } = measureText('RIGHT');
 drawText(screen, SCREEN_WIDTH - width - 2, 2, 'RIGHT', rgb(255, 255, 255));
 ```
+
+### Цветные куски и иконки в тексте (`RichText`)
+
+`RichText` — массив кусков. Кусок — либо текст (со своим цветом или без),
+либо спрайт, который встаёт в строку как символ:
+
+```ts
+type TextSpan = { text: string; color?: Color } | { sprite: Sprite };
+type RichText = readonly TextSpan[];
+```
+
+- Куску без `color` достаётся цвет, переданный в `drawText`. Поэтому один и
+  тот же текст можно рисовать разными основными цветами (обычный и
+  выбранный пункт), а подкрашенные части сохранят свой цвет.
+- Граница кусков может проходить посреди слова: `[{ text: 'Z', color: KEY }, { text: 'oom' }]`.
+- `\n` внутри кусков переводит строку, как в обычной строке.
+- Спрайт занимает свою ширину плюс 1 пиксель промежутка, как символ, и
+  рисуется своими цветами — `color` на него не действует.
+- Высота строки — высота глифа (8) или самого высокого спрайта в ней.
+  Спрайт до 8 пикселей не меняет строку; более высокий раздвигает её, и
+  глифы с остальными спрайтами центрируются по её высоте. `measureText`
+  это учитывает.
+
+#### Разметка: `richText(names)`
+
+Собирать массив руками многословно, поэтому есть разбор строки. `richText`
+получает таблицы имён и возвращает функцию разбора:
+
+```ts
+interface RichTextNames {
+  colors?: Record<string, Color>;
+  icons?: Record<string, Sprite>;
+}
+function richText(names: RichTextNames): (source: string) => RichText;
+```
+
+| Разметка | Значение |
+|----------|----------|
+| `{имя:текст}` | `текст` цветом `colors[имя]` |
+| `{@имя}` | спрайт `icons[имя]` |
+| `{{` | символ `{` |
+
+Неизвестное имя, `{` без `}` или тег без `:` — исключение: опечатка видна
+сразу, а не превращается в текст не того цвета.
+
+```ts
+// resources.ts — после нарезки спрайтов
+const rich = richText({
+  colors: { key: KEY_COLOR, dmg: DAMAGE },
+  icons: { a: buttons.a, start: buttons.start },
+});
+const hint = rich('{@a} attack, {@start} pause');
+const desc = rich('Deal {dmg:3} damage');
+
+// в draw
+drawText(screen, 4, 220, hint, DIM);
+```
+
+Статичные надписи разбирайте один раз — при загрузке ресурсов или в
+конструкторе сцены, а не на каждом кадре. Для меняющегося текста (счёт)
+проще собрать массив кусков напрямую:
+
+```ts
+drawTextCentered(screen, 110, [{ text: 'SCORE ' }, { text: String(score), color: ACCENT }], FG);
+```
+
+Иконки кнопок рисуйте как кнопки консоли (A, B, Start…), а не клавиши
+клавиатуры: игра не знает, чем на самом деле управляют.

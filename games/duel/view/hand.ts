@@ -1,7 +1,7 @@
-import { GridLayout, SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawText, measureText, type FrameBuffer, type PanelStyle } from 'age';
+import { GLYPH_HEIGHT, GridLayout, SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawText, drawTextCentered, measureText, type FrameBuffer, type PanelStyle } from 'age';
 import { cardValue } from '../cards/effects.ts';
 import type { CardInstance } from '../cards/types.ts';
-import { CARD_SELECTION, CARD_VALUE, PANEL_BORDER, PANEL_FILL, PANEL_HIGHLIGHT, PANEL_TRIM } from '../palette.ts';
+import { CARD_NAME, CARD_SELECTION, CARD_VALUE, PANEL_BORDER, PANEL_FILL, PANEL_HIGHLIGHT, PANEL_TRIM } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 
 const CARD_GAP = 4;
@@ -11,10 +11,12 @@ const ICON_TOP = 6;
 // Плашка под число в card.png — строки 27..35.
 const VALUE_TOP = 28;
 const SELECTED_LIFT = 4;
+// Имя выбранной карты — над панелью, в щели между сердечками бойцов и панелью.
+const NAME_GAP = 1;
 
 const PANEL: PanelStyle = { borders: [PANEL_BORDER, PANEL_TRIM], fill: PANEL_FILL, highlight: PANEL_HIGHLIGHT };
 
-/** Панель с картами руки внизу экрана. selected — индекс выбранной карты или null, если выбора нет. */
+/** Панель с картами руки внизу экрана и имя выбранной карты над ней. selected — индекс выбранной карты или null, если выбора нет. */
 export function drawHand(
   screen: FrameBuffer,
   resources: Resources,
@@ -30,6 +32,7 @@ export function drawHand(
   const panelY = SCREEN_HEIGHT - BOTTOM_MARGIN - panelHeight;
 
   drawPanel(screen, panelX, panelY, panelWidth, panelHeight, PANEL);
+  if (selected !== null) drawTextCentered(screen, panelY - NAME_GAP - GLYPH_HEIGHT, cards[selected]!.def.name, CARD_NAME);
 
   cards.forEach((card, i) => {
     const x = panelX + PANEL_PADDING + row.x(i);

@@ -21,6 +21,8 @@ export interface Resources {
   readonly enemy: FighterSprites;
   readonly card: Sprite;
   readonly cardIcons: Record<CardIcon, Sprite>;
+  /** Иконки трека волн: череп волны, череп пройденной волны, дверь — выход из комнаты. */
+  readonly waveIcons: { readonly skull: Sprite; readonly clearedSkull: Sprite; readonly exit: Sprite };
   readonly hearts: {
     readonly full: Sprite;
     readonly empty: Sprite;
@@ -33,6 +35,9 @@ const HEART_WIDTH = 7;
 const HEART_HEIGHT = 6;
 
 const CARD_ICON_SIZE = 16;
+
+const WAVE_ICON_WIDTH = 11;
+const WAVE_ICON_HEIGHT = 10;
 
 /** Точка опоры бойца в кадре, когда он смотрит вправо: центр ступней. Для взгляда влево — зеркально. */
 export const FIGHTER_ANCHOR_X = 12;
@@ -77,7 +82,7 @@ function drainingFrames(full: Sprite): Sprite[] {
 }
 
 export async function loadResources(assets: Assets): Promise<Resources> {
-  const [background, tile, hero, enemy, card, cardIcons, hearts] = await Promise.all([
+  const [background, tile, hero, enemy, card, cardIcons, hearts, waveIcons] = await Promise.all([
     assets.loadImage('backgrounds/dusk.png'),
     assets.loadImage('sprites/tile.png'),
     assets.loadImage('sprites/hero.png'),
@@ -85,8 +90,11 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     assets.loadImage('sprites/card.png'),
     assets.loadImage('sprites/card_icons.png'),
     assets.loadImage('sprites/hearts.png'),
+    assets.loadImage('sprites/wave_icons.png'),
   ]);
   const [fullHeart, emptyHeart] = spriteSheet(hearts, HEART_WIDTH, HEART_HEIGHT);
+  // Лист иконок волн: череп / пройденный череп / дверь.
+  const [skull, clearedSkull, exit] = spriteSheet(waveIcons, WAVE_ICON_WIDTH, WAVE_ICON_HEIGHT);
   return {
     background,
     tile: new Sprite(tile),
@@ -94,6 +102,7 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     enemy: sliceEnemy(enemy),
     card: new Sprite(card),
     cardIcons: sliceCardIcons(cardIcons),
+    waveIcons: { skull: skull!, clearedSkull: clearedSkull!, exit: exit! },
     hearts: { full: fullHeart!, empty: emptyHeart!, draining: drainingFrames(fullHeart!) },
   };
 }

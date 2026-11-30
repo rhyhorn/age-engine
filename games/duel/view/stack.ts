@@ -1,4 +1,4 @@
-import { drawPanel, type FrameBuffer, type PanelStyle } from 'age';
+import { blink, drawPanel, type FrameBuffer, type PanelStyle } from 'age';
 import type { CardInstance } from '../cards/types.ts';
 import { AIM_BRIGHT, AIM_DIM, PANEL_BORDER, PANEL_FILL } from '../palette.ts';
 import type { Resources } from '../resources.ts';
@@ -27,7 +27,7 @@ export function drawAttackStack(
   fighterFeetY: number,
   glowTicks: number | null,
 ): void {
-  const bright = glowTicks !== null && Math.floor(glowTicks / GLOW_PULSE_TICKS) % 2 === 0;
+  const bright = glowTicks !== null && blink(glowTicks, GLOW_PULSE_TICKS);
   const left = fighterX - Math.floor(SLOT_SIZE / 2);
   const bottomSlotTop = fighterFeetY - ABOVE_HEAD - SLOT_SIZE;
 

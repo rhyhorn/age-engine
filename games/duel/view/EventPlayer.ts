@@ -12,6 +12,10 @@ const STRIKE_TICKS = 16;
 const ARROW_TICKS_PER_CELL = 5;
 const HEARTS_TICKS = 20;
 const DEATH_TICKS = 48;
+const WAVE_BANNER_TICKS = 50;
+// Новый враг спрыгивает на клетку сверху, из-за края экрана.
+const SPAWN_TICKS = 16;
+const SPAWN_HEIGHT = 160;
 // Доли анимации гибели: падение, лежит, растворяется.
 const FALL_END = 0.35;
 const DISSOLVE_START = 0.55;
@@ -47,6 +51,13 @@ export interface ArrowView {
   readonly facing: Facing;
 }
 
+/** Табличка «волна N/M» посреди экрана в начале волны; progress — 0..1. */
+export interface WaveBannerView {
+  readonly wave: number;
+  readonly waveCount: number;
+  readonly progress: number;
+}
+
 /** Удар по клеткам, который сейчас проигрывается; progress — 0..1. */
 export interface StrikeView {
   readonly cells: readonly number[];
@@ -74,7 +85,9 @@ type Animation =
       readonly time: Tween;
     }
   | { readonly kind: 'hearts'; readonly fighter: Fighter; readonly from: number; readonly to: number; readonly time: Tween }
-  | { readonly kind: 'death'; readonly fighter: Fighter; readonly time: Tween };
+  | { readonly kind: 'death'; readonly fighter: Fighter; readonly time: Tween }
+  | { readonly kind: 'banner'; readonly wave: number; readonly waveCount: number; readonly time: Tween }
+  | { readonly kind: 'spawn'; readonly fighter: Fighter; readonly time: Tween };
 
 /**
  * Проигрывает события боя по очереди. Состояние боя уже конечное, поэтому
@@ -89,6 +102,8 @@ export class EventPlayer {
   private readonly unshownDamage = new Map<Fighter, number>();
   /** Погибшие, которых бой уже убрал, а экран ещё показывает. */
   private readonly unshownDeaths: Fighter[] = [];
+  /** Появившиеся в бою, но ещё не спрыгнувшие на линию: до своей анимации не рисуются. */
+  private readonly unshownSpawns = new Set<Fighter>();
 
   constructor(layout: ArenaLayout) {
     this.layout = layout;
@@ -103,8 +118,14 @@ export class EventPlayer {
     return this.unshownDeaths;
   }
 
+  /** Боец уже в бою, но экран его ещё не показывает: его появление впереди в очереди. */
+  isHidden(fighter: Fighter): boolean {
+    return this.unshownSpawns.has(fighter);
+  }
+
   play(events: readonly BattleEvent[]): void {
     for (const event of events) {
+      if (event.type === 'spawned') this.unshownSpawns.add(event.fighter);
       if (event.type === 'damaged') this.addUnshownDamage(event.fighter, event.amount);
       if (event.type === 'died') this.unshownDeaths.push(event.fighter);
     }
@@ -137,6 +158,11 @@ export class EventPlayer {
       const dissolve = Math.max(0, (t - DISSOLVE_START) / (1 - DISSOLVE_START));
       return { ...standing, death: { fall, dissolve } };
     }
+    if (animation?.kind === 'spawn' && animation.fighter === fighter) {
+      // Падение с ускорением и приземление в позу стойки.
+      const t = animation.time.progress;
+      return { ...standing, lift: SPAWN_HEIGHT * (1 - easeInQuad(t)), jumping: t < 1 };
+    }
     if (animation?.kind !== 'jump' || animation.fighter !== fighter) return standing;
 
     // Равномерный ход по X и высота 4·H·t·(1−t) дают параболу с вершиной посередине прыжка.
@@ -165,6 +191,12 @@ export class EventPlayer {
     if (this.current?.kind !== 'arrow') return null;
     const { fromX, toX, facing, time } = this.current;
     return { x: lerp(fromX, toX, time.progress), facing };
+  }
+
+  get waveBanner(): WaveBannerView | null {
+    if (this.current?.kind !== 'banner') return null;
+    const { wave, waveCount, time } = this.current;
+    return { wave, waveCount, progress: time.progress };
   }
 
   get strike(): StrikeView | null {
@@ -208,6 +240,11 @@ export class EventPlayer {
       }
       case 'died':
         return { kind: 'death', fighter: event.fighter, time: new Tween(0, 1, DEATH_TICKS) };
+      case 'waveStarted':
+        return { kind: 'banner', wave: event.wave, waveCount: event.waveCount, time: new Tween(0, 1, WAVE_BANNER_TICKS) };
+      case 'spawned':
+        this.unshownSpawns.delete(event.fighter);
+        return { kind: 'spawn', fighter: event.fighter, time: new Tween(0, 1, SPAWN_TICKS) };
       default:
         return null;
     }
