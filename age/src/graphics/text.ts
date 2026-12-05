@@ -147,3 +147,17 @@ function layoutLines(text: RichText): { widths: number[]; heights: number[] } {
   endLine();
   return { widths, heights };
 }
+
+/**
+ * Перенос по словам: строки не длиннее `maxChars` символов. Слово длиннее строки
+ * остаётся целым на своей строке.
+ */
+export function wrapText(text: string, maxChars: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(' ')) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + 1 + word.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}

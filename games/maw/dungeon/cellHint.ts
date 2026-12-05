@@ -1,6 +1,7 @@
+import { wrapText } from 'age';
 import type { Dungeon } from './dungeon.ts';
 import { ENEMY_TYPES, getActiveAttack, type EnemyType } from './enemies.ts';
-import { wrapText, type HintLine } from '../hud/hintPanel.ts';
+import type { HintLine } from '../hud/hintPanel.ts';
 import { PICKUP_EFFECTS, type PickupType } from './pickups.ts';
 import { TRAP_DAMAGE, type TrapType } from './traps.ts';
 

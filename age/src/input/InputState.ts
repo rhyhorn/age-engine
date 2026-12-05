@@ -12,6 +12,10 @@ export const Button = {
   L: 1 << 8,
   /** Правый плечевой (бампер). */
   R: 1 << 9,
+  /** Левая кнопка ромба (Xbox **X**). */
+  X: 1 << 10,
+  /** Верхняя кнопка ромба (Xbox **Y**). */
+  Y: 1 << 11,
 } as const;
 
 export type ButtonMask = number;

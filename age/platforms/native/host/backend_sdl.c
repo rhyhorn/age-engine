@@ -92,6 +92,8 @@ static const struct {
     {BUTTON_SELECT, {SDL_SCANCODE_RSHIFT}},
     {BUTTON_L, {SDL_SCANCODE_Q}},
     {BUTTON_R, {SDL_SCANCODE_E}},
+    {BUTTON_X, {SDL_SCANCODE_C}},
+    {BUTTON_Y, {SDL_SCANCODE_V, SDL_SCANCODE_Y}},
 };
 
 /* Состояние клавиатуры опрашивается целиком на каждом кадре, поэтому кнопка

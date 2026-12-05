@@ -1,4 +1,4 @@
-import { drawPanel, type FrameBuffer, type PanelStyle } from 'age';
+import { drawPanel, wrapText, type FrameBuffer, type PanelStyle } from 'age';
 import { ITEMS, type ItemType } from '../items/items.ts';
 import { SIDEBAR_WIDTH } from '../ui/layout.ts';
 import type { Modifier } from '../teeth/modifiers.ts';
@@ -32,17 +32,6 @@ const MAX_LINES = Math.floor((PANEL_HEIGHT - PADDING * 2 + 1) / LINE_HEIGHT);
 const MAX_CHARS = Math.floor((PANEL_WIDTH - PADDING * 2 + 1) / SMALL_CHAR_ADVANCE);
 
 const PANEL: PanelStyle = { borders: [HINT_BORDER], fill: HINT_FILL };
-
-/** Перенос по словам: строки не длиннее `maxChars`; слово длиннее строки остаётся целым. */
-export function wrapText(text: string, maxChars: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(' ')) {
-    const last = lines.at(-1);
-    if (last !== undefined && last.length + 1 + word.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
 
 /** Предмет: название золотом, под ним описание. */
 export function itemHint(item: ItemType): HintLine[] {

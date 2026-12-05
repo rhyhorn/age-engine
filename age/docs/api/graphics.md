@@ -195,6 +195,23 @@ const { width } = measureText('RIGHT');
 drawText(screen, SCREEN_WIDTH - width - 2, 2, 'RIGHT', rgb(255, 255, 255));
 ```
 
+### Перенос по словам (`wrapText`)
+
+```ts
+function wrapText(text: string, maxChars: number): string[];
+```
+
+Разбивает текст на строки не длиннее `maxChars` символов, перенося по
+пробелам. Слово длиннее строки не режется — оно остаётся на своей строке
+целиком. Ширина строки в пикселях — `maxChars * CHAR_ADVANCE`, поэтому
+`maxChars` для блока шириной `w` — `Math.floor((w + 1) / CHAR_ADVANCE)`.
+
+```ts
+const lines = wrapText('SHOOT STRAIGHT UP AT THE FIRST ENEMY', 12);
+// ['SHOOT', 'STRAIGHT UP', 'AT THE FIRST', 'ENEMY']
+lines.forEach((line, i) => drawText(screen, x, y + i * LINE_HEIGHT, line, color));
+```
+
 ### Цветные куски и иконки в тексте (`RichText`)
 
 `RichText` — массив кусков. Кусок — либо текст (со своим цветом или без),

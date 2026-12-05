@@ -18,6 +18,8 @@ export const KEYBOARD_BINDINGS: Readonly<Record<ButtonName, readonly string[]>> 
   Select: ["ShiftRight"],
   L: ["KeyQ"],
   R: ["KeyE"],
+  X: ["KeyC"],
+  Y: ["KeyV", "KeyY"],
 };
 
 /** То же для геймпада: индексы кнопок в «standard»-раскладке Gamepad API (Xbox/PlayStation-совместимые). */
@@ -32,4 +34,6 @@ export const GAMEPAD_BINDINGS: Readonly<Record<ButtonName, readonly number[]>> =
   Select: [8],
   L: [4],
   R: [5],
+  X: [2],
+  Y: [3],
 };

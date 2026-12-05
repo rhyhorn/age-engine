@@ -231,6 +231,8 @@ static uint32_t button_of(unsigned code) {
     case KEY_RIGHTCTRL: return BUTTON_SELECT;
     case KEY_E: return BUTTON_L;
     case KEY_T: return BUTTON_R;
+    case KEY_LEFTSHIFT: return BUTTON_X;
+    case KEY_LEFTALT: return BUTTON_Y;
     default: return 0;
     }
 }

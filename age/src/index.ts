@@ -36,6 +36,7 @@ export {
   drawText,
   drawTextCentered,
   measureText,
+  wrapText,
   type RichText,
   type TextContent,
   type TextSpan,

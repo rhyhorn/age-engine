@@ -20,6 +20,8 @@ enum {
     BUTTON_SELECT = 1 << 7,
     BUTTON_L = 1 << 8,
     BUTTON_R = 1 << 9,
+    BUTTON_X = 1 << 10,
+    BUTTON_Y = 1 << 11,
 };
 
 typedef struct {
