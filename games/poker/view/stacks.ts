@@ -44,14 +44,14 @@ export class StackCounters {
     for (const counter of this.counters) counter.update();
   }
 
-  /** Стек места: «$N», при изменении вспыхивает и дрожит, справа уплывает «+N» / «-N». */
+  /** Стек места: «$N», при изменении вспыхивает цветом, справа уплывает «+N» / «-N». Без дрожания `shakeX`: ставки частые, стек не должен дёргаться. */
   draw(screen: FrameBuffer, seat: number): void {
     const counter = this.counters[seat]!;
     const at = stackPosition(seat);
-    const { flash, shakeX } = counter;
+    const { flash } = counter;
     const text = `$${counter.shown}`;
     const color = flash === 'loss' ? RED : flash === 'gain' ? STACK_FLASH : GOLD;
-    drawText(screen, at.x + shakeX, at.y, text, color);
+    drawText(screen, at.x, at.y, text, color);
     const delta = counter.deltaLabel;
     if (delta) {
       const x = at.x + measureText(text).width + DELTA_GAP;
