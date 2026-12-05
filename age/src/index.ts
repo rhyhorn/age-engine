@@ -12,6 +12,12 @@ export { Tween, lerp } from "./animation/Tween.ts";
 export { blink } from "./animation/blink.ts";
 export { SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
 export {
+  CounterEffect,
+  DEFAULT_COUNTER_EFFECT_OPTIONS,
+  type CounterChange,
+  type CounterEffectOptions,
+} from "./animation/CounterEffect.ts";
+export {
   easeInOutQuad,
   easeInQuad,
   easeOutCubic,
@@ -51,3 +57,4 @@ export { drawPanel, type PanelStyle } from "./ui/Panel.ts";
 export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";
+export type { Point } from "./math/Point.ts";

@@ -41,7 +41,9 @@ export class Assets {
 
   get bytesUsed(): number {
     let total = 0;
-    for (const image of this.images.values()) total += image.pixels.byteLength;
+    for (const image of this.images.values()) {
+      total += image.pixels.byteLength;
+    }
     return total;
   }
 }

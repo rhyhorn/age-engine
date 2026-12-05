@@ -25,4 +25,13 @@ export class Random {
     if (items.length === 0) throw new Error('Random.pick: пустой список');
     return items[Math.floor(this.next() * items.length)]!;
   }
+
+  /** Перемешать список на месте (Фишер — Йетс) и вернуть его же. */
+  shuffle<T>(items: T[]): T[] {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = this.int(0, i);
+      [items[i], items[j]] = [items[j]!, items[i]!];
+    }
+    return items;
+  }
 }

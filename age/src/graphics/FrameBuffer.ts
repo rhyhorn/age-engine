@@ -25,7 +25,9 @@ export class FrameBuffer implements Bitmap {
   setPixel(x: number, y: number, color: Color): void {
     x = Math.floor(x);
     y = Math.floor(y);
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) {
+      return;
+    }
     this.pixels[y * this.width + x] = color;
   }
 

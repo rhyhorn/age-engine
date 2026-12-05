@@ -13,6 +13,7 @@ import { Random } from 'age';
 const random = new Random(seed);
 const damage = random.int(1, 3);       // 1, 2 или 3
 const cell = random.pick(freeCells);   // случайный элемент списка
+random.shuffle(deck);                  // перемешать колоду на месте
 if (random.next() < 0.25) spawnBonus(); // с вероятностью 25 %
 ```
 
@@ -22,6 +23,7 @@ if (random.next() < 0.25) spawnBonus(); // с вероятностью 25 %
 | `next()` | Число в `[0, 1)`. |
 | `int(min, max)` | Целое в `[min, max]`, обе границы включительно. |
 | `pick(items)` | Случайный элемент списка. Пустой список — ошибка. |
+| `shuffle(items)` | Перемешать список на месте, все порядки равновероятны. Возвращает тот же список. Нужна копия — `random.shuffle([...items])`. |
 
 Каждый вызов сдвигает последовательность. Чтобы результат не зависел от
 отрисовки, вызывайте `Random` только из `update`, не из `draw`.
@@ -42,3 +44,15 @@ clamp(value: number, min: number, max: number): number
 ```ts
 x = clamp(x, 0, SCREEN_WIDTH - hero.width);
 ```
+
+## `Point`
+
+```ts
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+```
+
+Точка: координаты на экране или где угодно ещё. Тип для параметров вроде
+«откуда вылетает» и «куда летит» (см. [`CounterEffect`](animation.md#countereffect)).
