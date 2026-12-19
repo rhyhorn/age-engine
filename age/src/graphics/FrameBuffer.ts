@@ -4,7 +4,7 @@ import { rasterizer } from "./Rasterizer.ts";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screen.ts";
 import { OPAQUE_ALPHA_THRESHOLD, opaqueSpans } from "./spans.ts";
 import type { Sprite } from "./Sprite.ts";
-import { AFFINE_ONE, affineSpan, normalizeAngle, type SpriteTransform } from "./transform.ts";
+import { AFFINE_ONE, affineSpan, normalizeAngle, pivotPixel, type SpriteTransform } from "./transform.ts";
 
 /** Программный кадровый буфер. Всё рисование идёт сюда, платформа лишь выводит его. */
 export class FrameBuffer implements Bitmap {
@@ -89,14 +89,19 @@ export class FrameBuffer implements Bitmap {
     }
   }
 
+  /** Спрайт с центром в (x, y); координаты можно дробные. */
+  drawSpriteCentered(sprite: Sprite, x: number, y: number): void {
+    this.drawSprite(sprite, Math.round(x - sprite.width / 2), Math.round(y - sprite.height / 2));
+  }
+
   /**
    * Спрайт с поворотом вокруг точки опоры и отражением. Точка опоры встаёт в
    * (x, y). Без поворота и отражения — то же, что drawSprite(sprite, x − pivotX, y − pivotY).
    */
   drawSpriteTransformed(sprite: Sprite, x: number, y: number, transform: SpriteTransform): void {
     const angle = normalizeAngle(transform.angle ?? 0);
-    const pivotX = Math.floor(transform.pivotX ?? 0);
-    const pivotY = Math.floor(transform.pivotY ?? 0);
+    const pivotX = pivotPixel(sprite.width, transform.pivotX, transform.anchorX);
+    const pivotY = pivotPixel(sprite.height, transform.pivotY, transform.anchorY);
     const flipX = transform.flipX ?? false;
     if (angle === 0 && !flipX) {
       this.drawSprite(sprite, Math.floor(x) - pivotX, Math.floor(y) - pivotY);

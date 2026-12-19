@@ -182,11 +182,7 @@ export function drawRightSidebar(
 
   const portrait = health.flash ? PORTRAIT_FLASH[health.flash] : PORTRAIT;
   drawPanel(screen, PORTRAIT_X, PORTRAIT_Y, PORTRAIT_SIZE, PORTRAIT_SIZE, portrait);
-  screen.drawSprite(
-    heroSprite,
-    PORTRAIT_CENTER.x - heroSprite.width / 2,
-    PORTRAIT_CENTER.y - heroSprite.height / 2,
-  );
+  screen.drawSpriteCentered(heroSprite, PORTRAIT_CENTER.x, PORTRAIT_CENTER.y);
 
   const healthText = `${health.shown}/${hero.maxHealth}`;
   drawCounter(screen, HEALTH_Y, icons.heart, health, healthText, HEALTH_COLORS);

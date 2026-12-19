@@ -58,8 +58,8 @@ export function drawMouth(screen: FrameBuffer, view: MouthView, { tooth }: Resou
       const { x: centerX, y: centerY } = mouthSlotCenter(index);
       screen.drawSpriteTransformed(tooth, centerX, centerY, {
         angle: index < PER_JAW ? 0 : 180,
-        pivotX: tooth.width / 2,
-        pivotY: tooth.height / 2,
+        anchorX: 0.5,
+        anchorY: 0.5,
       });
     }
   });

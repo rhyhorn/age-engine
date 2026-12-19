@@ -2,14 +2,30 @@
  * Как нарисовать спрайт с поворотом и отражением. (x, y) в drawSpriteTransformed —
  * точка экрана, куда встаёт точка опоры спрайта.
  */
-export interface SpriteTransform {
+export type SpriteTransform = RotationAndFlip & PivotX & PivotY;
+
+interface RotationAndFlip {
   /** Угол поворота в градусах, по часовой стрелке. Округляется до целого. По умолчанию 0. */
   readonly angle?: number;
-  /** Точка опоры в координатах спрайта (уже отражённого); вокруг неё идёт поворот. По умолчанию (0, 0). */
-  readonly pivotX?: number;
-  readonly pivotY?: number;
   /** Отразить спрайт по горизонтали внутри его прямоугольника. */
   readonly flipX?: boolean;
+}
+
+/**
+ * Точка опоры в координатах спрайта (уже отражённого); вокруг неё идёт поворот.
+ * По каждой оси — либо pivot в пикселях, либо anchor в долях размера спрайта
+ * (0.5 — середина, 1 — правый или нижний край). По умолчанию (0, 0).
+ */
+type PivotX =
+  | { readonly pivotX?: number; readonly anchorX?: never }
+  | { readonly anchorX: number; readonly pivotX?: never };
+type PivotY =
+  | { readonly pivotY?: number; readonly anchorY?: never }
+  | { readonly anchorY: number; readonly pivotY?: never };
+
+/** Точка опоры по одной оси, целый пиксель спрайта размером `size`. */
+export function pivotPixel(size: number, pivot: number | undefined, anchor: number | undefined): number {
+  return Math.floor(anchor === undefined ? (pivot ?? 0) : size * anchor);
 }
 
 /**

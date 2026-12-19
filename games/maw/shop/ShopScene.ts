@@ -197,7 +197,7 @@ export class ShopScene implements Scene {
     for (const { item, slot, from, progress } of this.deliveries) {
       const to = slotCenter(slot);
       const { x, y } = lerpPoint(from, to, progress.value);
-      screen.drawSprite(this.resources.items[item], Math.round(x - ITEM_SIZE / 2), Math.round(y - ITEM_SIZE / 2));
+      screen.drawSpriteCentered(this.resources.items[item], x, y);
     }
   }
 }

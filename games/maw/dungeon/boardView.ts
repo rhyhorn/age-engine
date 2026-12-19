@@ -224,12 +224,7 @@ function drawAim(screen: FrameBuffer, { aim, dungeon }: BoardViewState): void {
 /** Герой по центру клетки, на месте фигур; шипы под ним видно по значку в углу. */
 function drawHero(screen: FrameBuffer, { hero }: BoardViewState, resources: Resources): void {
   if (!hero?.isVisible) return;
-  const sprite = resources.hero;
-  screen.drawSprite(
-    sprite,
-    Math.round(hero.center.x - sprite.width / 2),
-    Math.round(hero.center.y - sprite.height / 2),
-  );
+  screen.drawSpriteCentered(resources.hero, hero.center.x, hero.center.y);
 }
 
 /** Череп поднимается над клеткой убитого врага и под конец мигает. */
@@ -248,5 +243,5 @@ function drawFlight(screen: FrameBuffer, { flight }: BoardViewState, resources: 
   const { item, from, to, progress } = flight;
   const { x, y } = lerpPoint(from, to, progress);
   const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90;
-  screen.drawSpriteTransformed(resources.items[item], Math.round(x), Math.round(y), { angle, pivotX: FIGURE_SIZE / 2, pivotY: FIGURE_SIZE / 2 });
+  screen.drawSpriteTransformed(resources.items[item], Math.round(x), Math.round(y), { angle, anchorX: 0.5, anchorY: 0.5 });
 }

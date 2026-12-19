@@ -44,7 +44,7 @@ export class EndScene implements Scene {
     const { hero } = this.resources;
     const heroX = Math.floor((SCREEN_WIDTH - hero.width) / 2);
     if (isVictory) screen.drawSprite(hero, heroX, 48);
-    else screen.drawSpriteTransformed(hero, SCREEN_WIDTH / 2, 60, { angle: -90, pivotX: hero.width / 2, pivotY: hero.height / 2 });
+    else screen.drawSpriteTransformed(hero, SCREEN_WIDTH / 2, 60, { angle: -90, anchorX: 0.5, anchorY: 0.5 });
     drawTextCentered(screen, 72, isVictory ? 'YOU WIN' : 'GAME OVER', isVictory ? VICTORY_TITLE : DEATH_TITLE);
 
     const level = isVictory ? 'ALL LEVELS CLEARED' : `FELL ON LEVEL ${this.run.level}/${FINAL_LEVEL}`;

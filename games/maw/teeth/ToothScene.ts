@@ -234,7 +234,7 @@ export class ToothScene implements Scene {
     const { tooth } = this.resources;
     const { x, y } = lerpPoint(from, to, progress.value);
     const angle = slot < this.run.mouth.length / 2 ? 0 : Math.round(180 * progress.value);
-    screen.drawSpriteTransformed(tooth, Math.round(x), Math.round(y), { angle, pivotX: tooth.width / 2, pivotY: tooth.height / 2 });
+    screen.drawSpriteTransformed(tooth, Math.round(x), Math.round(y), { angle, anchorX: 0.5, anchorY: 0.5 });
   }
 }
 
