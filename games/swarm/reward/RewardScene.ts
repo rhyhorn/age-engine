@@ -1,4 +1,4 @@
-import { Button, Random, type FrameBuffer, type Scene, type SceneContext } from 'age';
+import { Button, Random, wrap, type FrameBuffer, type Scene, type SceneContext } from 'age';
 import type { Card } from '../cards/card.ts';
 import { rewardPool } from '../cards/pools.ts';
 import type { Resources } from '../resources.ts';
@@ -27,8 +27,8 @@ export class RewardScene implements Scene {
 
   update({ input, scenes, tick }: SceneContext): void {
     const count = this.choices.length;
-    if (input.isRepeated(Button.Left)) this.selected = (this.selected + count - 1) % count;
-    if (input.isRepeated(Button.Right)) this.selected = (this.selected + 1) % count;
+    if (input.isRepeated(Button.Left)) this.selected = wrap(this.selected - 1, count);
+    if (input.isRepeated(Button.Right)) this.selected = wrap(this.selected + 1, count);
     if (!input.isPressed(Button.A)) return;
     goToBattle(scenes, this.resources, withCard(this.run, this.choices[this.selected]!), this.seed + tick);
   }

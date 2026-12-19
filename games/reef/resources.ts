@@ -1,4 +1,4 @@
-import { buttonIcons, richText, spriteSheet, type Assets, type Bitmap, type RichText, type Sprite } from 'age';
+import { buttonIcons, namedSprites, richText, spriteSheet, type Assets, type Bitmap, type RichText, type Sprite } from 'age';
 import { PANEL_BG, TEXT_DIM } from './palette.ts';
 import { DARK, KINDS, LIGHT, type Kind, type Side } from './rules/piece.ts';
 import { HEX_HEIGHT, HEX_WIDTH, TILE_HEIGHT } from './view/layout.ts';
@@ -36,8 +36,7 @@ export async function loadResources(assets: Assets): Promise<Resources> {
   ]);
 
   const tiles = spriteSheet(tileSheet, HEX_WIDTH, TILE_HEIGHT);
-  const sideTiles = (side: Side) =>
-    Object.fromEntries(KINDS.map((kind, i) => [kind, tiles[side * KINDS.length + i]!])) as Record<Kind, Sprite>;
+  const sideTiles = (side: Side) => namedSprites(tiles.slice(side * KINDS.length), KINDS);
   const [cursor, target, lastMove, emptySlot] = spriteSheet(markerSheet, HEX_WIDTH, HEX_HEIGHT);
 
   const rich = richText({ icons: buttonIcons({ fill: TEXT_DIM, letter: PANEL_BG }) });

@@ -1,4 +1,4 @@
-import { Button, clamp, drawPanel, drawTextCentered, type FrameBuffer, type Input, type RichText } from 'age';
+import { Button, clamp, drawPanel, drawTextCentered, wrap, type FrameBuffer, type Input, type RichText } from 'age';
 import {
   BUTTON,
   BUTTON_DISABLED,
@@ -83,7 +83,7 @@ export class ActionBar {
 
   private move(step: number, views: readonly ChoiceView[]): void {
     for (let i = 1; i < CHOICES.length; i++) {
-      const index = (this.selected + step * i + CHOICES.length) % CHOICES.length;
+      const index = wrap(this.selected + step * i, CHOICES.length);
       if (views[index]!.enabled) {
         this.selected = index;
         return;

@@ -1,4 +1,4 @@
-import { Button, DPAD, easeInOutQuad, lerpPoint, pingPong, Random, SpriteAnimator, type FrameBuffer, type Point, type Input, type Scene, type SceneContext } from 'age';
+import { arc, Button, ButtonHold, DPAD, easeInOutQuad, lerpPoint, pingPong, Random, SpriteAnimator, wrap, type FrameBuffer, type Point, type Input, type Scene, type SceneContext } from 'age';
 import { compareCards, type Card, type ShotCard } from '../cards/card.ts';
 import { Deck } from '../cards/deck.ts';
 import { damageCard } from '../cards/pools.ts';
@@ -21,10 +21,6 @@ import { drawMeter } from './view/meter.ts';
 import { drawPileList, PILE_LIST_ROWS, type PileKind } from './view/pileList.ts';
 import { drawResult, type BattleResult } from './view/result.ts';
 
-/** Сколько тиков держать Y, чтобы закончить ход: случайное нажатие ход не заканчивает. */
-const END_TURN_HOLD_TICKS = 45;
-/** Сколько тиков держать X для пересброса руки — как конец хода. */
-const REDRAW_HOLD_TICKS = 45;
 /**
  * Период пульсации делений: MOVES — сколько потратит выбранная карта, FEAR — сколько добавят
  * враги. Деление плавно гаснет до пустого и разгорается обратно.
@@ -69,10 +65,10 @@ export class BattleScene implements Scene {
   private readonly battle: Battle;
   private selected = 0;
   private focus: Focus = { kind: 'hand' };
-  /** Сколько тиков уже держат Y для конца хода; 0 — не держат или ход уже закончен этим удержанием. */
-  private endTurnHeld = 0;
-  /** То же для пересброса руки по X. */
-  private redrawHeld = 0;
+  /** Конец хода — по удержанию: случайное нажатие ход не заканчивает. */
+  private readonly endTurnHold = new ButtonHold(Button.Y);
+  /** Пересброс руки — так же. */
+  private readonly redrawHold = new ButtonHold(Button.X);
   /**
    * Общая пульсация MOVES и FEAR, чтобы полосы мигали в такт: что пульсирует — стоимость
    * выбранной карты (и её место в руке) и страх от врагов в опасной зоне — и сколько тиков.
@@ -173,10 +169,7 @@ export class BattleScene implements Scene {
   private updateEndTurn(input: Input): boolean {
     const kind = this.focus.kind;
     const busy = kind === 'shipMove' || kind === 'bullets' || kind === 'enemyShots' || kind === 'enemies';
-    const held = busy ? 0 : input.heldTicks(Button.Y);
-    // После конца хода кнопку надо отпустить: дальнейшее удержание не считается.
-    this.endTurnHeld = held <= END_TURN_HOLD_TICKS ? held : 0;
-    if (held !== END_TURN_HOLD_TICKS) return false;
+    if (!this.endTurnHold.update(input, !busy)) return false;
     this.endTurn();
     return true;
   }
@@ -192,11 +185,7 @@ export class BattleScene implements Scene {
       (kind === 'hand' || kind === 'inspect' || kind === 'move' || kind === 'aim') &&
       this.battle.redrawsLeft > 0 &&
       this.deck.hand.length > 0;
-    const held = allowed ? input.heldTicks(Button.X) : 0;
-    // Как с концом хода: для следующего пересброса X надо отпустить.
-    this.redrawHeld = held <= REDRAW_HOLD_TICKS ? held : 0;
-    if (held !== REDRAW_HOLD_TICKS) return false;
-    this.redrawHeld = 0;
+    if (!this.redrawHold.update(input, allowed)) return false;
     this.battle.spendRedraw();
     this.deck.redrawHand();
     this.selected = 0;
@@ -207,7 +196,6 @@ export class BattleScene implements Scene {
   /** Рука уходит в сброс; стрелки стреляют вниз, затем — страх и ход врагов (`swarmTurn`). */
   private endTurn(): void {
     this.deck.discardHand();
-    this.endTurnHeld = 0;
     const bullets: Bullet[] = [];
     for (const shooter of this.battle.shooters) {
       const bullet = launchBullet(this.battle, shooter.cell, 'down', this.battle.enemyFire(shooter), ENEMY_SHOT);
@@ -263,8 +251,8 @@ export class BattleScene implements Scene {
     if (input.isPressed(Button.R)) return this.openPile('discard');
     const count = this.deck.hand.length;
     if (count === 0) return;
-    if (input.isRepeated(Button.Left)) this.selected = (this.selected + count - 1) % count;
-    if (input.isRepeated(Button.Right)) this.selected = (this.selected + 1) % count;
+    if (input.isRepeated(Button.Left)) this.selected = wrap(this.selected - 1, count);
+    if (input.isRepeated(Button.Right)) this.selected = wrap(this.selected + 1, count);
     if (!input.isPressed(Button.A)) return;
     const card = this.deck.hand[this.selected]!;
     // Не хватает очков действия — карту можно только смотреть.
@@ -462,8 +450,8 @@ export class BattleScene implements Scene {
       cursor: focus.kind === 'inspect' ? focus.cell : null,
       bullets: this.bulletViews(),
     });
-    drawEndTurn(screen, this.resources, this.endTurnHeld / END_TURN_HOLD_TICKS);
-    drawRedraw(screen, this.resources, this.battle.redrawsLeft, this.redrawHeld / REDRAW_HOLD_TICKS);
+    drawEndTurn(screen, this.resources, this.endTurnHold.progress);
+    drawRedraw(screen, this.resources, this.battle.redrawsLeft, this.redrawHold.progress);
     const { card: costCard, fear: threatened } = this.pending;
     const glow = pulse(this.pending.ticks);
     const costPending = costCard ? { count: costCard.cost, glow } : null;
@@ -490,10 +478,10 @@ export class BattleScene implements Scene {
   /** Блок описания: враг под курсором осмотра или карта под курсором в руке. */
   private info(selected: number | null): InfoText | null {
     // Пока кнопку держат, блок объясняет, что она сделает: на самой кнопке только значок.
-    if (this.endTurnHeld > 0) {
+    if (this.endTurnHold.isHolding) {
       return { title: 'END TURN', text: 'THE HAND IS DISCARDED, GUNNERS SHOOT, ENEMIES IN THE RED ZONE ADD FEAR, THE SWARM MOVES, A NEW HAND IS DRAWN.' };
     }
-    if (this.redrawHeld > 0) {
+    if (this.redrawHold.isHolding) {
       return { title: 'REDRAW', text: `DISCARD THE HAND AND DRAW AS MANY NEW CARDS. ${this.battle.redrawsLeft} LEFT THIS TURN.` };
     }
     if (this.focus.kind === 'inspect') {
@@ -528,9 +516,7 @@ export class BattleScene implements Scene {
     const { from, ticks, duration } = this.focus;
     const t = ticks / duration;
     const { x, y } = lerpPoint({ x: cellX(from.column), y: cellY(from.row) }, to, easeInOutQuad(t));
-    // Парабола: 0 в начале и в конце, 1 в середине.
-    const hop = SHIP_HOP * 4 * t * (1 - t);
-    return { x: Math.round(x), y: Math.round(y - hop) };
+    return { x: Math.round(x), y: Math.round(y - SHIP_HOP * arc(t)) };
   }
 
   private bulletViews(): BulletView[] {

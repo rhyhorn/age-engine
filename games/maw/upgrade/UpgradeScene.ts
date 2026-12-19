@@ -95,7 +95,7 @@ export class UpgradeScene implements Scene {
     drawLeftSidebar(
       screen,
       this.run,
-      { focusedSlot: null, aimingSlot: null, hiddenSlots: new Set(), canUse: () => true },
+      { focusedSlot: null, aimingSlot: null, isHidden: () => false, canUse: () => true },
       this.resources,
     );
     const isOpen = this.chosen !== null;

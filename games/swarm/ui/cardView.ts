@@ -36,9 +36,8 @@ export function drawCard(screen: FrameBuffer, resources: Resources, card: Card, 
   const bolt = playable ? resources.bolt.normal : resources.bolt.dim;
   for (let i = 0; i < card.cost; i++) screen.drawSprite(bolt, x + COST_X + i * BOLT_STEP, y + COST_Y);
 
-  const art = resources.cardArt[card.kind];
-  const sprite = playable ? art.normal : art.dim;
-  screen.drawSprite(sprite, x + Math.floor((CARD_WIDTH - sprite.width) / 2), y + ART_Y);
+  const art = (playable ? resources.cardArt.normal : resources.cardArt.dim)[card.kind];
+  screen.drawSprite(art, x + Math.floor((CARD_WIDTH - art.width) / 2), y + ART_Y);
 
   const value = cardValue(card);
   if (value === null) return;

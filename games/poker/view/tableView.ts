@@ -108,7 +108,7 @@ export class TableView {
     for (let i = 0; i < BOARD.slots; i++) {
       const at = boardCardPosition(i, large);
       const card = table.board[i];
-      if (card && !flights.isFlying(boardCardKey(i))) {
+      if (card && !flights.isFlyingTo(boardCardKey(i))) {
         drawCard(screen, cardSprite(large, card), at, isHighlighted(card));
       } else {
         screen.strokeRect(at.x, at.y, large.width, large.height, SLOT);
@@ -131,7 +131,7 @@ export class TableView {
   ): void {
     if (player.folded) return;
     player.hole.forEach((card, i) => {
-      if (flights.isFlying(holeCardKey(seat, i))) return;
+      if (flights.isFlyingTo(holeCardKey(seat, i))) return;
       const at = holeCardPosition(seat, i, this.resources);
       drawCard(screen, faceUp ? cardSprite(sprites, card) : sprites.back, at, faceUp && isHighlighted(card));
     });
@@ -186,8 +186,8 @@ export class TableView {
 
   private describeOwnHand(table: Table, player: Player, flights: CardFlights): string | null {
     if (player.folded || player.hole.length < 2) return null;
-    if (player.hole.some((_, i) => flights.isFlying(holeCardKey(HUMAN_SEAT, i)))) return null;
-    const board = table.board.filter((_, i) => !flights.isFlying(boardCardKey(i)));
+    if (player.hole.some((_, i) => flights.isFlyingTo(holeCardKey(HUMAN_SEAT, i)))) return null;
+    const board = table.board.filter((_, i) => !flights.isFlyingTo(boardCardKey(i)));
     if (board.length < 3) return describePartial(player.hole);
     return describeHand(bestHand([...player.hole, ...board]));
   }

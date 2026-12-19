@@ -28,9 +28,18 @@ if (random.next() < 0.25) spawnBonus(); // с вероятностью 25 %
 Каждый вызов сдвигает последовательность. Чтобы результат не зависел от
 отрисовки, вызывайте `Random` только из `update`, не из `draw`.
 
-Если каждая партия должна быть другой, случайным делайте только зерно —
-например `Math.floor(Math.random() * 2 ** 32)` при старте боя. Всё
-остальное тогда по-прежнему воспроизводится по этому зерну.
+### `randomSeed`
+
+```ts
+randomSeed(): number
+```
+
+Случайное зерно. Если каждая партия должна быть другой, случайным делайте
+только его: всё остальное по-прежнему воспроизводится по этому зерну.
+
+```ts
+const random = new Random(randomSeed());
+```
 
 ## `clamp`
 
@@ -43,6 +52,20 @@ clamp(value: number, min: number, max: number): number
 
 ```ts
 x = clamp(x, 0, SCREEN_WIDTH - hero.width);
+```
+
+## `wrap`
+
+```ts
+wrap(index: number, count: number): number
+```
+
+Индекс по кругу в списке из `count` элементов: за последним идёт нулевой,
+перед нулевым — последний. `count` должен быть больше нуля.
+
+```ts
+if (input.isRepeated(Button.Right)) selected = wrap(selected + 1, cards.length);
+if (input.isRepeated(Button.Left)) selected = wrap(selected - 1, cards.length);
 ```
 
 ## `Point`

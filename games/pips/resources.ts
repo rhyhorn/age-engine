@@ -1,4 +1,4 @@
-import { SmallFont, Sprite, buttonIcons, richText, spriteSheet, type Assets, type Bitmap, type RichText } from 'age';
+import { SmallFont, Sprite, buttonIcons, namedSprites, richText, spriteSheet, type Assets, type Bitmap, type RichText } from 'age';
 import type { PortraitName } from './cards/card.ts';
 import { DIE_SIDES, type Die, type DieColor } from './dice/dice.ts';
 import { HINT_ICON, INK } from './palette.ts';
@@ -35,6 +35,8 @@ export interface Resources {
   readonly healthIcon: Sprite;
   readonly attackIcon: Sprite;
   readonly diceIcon: Sprite;
+  /** Стрелки в слотах «не меньше» и «не больше». */
+  readonly slotArrows: Readonly<Record<'atLeast' | 'atMost', Sprite>>;
   readonly hints: Hints;
   /** Имена на картах. */
   readonly smallFont: SmallFont<'ink'>;
@@ -47,11 +49,10 @@ function diceSprites(image: Bitmap, size: number): DiceSprites {
 }
 
 export async function loadResources(assets: Assets): Promise<Resources> {
-  const [background, cards, portraits, dice, smallDice, heart, sword, diceIcon, coin] = await Promise.all([
+  const [background, cards, portraits, dice, smallDice, heart, sword, diceIcon, slotArrows, coin] = await Promise.all([
     assets.loadImage('backgrounds/marsh.png'),
     // Лицо / рубашка.
     assets.loadImage('sprites/cards.png'),
-    // Жаба / лодочник / сова / краб.
     assets.loadImage('sprites/portraits.png'),
     // Грани от 1 до 6; ниже — их тусклые точки, под ними — красные и оранжевые кубики.
     assets.loadImage('sprites/dice.png'),
@@ -59,22 +60,25 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     assets.loadImage('sprites/heart.png'),
     assets.loadImage('sprites/sword.png'),
     assets.loadImage('sprites/diceIcon.png'),
+    // Вверх / вниз.
+    assets.loadImage('sprites/slotArrows.png'),
     assets.loadImage('sprites/coin.png'),
   ]);
   const [cardFace, cardBack] = spriteSheet(cards, 50, 74);
-  const [toad, boatman, owl, crab] = spriteSheet(portraits, 44, 40);
+  const [arrowUp, arrowDown] = spriteSheet(slotArrows, 5, 7);
   const rich = richText({ icons: buttonIcons(HINT_ICON) });
   return {
     background,
     cardFace: cardFace!,
     cardBack: cardBack!,
-    portraits: { toad: toad!, boatman: boatman!, owl: owl!, crab: crab! },
+    portraits: namedSprites(spriteSheet(portraits, 44, 40), ['toad', 'boatman', 'owl', 'crab', 'heron', 'snail']),
     dice: diceSprites(dice, 16),
     smallDice: diceSprites(smallDice, 14),
     coin: new Sprite(coin),
     healthIcon: new Sprite(heart),
     attackIcon: new Sprite(sword),
     diceIcon: new Sprite(diceIcon),
+    slotArrows: { atLeast: arrowUp!, atMost: arrowDown! },
     smallFont: new SmallFont({ ink: INK }),
     hints: {
       roll: rich('{@x} ROLL'),

@@ -1,9 +1,8 @@
-import { Button, drawPanel, drawText, drawTextCentered, easeInOutQuad, lerpPoint, measureText, Tween, type FrameBuffer, type PanelStyle, type Scene, type SceneContext } from 'age';
-import type { Point } from 'age';
+import { Button, drawPanel, drawText, drawTextCentered, easeInOutQuad, measureText, SpriteFlights, type FrameBuffer, type PanelStyle, type Scene, type SceneContext } from 'age';
 import { drawDottedFrame } from '../ui/frames.ts';
 import { HeroCounters } from '../hud/heroCounters.ts';
 import { slotCenter } from '../hud/inventoryPanel.ts';
-import { ITEMS, type ItemType } from '../items/items.ts';
+import { ITEMS } from '../items/items.ts';
 import { BOARD_WIDTH, BOARD_X } from '../ui/layout.ts';
 import { drawLeftSidebar } from '../hud/leftSidebar.ts';
 import {
@@ -54,14 +53,6 @@ const STATUS_NOTES: Record<OfferStatus, string | null> = {
 
 type Focus = { readonly kind: 'offer'; readonly index: number } | { readonly kind: 'door' };
 
-/** Купленный предмет летит из карточки в свой слот инвентаря. */
-interface Delivery {
-  readonly item: ItemType;
-  readonly slot: number;
-  readonly from: Point;
-  readonly progress: Tween;
-}
-
 function cardX(index: number): number {
   return BOARD_X + index * (CARD_WIDTH + CARD_GAP);
 }
@@ -74,7 +65,8 @@ function cardX(index: number): number {
 export class ShopScene implements Scene {
   private readonly shop: Shop;
   private focus: Focus = { kind: 'offer', index: 0 };
-  private deliveries: Delivery[] = [];
+  /** Купленные предметы летят из карточек в свои слоты инвентаря. */
+  private readonly deliveries = new SpriteFlights<number>();
   private ticks = 0;
   private readonly counters: HeroCounters;
 
@@ -89,8 +81,7 @@ export class ShopScene implements Scene {
   update({ input, scenes }: SceneContext): void {
     this.ticks++;
     this.counters.update();
-    for (const delivery of this.deliveries) delivery.progress.update();
-    this.deliveries = this.deliveries.filter((delivery) => !delivery.progress.isDone);
+    this.deliveries.update();
 
     const { focus } = this;
     if (focus.kind === 'offer') {
@@ -104,7 +95,7 @@ export class ShopScene implements Scene {
     }
 
     if (input.isPressed(Button.Left)) this.focus = { kind: 'offer', index: SHOP_OFFER_COUNT - 1 };
-    else if (input.isPressed(Button.A) && this.deliveries.length === 0) {
+    else if (input.isPressed(Button.A) && !this.deliveries.isFlying) {
       goToNextRoom(scenes, this.resources, this.run);
     }
   }
@@ -116,21 +107,22 @@ export class ShopScene implements Scene {
     const slot = this.shop.buy(offer, hero);
     if (slot === undefined) return;
     this.counters.gold.change(hero.gold - goldBefore);
-    this.deliveries.push({
-      item: this.shop.offers[offer]!,
-      slot,
+    this.deliveries.launch({
+      key: slot,
+      sprite: this.resources.items[this.shop.offers[offer]!],
       from: { x: cardX(offer) + CARD_WIDTH / 2, y: CARD_Y + 6 + ITEM_SIZE / 2 },
-      progress: new Tween(0, 1, FLIGHT_TICKS, easeInOutQuad),
+      to: slotCenter(slot),
+      ticks: FLIGHT_TICKS,
+      easing: easeInOutQuad,
     });
   }
 
   draw(screen: FrameBuffer): void {
     screen.clear(BACKGROUND);
-    const flying = new Set(this.deliveries.map((delivery) => delivery.slot));
     drawLeftSidebar(
       screen,
       this.run,
-      { focusedSlot: null, aimingSlot: null, hiddenSlots: flying, canUse: () => true },
+      { focusedSlot: null, aimingSlot: null, isHidden: (slot) => this.deliveries.isFlyingTo(slot), canUse: () => true },
       this.resources,
     );
     drawRightSidebar(
@@ -152,7 +144,7 @@ export class ShopScene implements Scene {
     drawTextCentered(screen, 22, 'SHOP', TEXT_LIGHT);
     for (let index = 0; index < SHOP_OFFER_COUNT; index++) this.drawCard(screen, index);
     if (this.focus.kind === 'offer') this.drawPreview(screen, this.focus.index);
-    this.drawDeliveries(screen);
+    this.deliveries.draw(screen);
     this.counters.drawFlying(screen, this.resources);
   }
 
@@ -191,13 +183,5 @@ export class ShopScene implements Scene {
     drawTextCentered(screen, PREVIEW_Y + 24, ITEMS[item].description, PREVIEW_TEXT, BOARD_X, BOARD_WIDTH);
     const note = STATUS_NOTES[status];
     if (note !== null) drawTextCentered(screen, PREVIEW_Y + 40, note, NOTE_TEXT, BOARD_X, BOARD_WIDTH);
-  }
-
-  private drawDeliveries(screen: FrameBuffer): void {
-    for (const { item, slot, from, progress } of this.deliveries) {
-      const to = slotCenter(slot);
-      const { x, y } = lerpPoint(from, to, progress.value);
-      screen.drawSpriteCentered(this.resources.items[item], x, y);
-    }
   }
 }

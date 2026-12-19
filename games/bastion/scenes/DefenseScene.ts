@@ -1,4 +1,4 @@
-import { Button, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
+import { Button, randomSeed, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
 import { Background } from '../defense/background.ts';
 import { BaseHealth } from '../defense/BaseHealth.ts';
 import { Cannon } from '../defense/Cannon.ts';
@@ -40,7 +40,7 @@ export class DefenseScene implements Scene {
   private readonly cannon = new Cannon(this.upgrades);
   /** Игрок под куполом; null — он сидит за пушкой. */
   private player: Player | null = null;
-  private readonly mine = new Mine(Math.floor(Math.random() * 2 ** 32));
+  private readonly mine = new Mine(randomSeed());
   private readonly mineView: MineView;
   private readonly artifact = new Artifact(this.mine);
   private readonly drops = new Drops();

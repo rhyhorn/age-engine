@@ -3,6 +3,7 @@ import { GLYPH_HEIGHT } from '../graphics/font.ts';
 import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
 import { drawTextCentered, measureText } from '../graphics/text.ts';
 import { Button, type Input } from '../input/InputState.ts';
+import { wrap } from '../math/wrap.ts';
 
 export interface MenuItem {
   readonly label: string;
@@ -45,8 +46,7 @@ export class Menu {
   }
 
   set selected(index: number) {
-    const count = this.items.length;
-    this.selectedIndex = ((index % count) + count) % count;
+    this.selectedIndex = wrap(index, this.items.length);
   }
 
   get selectedItem(): MenuItem {

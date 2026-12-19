@@ -1,5 +1,5 @@
 import {
-  buttonIcons, frameSequence, richText, SmallFont, Sprite, spriteSheet,
+  buttonIcons, frameSequence, namedSprites, richText, SmallFont, Sprite, spriteSheet,
   type Assets, type Bitmap, type RichText, type SpriteAnimation,
 } from 'age';
 import type { AttackKind, EnemyType } from './dungeon/enemies.ts';
@@ -113,16 +113,6 @@ export interface Resources {
   readonly newRunHint: RichText;
 }
 
-function byName<const Names extends readonly string[]>(
-  names: Names,
-  sprites: readonly Sprite[],
-): Record<Names[number], Sprite> {
-  return Object.fromEntries(names.map((name, index) => [name, sprites[index]!])) as Record<
-    Names[number],
-    Sprite
-  >;
-}
-
 export async function loadResources(assets: Assets): Promise<Resources> {
   const [hero, tiles, figures, icons, doors, items, gifts, altars, tooth, bigTooth] = await Promise.all([
     assets.loadImage('sprites/hero.png'),
@@ -151,13 +141,13 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     heroTile: heroTile!,
     doorClosed: doorClosed!,
     doorOpen: doorOpen!,
-    figures: byName(FIGURE_ORDER, spriteSheet(figures, FIGURE_SIZE, FIGURE_SIZE)),
+    figures: namedSprites(spriteSheet(figures, FIGURE_SIZE, FIGURE_SIZE), FIGURE_ORDER),
     figureAnimations: Object.fromEntries(
       ANIMATED_FIGURES.map((type, index) => [type, idleAnimation(type, idleImages[index]!)]),
     ),
-    icons: byName(ICON_ORDER, spriteSheet(icons, ICON_SIZE, ICON_SIZE)),
-    items: byName(ITEM_ORDER, spriteSheet(items, FIGURE_SIZE, FIGURE_SIZE)),
-    gifts: byName(GIFT_ORDER, spriteSheet(gifts, FIGURE_SIZE, FIGURE_SIZE)),
+    icons: namedSprites(spriteSheet(icons, ICON_SIZE, ICON_SIZE), ICON_ORDER),
+    items: namedSprites(spriteSheet(items, FIGURE_SIZE, FIGURE_SIZE), ITEM_ORDER),
+    gifts: namedSprites(spriteSheet(gifts, FIGURE_SIZE, FIGURE_SIZE), GIFT_ORDER),
     altars: {
       attack: { normal: attackAltar!, lit: attackAltarLit! },
       magic: { normal: magicAltar!, lit: magicAltarLit! },

@@ -11,6 +11,7 @@ export {
 export { Tween, lerp, lerpPoint } from "./animation/Tween.ts";
 export { blink, pingPong } from "./animation/blink.ts";
 export { animationFrame, frameSequence, SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
+export { SpriteFlights, type SpriteFlight } from "./animation/SpriteFlights.ts";
 export {
   CounterEffect,
   DEFAULT_COUNTER_EFFECT_OPTIONS,
@@ -18,6 +19,7 @@ export {
   type CounterEffectOptions,
 } from "./animation/CounterEffect.ts";
 export {
+  arc,
   easeInOutQuad,
   easeInQuad,
   easeOutCubic,
@@ -29,7 +31,7 @@ export { Assets } from "./assets/Assets.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export { Camera, type CameraOptions, type WorldRect } from "./graphics/Camera.ts";
 export type { Bitmap } from "./graphics/Bitmap.ts";
-export { Sprite, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
+export { Sprite, namedSprites, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
 export type { SpriteTransform } from "./graphics/transform.ts";
 export { mixColor, rgb, rgba, type Color } from "./graphics/color.ts";
 export { SCREEN_WIDTH, SCREEN_HEIGHT } from "./graphics/screen.ts";
@@ -58,10 +60,13 @@ export {
   type DpadEntry,
   type InputState,
 } from "./input/InputState.ts";
+export { ButtonHold, DEFAULT_HOLD_TICKS } from "./input/ButtonHold.ts";
 export type { Platform } from "./platform/Platform.ts";
 export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";
 export { drawCorners, drawPanel, type CornersStyle, type PanelStyle } from "./ui/Panel.ts";
+export { drawGauge, type GaugeStyle } from "./ui/Gauge.ts";
+export { drawCounter, type CounterStyle } from "./ui/Counter.ts";
 export {
   BUTTON_ICON_SIZE,
   buttonIcons,
@@ -70,8 +75,9 @@ export {
   type ButtonIconStyle,
 } from "./ui/ButtonIcon.ts";
 export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
-export { Random } from "./math/Random.ts";
+export { Random, randomSeed } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";
+export { wrap } from "./math/wrap.ts";
 export type { Point } from "./math/Point.ts";
 export { contains, overlaps, type Rect } from "./math/Rect.ts";
 export { directionTo, distance } from "./math/vector.ts";

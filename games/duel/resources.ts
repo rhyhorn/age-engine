@@ -1,4 +1,4 @@
-import { Sprite, spriteSheet, type Assets, type Bitmap } from 'age';
+import { Sprite, namedSprites, spriteSheet, type Assets, type Bitmap } from 'age';
 import type { Facing } from './battle/fighter.ts';
 import { CARD_ICONS, type CardIcon } from './cards/types.ts';
 
@@ -66,11 +66,6 @@ function sliceEnemy(image: Bitmap): FighterSprites {
   };
 }
 
-function sliceCardIcons(image: Bitmap): Record<CardIcon, Sprite> {
-  const frames = spriteSheet(image, CARD_ICON_SIZE, CARD_ICON_SIZE);
-  return Object.fromEntries(CARD_ICONS.map((icon, i) => [icon, frames[i]!])) as Record<CardIcon, Sprite>;
-}
-
 // Кадры нарезаются заранее: drawSprite запоминает разбор прозрачности для
 // каждого спрайта, а новый спрайт на каждом кадре разбирался бы заново.
 function drainingFrames(full: Sprite): Sprite[] {
@@ -101,7 +96,7 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     hero: sliceHero(hero),
     enemy: sliceEnemy(enemy),
     card: new Sprite(card),
-    cardIcons: sliceCardIcons(cardIcons),
+    cardIcons: namedSprites(spriteSheet(cardIcons, CARD_ICON_SIZE, CARD_ICON_SIZE), CARD_ICONS),
     waveIcons: { skull: skull!, clearedSkull: clearedSkull!, exit: exit! },
     hearts: { full: fullHeart!, empty: emptyHeart!, draining: drainingFrames(fullHeart!) },
   };

@@ -1,6 +1,7 @@
 import {
-  GLYPH_HEIGHT, SCREEN_HEIGHT, SCREEN_WIDTH, clamp, drawPanel, drawText, drawTextCentered, drawTextRight, easeOutCubic, lerp, measureText,
-  type Color, type FrameBuffer, type RichText, type Sprite,
+  GLYPH_HEIGHT, SCREEN_HEIGHT, SCREEN_WIDTH,
+  clamp, drawGauge, drawPanel, drawText, drawTextCentered, drawTextRight, easeOutCubic, lerp, measureText,
+  type FrameBuffer, type GaugeStyle, type RichText, type Sprite,
 } from 'age';
 import { BAR_EMPTY, BAR_FRAME, HEALTH_FILL, HEALTH_PREVIEW, PANEL_FILL, TEXT, TEXT_DIM, TIMER_FILL } from '../palette.ts';
 import type { Resources } from '../resources.ts';
@@ -9,6 +10,8 @@ import type { Inventory } from '../underground/Inventory.ts';
 const BAR_WIDTH = 64;
 const BAR_INNER_WIDTH = BAR_WIDTH - 2;
 const BAR_HEIGHT = 8;
+const HEALTH_BAR: GaugeStyle = { borders: [BAR_FRAME], fill: BAR_EMPTY, bar: HEALTH_FILL };
+const TIMER_BAR: GaugeStyle = { borders: [BAR_FRAME], fill: BAR_EMPTY, bar: TIMER_FILL };
 const MARGIN = 6;
 const ICON_GAP = 3;
 
@@ -26,7 +29,7 @@ export const PANEL_TOP = SCREEN_HEIGHT - PANEL_HEIGHT;
 /** Прочность базы в левом верхнем углу: сердечко и полоса. */
 export function drawBaseHealth(screen: FrameBuffer, heart: Sprite, fraction: number): void {
   screen.drawSprite(heart, MARGIN, MARGIN);
-  drawBar(screen, MARGIN + heart.width + ICON_GAP, fraction, HEALTH_FILL);
+  drawGauge(screen, MARGIN + heart.width + ICON_GAP, MARGIN, BAR_WIDTH, BAR_HEIGHT, fraction, HEALTH_BAR);
 }
 
 /** Участок полосы прочности от `from` до `to`, который восстановит ремонт. Рисуется поверх самой полосы. */
@@ -40,7 +43,7 @@ export function drawRepairPreview(screen: FrameBuffer, heart: Sprite, from: numb
 export function drawWaveTimer(screen: FrameBuffer, clock: Sprite, progress: number): void {
   const barX = SCREEN_WIDTH - MARGIN - BAR_WIDTH;
   screen.drawSprite(clock, barX - ICON_GAP - clock.width, MARGIN);
-  drawBar(screen, barX, progress, TIMER_FILL);
+  drawGauge(screen, barX, MARGIN, BAR_WIDTH, BAR_HEIGHT, progress, TIMER_BAR);
 }
 
 /** Сообщение, что волна отбита: выезжает из-за верхнего края экрана и уезжает обратно. `progress` — доля показа. */
@@ -69,13 +72,7 @@ export function drawPanelHint(screen: FrameBuffer, hint: RichText): void {
   drawTextRight(screen, SCREEN_WIDTH - MARGIN, y, hint, TEXT_DIM);
 }
 
-function drawBar(screen: FrameBuffer, x: number, fraction: number, color: Color): void {
-  screen.strokeRect(x, MARGIN, BAR_WIDTH, BAR_HEIGHT, BAR_FRAME);
-  screen.fillRect(x + 1, MARGIN + 1, BAR_INNER_WIDTH, BAR_HEIGHT - 2, BAR_EMPTY);
-  screen.fillRect(x + 1, MARGIN + 1, filledWidth(fraction), BAR_HEIGHT - 2, color);
-}
-
-/** Округление вверх: пока осталось хоть что-то, полоса не выглядит пустой. */
+/** Ширина залитой части полосы. Округляет, как `drawGauge`, чтобы участок ремонта начинался ровно там, где кончается полоса. */
 function filledWidth(fraction: number): number {
   return Math.ceil(BAR_INNER_WIDTH * fraction);
 }

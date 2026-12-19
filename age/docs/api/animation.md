@@ -8,10 +8,15 @@
   ходьба, взрыв, мигание; `frameSequence` и `animationFrame` — для анимаций
   покоя из листа кадров.
 
-И ритмы для мигания и пульсации чего угодно — [`blink`](#blink) и
-[`pingPong`](#pingpong), и
-[`CounterEffect`](#countereffect) — счётчик (деньги, здоровье), который
-показывает изменения: «+N» / «-N», вспышку и иконки, летящие к нему.
+Ритмы для мигания и пульсации чего угодно — [`blink`](#blink) и
+[`pingPong`](#pingpong).
+
+Готовые эффекты:
+
+- [`SpriteFlights`](#spriteflights) — спрайты, которые летят на свои места:
+  карты из колоды, покупка в инвентарь.
+- [`CounterEffect`](#countereffect) — счётчик (деньги, здоровье), который
+  показывает изменения: «+N» / «-N», вспышку и иконки, летящие к нему.
 
 Все они считают время в шагах логики (тиках, 60 в секунду), поэтому
 анимация детерминирована и не зависит от частоты кадров.
@@ -111,6 +116,22 @@ screen.drawSprite(coin, Math.round(x), Math.round(y));
 | `easeOutQuad` | Быстрый старт, плавная остановка. Хорошо для откликов на нажатие. |
 | `easeInOutQuad` | Разгон и плавная остановка. |
 | `easeOutCubic` | Как `easeOutQuad`, но остановка мягче. |
+
+### `arc`
+
+```ts
+arc(t: number): number
+```
+
+Высота прыжка по параболе: 0 в начале и в конце, 1 в середине. Это не
+`Easing`: значение возвращается к нулю. Умножьте на высоту прыжка в пикселях
+и вычтите из `y`:
+
+```ts
+const t = jump.progress;
+const { x, y } = lerpPoint(from, to, t);
+screen.drawSprite(frog, Math.round(x), Math.round(y - 12 * arc(t)));
+```
 
 ## Спрайтовая анимация
 
@@ -255,6 +276,62 @@ const last = STEPS.length - 1;
 const color = STEPS[Math.round(pingPong(ticks, last * 2 * 5) * last)]!;
 ```
 
+## `SpriteFlights`
+
+Спрайты, которые летят каждый на своё место: карты из колоды, покупка в
+инвентарь, кубики в запас. Модель игры меняется сразу, а на экране место
+остаётся пустым, пока спрайт до него не долетит.
+
+```ts
+import { SpriteFlights, easeOutQuad } from 'age';
+
+const flights = new SpriteFlights<number>(); // ключ — номер места в руке
+
+// карта уже в руке, но ещё летит
+hand.cards.forEach((card, slot) => {
+  flights.launch({
+    key: slot,
+    sprite: card.sprite,
+    from: DECK_CENTER,
+    to: slotCenter(slot),
+    ticks: 20,
+    easing: easeOutQuad,
+    delay: slot * 4, // друг за другом
+  });
+});
+
+// в update:
+flights.update();
+if (flights.isFlying) return; // ввод ждёт
+
+// в draw:
+hand.cards.forEach((card, slot) => {
+  if (!flights.isFlyingTo(slot)) drawCard(screen, card, slot);
+});
+flights.draw(screen); // поверх остального
+```
+
+### Члены
+
+| Член | Описание |
+|------|----------|
+| `launch(flight)` | Отправить спрайт в полёт. |
+| `update()` | Продвинуть все полёты на тик. Долетевшие убираются. |
+| `draw(screen)` | Нарисовать спрайты в полёте. Ещё не вылетевшие не видны. |
+| `isFlying` | Летит ли или ждёт вылета хоть один спрайт. |
+| `isFlyingTo(key)` | Летит ли спрайт к этому месту или ещё ждёт вылета: место пока рисуют пустым. |
+
+### `SpriteFlight`
+
+| Поле | Описание |
+|------|----------|
+| `key` | Имя места: число, строка или объект игры. Сравнивается через `===`. |
+| `sprite` | Что летит. |
+| `from`, `to` | Где **центр** спрайта в начале и в конце. |
+| `ticks` | Сколько тиков длится полёт. |
+| `easing` | Необязательно. [Функция сглаживания](#сглаживание), по умолчанию `linear`. |
+| `delay` | Необязательно. Сколько тиков ждать вылета, по умолчанию 0. |
+
 ## `CounterEffect`
 
 Счётчик на экране со своим показанным числом. Модель игры меняется сразу, а
@@ -266,17 +343,18 @@ const color = STEPS[Math.round(pingPong(ticks, last * 2 * 5) * last)]!;
   `maxFlying`, сумма делится между ними) и по дуге летят к счётчику;
   каждая, долетев, прибавляет свою долю.
 
-Каждое изменение подсвечивает число (`flash`), при потере счётчик дрожит
-(`shakeX`), а рядом уплывает надпись «+N» или «-N» (`deltaLabel`): прибавка
-вверх, потеря вниз. Пока надпись видна, изменения того же знака
-складываются в ней.
+Каждое изменение подсвечивает число (`flash`), при прибавке счётчик
+подпрыгивает (`jumpY`), при потере дрожит (`shakeX`), а рядом уплывает
+надпись «+N» или «-N» (`deltaLabel`): прибавка вверх, потеря вниз. Пока
+надпись видна, изменения того же знака складываются в ней.
 
-Само число и надпись рисует игра — своим шрифтом и цветами; движок
-говорит, что показывать.
+Число и надпись рисует [`drawCounter`](ui.md#drawcounter). Если нужен совсем
+другой вид, рисуйте их сами по `shown`, `flash` и `deltaLabel`.
 
 ```ts
-import { CounterEffect, drawText, type Point } from 'age';
+import { CounterEffect, drawCounter, type CounterStyle, type Point } from 'age';
 
+const GOLD_STYLE: CounterStyle = { color: GOLD, flash: { gain: BRIGHT, loss: RED } };
 const GOLD_AT: Point = { x: 290, y: 12 }; // центр счётчика: сюда летят монеты
 const gold = new CounterEffect(hero.gold, GOLD_AT);
 
@@ -288,10 +366,7 @@ gold.launch(chestCenter, hero.gold - before);
 gold.update();
 
 // в draw
-const { flash, shakeX } = gold;
-drawText(screen, 270 + shakeX, 8, String(gold.shown), flash === 'loss' ? RED : flash ? BRIGHT : GOLD);
-const delta = gold.deltaLabel;
-if (delta) drawText(screen, 300, 8 + delta.offsetY, delta.text, delta.kind === 'gain' ? GREEN : RED);
+drawCounter(screen, 280, 8, gold, GOLD_STYLE);
 gold.drawFlying(screen, coinSprite);
 ```
 
@@ -307,6 +382,7 @@ gold.drawFlying(screen, coinSprite);
 | `drawFlying(screen, sprite)` | Нарисовать иконки в полёте: центр спрайта идёт по дуге. Рисовать поверх остального. |
 | `flash` | `'gain'`, `'loss'` или `null` — подсвечено ли число и чем. |
 | `shakeX` | Сдвиг по x (−1 или 1), пока счётчик подсвечен потерей; иначе 0. |
+| `jumpY` | Сдвиг по y (−1), пока счётчик подсвечен прибавкой; иначе 0. Вместе с `shakeX` — чтобы иконка рядом двигалась с числом. |
 | `deltaLabel` | `{ text, offsetY, kind }` — надпись «+N» / «-N» и её смещение по y, или `null`. |
 | `isFlying` | Летят ли к счётчику иконки. |
 | `reset(value)` | Без анимации показать `value`, убрать иконки в полёте и подсветку. |

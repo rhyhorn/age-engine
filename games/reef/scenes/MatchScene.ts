@@ -9,7 +9,9 @@ import {
   drawPanel,
   drawText,
   drawTextCentered,
+  randomSeed,
   slideRight,
+  wrap,
   type FrameBuffer,
   type Input,
   type MenuItem,
@@ -79,7 +81,7 @@ export class MatchScene implements Scene {
   private readonly resources: Resources;
   private readonly options: MatchOptions;
   private readonly match: Match;
-  private readonly random = new Random(Math.floor(Math.random() * 2 ** 32));
+  private readonly random = new Random(randomSeed());
   private readonly camera = new BoardCamera();
 
   private mode: Mode = BROWSE;
@@ -223,7 +225,7 @@ export class MatchScene implements Scene {
     const kinds = this.match.placeableKinds();
     const step = (input.isRepeated(Button.Down) ? 1 : 0) - (input.isRepeated(Button.Up) ? 1 : 0);
     if (step !== 0) {
-      const next = (kinds.indexOf(kind) + step + kinds.length) % kinds.length;
+      const next = wrap(kinds.indexOf(kind) + step, kinds.length);
       this.mode = { type: 'tray', kind: kinds[next]! };
     } else if (input.isPressed(Button.A)) {
       const targets = this.match.placementTargets();
@@ -336,7 +338,7 @@ export class MatchScene implements Scene {
     const current = ordered.indexOf(this.cursor);
     // Курсор не на одной из клеток: R начинает с первой, L — с последней.
     const next = current === -1 ? (step > 0 ? 0 : ordered.length - 1) : current + step;
-    this.setCursor(ordered[(next + ordered.length) % ordered.length]!);
+    this.setCursor(ordered[wrap(next, ordered.length)]!);
   }
 
   private nearest(cells: readonly Cell[]): Cell {

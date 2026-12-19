@@ -1,4 +1,4 @@
-import { Random } from 'age';
+import { Random, randomSeed } from 'age';
 import { Hero } from '../hero/hero.ts';
 import type { Modifiers } from '../teeth/modifiers.ts';
 import { createStartingMouth, getTeethGoldMultiplier, getTeethModifiers, type ToothSlot } from '../teeth/teeth.ts';
@@ -10,7 +10,7 @@ export const FINAL_LEVEL = 10;
 /** Забег: герой, его зубы, генератор случайных чисел и номер уровня. Переходит из комнаты в комнату. */
 export class Run {
   readonly hero = new Hero();
-  readonly random = new Random(Math.floor(Math.random() * 2 ** 32));
+  readonly random = new Random(randomSeed());
   /**
    * Рот героя: `TOOTH_SLOT_COUNT` слотов, верхняя челюсть первой. Из зубов складываются
    * модификаторы шансов и бонус к множителю золота.

@@ -1,5 +1,5 @@
 import {
-  buttonIcons, frameSequence, richText, spriteSheet,
+  buttonIcons, frameSequence, namedSprites, richText, spriteSheet,
   type Assets, type Bitmap, type ButtonIcons, type RichText, type Sprite, type SpriteAnimation,
 } from 'age';
 import { ENEMY_KINDS, type EnemyKind } from './enemies/enemyTypes.ts';
@@ -61,8 +61,8 @@ export interface EnemyArt {
 }
 
 export interface Resources {
-  /** Картинка карты вместо названия. */
-  readonly cardArt: Record<CardKind, Toned>;
+  /** Картинка карты вместо названия: обычные и тусклые — когда карту не разыграть. */
+  readonly cardArt: { readonly normal: Record<CardKind, Sprite>; readonly dim: Record<CardKind, Sprite> };
   /** Молния стоимости: на карте по одной за очко действия. */
   readonly bolt: Toned;
   /** Мех игрока в покое, 16×16, вид со спины. */
@@ -95,17 +95,16 @@ export async function loadResources(assets: Assets): Promise<Resources> {
   ]);
   const [redrawNormal, redrawHeld] = spriteSheet(redraw, HOLD_ICON_SIZE, HOLD_ICON_SIZE);
   const [endTurnNormal, endTurnHeld] = spriteSheet(endTurn, HOLD_ICON_SIZE, HOLD_ICON_SIZE);
-  const frames = spriteSheet(cards, CARD_ART_SIZE, CARD_ART_SIZE);
-  const count = CARD_ART_ORDER.length;
-  const cardArt = Object.fromEntries(
-    CARD_ART_ORDER.map((kind, i) => [kind, { normal: frames[i]!, dim: frames[count + i]! }]),
-  ) as Record<CardKind, Toned>;
+  const cardFrames = spriteSheet(cards, CARD_ART_SIZE, CARD_ART_SIZE);
   const [boltNormal, boltDim] = spriteSheet(bolt, BOLT_WIDTH, BOLT_HEIGHT);
   const mechIdle = frameSequence(spriteSheet(mech, MECH_SIZE, MECH_SIZE), MECH_IDLE_FRAMES, MECH_IDLE_SEQUENCE, MECH_FRAME_TICKS);
   const normal = buttonIcons({ fill: BUTTON_ICON, letter: BUTTON_LETTER });
   const rich = richText({ icons: normal });
   return {
-    cardArt,
+    cardArt: {
+      normal: namedSprites(cardFrames, CARD_ART_ORDER),
+      dim: namedSprites(cardFrames.slice(CARD_ART_ORDER.length), CARD_ART_ORDER),
+    },
     bolt: { normal: boltNormal!, dim: boltDim! },
     mechIdle,
     mechHit: spriteSheet(mechHit, MECH_SIZE, MECH_SIZE)[0]!,

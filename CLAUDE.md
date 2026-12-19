@@ -175,14 +175,14 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   │   ├── core/      — игровой цикл, время, жизненный цикл, сцены
 │   │   ├── graphics/  — рендеринг в буфер 320×240, спрайты (в т.ч. поворот и
 │   │   │                отражение — drawSpriteTransformed, transform.ts), камера (Camera), тайлы, шрифты
-│   │   ├── animation/ — твины (Tween), сглаживание, покадровая анимация (SpriteAnimator, frameSequence), мигание и пульсация (blink, pingPong), счётчик с «+N» (CounterEffect)
-│   │   ├── input/     — обработка ввода (контроллер консоли, таблица крестовины DPAD, оси движения)
+│   │   ├── animation/ — твины (Tween), сглаживание, покадровая анимация (SpriteAnimator, frameSequence), мигание и пульсация (blink, pingPong), полёты спрайтов на свои места (SpriteFlights), счётчик с «+N» (CounterEffect)
+│   │   ├── input/     — обработка ввода (контроллер консоли, таблица крестовины DPAD, оси движения, действие по удержанию ButtonHold)
 │   │   ├── audio/     — звук
-│   │   ├── math/      — Random (ГПСЧ с зерном), clamp, векторы (distance, directionTo), прямоугольники и столкновения (Rect)
+│   │   ├── math/      — Random (ГПСЧ с зерном), clamp, wrap, векторы (distance, directionTo), прямоугольники и столкновения (Rect)
 │   │   ├── assets/    — загрузка и хранение ресурсов
 │   │   ├── debug/     — оверлей режима отладки (FPS, время кадра, память)
 │   │   ├── platform/  — интерфейс Platform (только типы, без реализаций)
-│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawCorners, buttonIcons, GridLayout)
+│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawGauge, drawCounter, drawCorners, buttonIcons, GridLayout)
 │   ├── platforms/     — реализации Platform
 │   │   ├── web/       — браузер
 │   │   ├── native/    — нативный хост; README.md — контракт ageHost

@@ -11,11 +11,11 @@ AGE (Another Game Engine) — движок для вымышленной кон�
   - [Игра и игровой цикл](api/game.md) — `GameFactory`, `Game`, `GameContext`, `TICKS_PER_SECOND`.
   - [Сцены](api/scenes.md) — `Scene`, `SceneManager`, переходы между экранами.
   - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты (в том числе с поворотом и отражением), `Camera`, текст и его выравнивание.
-  - [Анимация](api/animation.md) — `Tween`, `lerp`, `lerpPoint`, функции сглаживания, `SpriteAnimator`, `frameSequence`, `animationFrame`, `blink`, `pingPong`, `CounterEffect`.
+  - [Анимация](api/animation.md) — `Tween`, `lerp`, `lerpPoint`, функции сглаживания, `arc`, `SpriteAnimator`, `frameSequence`, `animationFrame`, `blink`, `pingPong`, `SpriteFlights`, `CounterEffect`.
   - [Ресурсы](api/assets.md) — папка `assets/`, загрузка картинок, `Assets`.
-  - [Ввод](api/input.md) — кнопки консоли, `DPAD`, `DIAGONAL`, `Input`.
-  - [Интерфейс](api/ui.md) — `Menu`, `drawPanel`, `drawCorners`, `buttonIcons`, `GridLayout`.
-  - [Математика](api/math.md) — `Random` (ГПСЧ с зерном), `clamp`, `Point`, `distance`, `directionTo`, `Rect` и столкновения (`overlaps`, `contains`).
+  - [Ввод](api/input.md) — кнопки консоли, `DPAD`, `DIAGONAL`, `Input`, `ButtonHold`.
+  - [Интерфейс](api/ui.md) — `Menu`, `drawPanel`, `drawGauge`, `drawCounter`, `drawCorners`, `buttonIcons`, `GridLayout`.
+  - [Математика](api/math.md) — `Random` (ГПСЧ с зерном), `clamp`, `wrap`, `Point`, `distance`, `directionTo`, `Rect` и столкновения (`overlaps`, `contains`).
   - [Платформа](api/platform.md) — `Platform`, `Rasterizer`: для переноса движка на новое устройство.
 
 ## Соглашения

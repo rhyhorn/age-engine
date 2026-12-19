@@ -236,12 +236,68 @@ function drawCrab(image) {
   fill(image, box(18, 29, 8, 1), OUTLINE);
 }
 
+/** Цапля смотрит влево: справа вверху портрет закрывает плашка атаки. */
+function drawHeron(image) {
+  const feather = '#7d93a8';
+  const shade = '#56697f';
+  const light = '#dfe6e4';
+  const body = ellipse(27, 24, 11, 6.5);
+  // Ноги.
+  for (const x of [24, 30]) fill(image, box(x, 29, 1, 11), '#c98a3c');
+  fill(image, box(25, 34, 1, 2), '#c98a3c');
+  // Хвост, туловище, сложенное крыло.
+  fill(image, trapezoid(36, 22, 30, 1, 4), shade);
+  fill(image, body, feather);
+  fill(image, (x, y) => body(x, y) && ellipse(30, 25, 9, 4)(x, y), shade);
+  for (const x of [25, 29, 33]) fill(image, box(x, 25, 3, 1), feather);
+  // Изогнутая шея.
+  for (let y = 9; y <= 24; y++) {
+    const x = Math.round(16.5 + Math.sin((y - 9) / 3.2) * 2.5);
+    fill(image, box(x, y, 4, 1), light);
+    fill(image, box(x + 3, y, 1, 1), feather);
+  }
+  // Голова, хохолок, клюв.
+  fill(image, ellipse(17, 8, 4.5, 3.5), light);
+  fill(image, box(15, 5, 8, 2), OUTLINE);
+  fill(image, box(22, 7, 4, 1), OUTLINE);
+  fill(image, box(5, 8, 8, 1), '#eeb040');
+  fill(image, box(3, 9, 10, 1), '#c9822c');
+  fill(image, box(14, 8, 2, 2), OUTLINE);
+}
+
+function drawSnail(image) {
+  const skin = '#c9a878';
+  const shade = '#96744e';
+  const shell = ellipse(26, 24, 12, 11);
+  // Нога и шея с головой.
+  fill(image, (x, y) => ellipse(22, 37, 19, 4)(x, y) && y < 39, skin);
+  fill(image, box(6, 37, 33, 2), shade);
+  fill(image, ellipse(9, 29, 4.5, 8), skin);
+  // Рожки с глазами, рот.
+  for (const x of [5, 11]) {
+    fill(image, box(x, 15, 1, 8), skin);
+    fill(image, box(x - 1, 13, 3, 3), '#f0c850');
+    fill(image, box(x, 14, 1, 1), OUTLINE);
+  }
+  fill(image, box(5, 28, 4, 1), shade);
+  // Раковина со спиралью.
+  fill(image, shell, '#7a4f78');
+  fill(image, (x, y) => shell(x, y) && !ellipse(25, 22.5, 12, 11)(x, y), '#573558');
+  fill(image, (x, y) => {
+    const distance = Math.hypot(x - 26, (y - 24) * 1.08);
+    const turn = (Math.atan2(y - 24, x - 26) + Math.PI) / (Math.PI * 2);
+    return distance < 10 && (distance + turn * 5) % 5 < 1.5;
+  }, '#c893b4');
+}
+
 const FIGURES = [
   portrait('#b7c4a0', '#93a680', drawToad),
   // Фигура правее середины: слева под плашкой здоровья всплывает «-N», ему нужен ровный фон.
   portrait('#e3c795', '#c9a670', drawBoatman, 4),
   portrait('#a9b6c4', '#8494a8', drawOwl),
   portrait('#a8c4bc', '#7fa39c', drawCrab),
+  portrait('#c6b8c4', '#9a8ca0', drawHeron),
+  portrait('#b4c8ac', '#86a284', drawSnail),
 ];
 const portraits = createImage(PORTRAIT_WIDTH * FIGURES.length, PORTRAIT_HEIGHT);
 FIGURES.forEach((figure, index) => paste(portraits, figure, index * PORTRAIT_WIDTH, 0));
@@ -310,7 +366,7 @@ const smallDice = diceSheet({ size: 14, pip: 2, offsets: [2, 6, 10], corner: 2, 
 
 // --- значки: здоровье, атака, кубики ---
 
-const { drawAscii } = asciiPainter({ k: OUTLINE, r: '#c8403c', p: '#f09080', s: '#a9bccb' });
+const { drawAscii } = asciiPainter({ k: OUTLINE, r: '#c8403c', p: '#f09080', s: '#a9bccb', u: '#f8ce60', d: '#7cc4ec' });
 
 function icon(name, rows) {
   const image = createImage(rows[0].length, rows.length);
@@ -322,6 +378,11 @@ function icon(name, rows) {
 const heart = icon('heart', ['.rr.rr.', 'rprrrrr', '.rrrrr.', '..rrr..', '...r...']);
 const sword = icon('sword', ['...k.......', '...kkkkkkk.', 'kkkkssssssk', '...kkkkkkk.', '...k.......']);
 const diceIcon = icon('diceIcon', ['kkkkk', 'ksssk', 'ksksk', 'ksssk', 'kkkkk']);
+
+// Стрелки в слотах «не меньше» и «не больше»: цвет помогает различить их на ходу.
+const slotArrows = createImage(10, 7);
+paste(slotArrows, icon('arrowUp', ['..u..', '.uuu.', 'uuuuu', '..u..', '..u..', '..u..', '..u..']), 0, 0);
+paste(slotArrows, icon('arrowDown', ['..d..', '..d..', '..d..', '..d..', 'ddddd', '.ddd.', '..d..']), 5, 0);
 
 // --- монета: на ней фонарь паромщика ---
 
@@ -418,6 +479,7 @@ writePngs(ASSETS_DIR, {
   'sprites/smallDice.png': smallDice,
   'sprites/heart.png': heart,
   'sprites/sword.png': sword,
+  'sprites/slotArrows.png': slotArrows,
   'sprites/diceIcon.png': diceIcon,
   'sprites/coin.png': coin,
 });

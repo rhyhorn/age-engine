@@ -113,6 +113,66 @@ drawPanel(screen, 80, 60, 160, 100, WINDOW);
 Внутренняя область, куда рисовать содержимое, начинается на
 `borders.length` пикселей внутрь от каждого края.
 
+## `drawGauge`
+
+```ts
+drawGauge(screen: FrameBuffer, x: number, y: number, w: number, h: number, progress: number, style: GaugeStyle): void
+
+interface GaugeStyle extends PanelStyle {
+  bar: Color; // заполненная часть
+}
+```
+
+Шкала: [панель](#drawpanel), внутри рамок залитая слева на долю `progress`.
+Для прочности, таймера, [удержания кнопки](input.md#buttonhold).
+
+```ts
+import { drawGauge, type GaugeStyle } from 'age';
+
+const HEALTH: GaugeStyle = { borders: [LIGHT], fill: DARK, bar: RED };
+
+drawGauge(screen, 6, 6, 64, 8, health / maxHealth, HEALTH);
+```
+
+`progress` — от 0 до 1, значения за этими пределами обрезаются. Заполненная
+часть округляется вверх: пока осталось хоть что-то, шкала не выглядит
+пустой.
+
+## `drawCounter`
+
+```ts
+drawCounter(screen: FrameBuffer, x: number, y: number, counter: CounterEffect, style: CounterStyle, text?: TextContent): void
+```
+
+Число [`CounterEffect`](animation.md#countereffect) и надпись «+N» / «-N»
+справа от него. `(x, y)` — левый верхний угол числа. Подсвеченное число
+меняет цвет, при прибавке подпрыгивает на пиксель, при потере дрожит.
+
+```ts
+import { drawCounter, type CounterStyle } from 'age';
+
+const HEALTH: CounterStyle = {
+  color: LIGHT,
+  flash: { gain: GREEN, loss: RED },
+};
+
+// иконка двигается вместе с числом
+screen.drawSprite(heart, 10 + health.shakeX, 11 + health.jumpY);
+drawCounter(screen, 20, 10, health, HEALTH, `${health.shown}/${maxHealth}`);
+```
+
+`text` — что написать вместо самого числа `counter.shown`: «5/9», «$120».
+
+### `CounterStyle`
+
+| Поле | Описание |
+|------|----------|
+| `color` | Цвет числа, пока счётчик не подсвечен. |
+| `flash` | `{ gain, loss }` — цвет числа, подсвеченного прибавкой или потерей. |
+| `delta` | Необязательно. `{ gain, loss }` — цвет надписи «+N» и «-N». По умолчанию — как `flash`. |
+| `gap` | Необязательно. Промежуток между числом и надписью, px. По умолчанию `3`. |
+| `still` | Необязательно. `true` — число стоит на месте: не подпрыгивает и не дрожит. |
+
 ## `drawCorners`
 
 ```ts

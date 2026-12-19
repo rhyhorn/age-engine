@@ -1,11 +1,24 @@
-import type { CardSlots } from '../cards/card.ts';
+import type { CardSlot, CardSlots } from '../cards/card.ts';
 import type { Die } from '../dice/dice.ts';
+
+function accepts({ kind, value }: CardSlot, dieValue: number): boolean {
+  switch (kind) {
+    case 'exact':
+      return dieValue === value;
+    case 'atLeast':
+      return dieValue >= value;
+    case 'atMost':
+      return dieValue <= value;
+    case 'sum':
+      return true;
+  }
+}
 
 /** Слоты на карте в бою: какие закрыты кубиками и сколько осталось в остальных. */
 export class DiceSlots {
   private readonly slots: CardSlots;
   private readonly covered = new Map<number, Die>();
-  /** Сколько осталось в каждом слоте `sum`; у `exact` значение не меняется. */
+  /** Сколько осталось в каждом слоте `sum`; у остальных значение не меняется. */
   private remaining: number[];
 
   constructor(slots: CardSlots) {
@@ -21,7 +34,7 @@ export class DiceSlots {
     return this.covered.size === this.slots.length;
   }
 
-  kindAt(slot: number): 'exact' | 'sum' {
+  kindAt(slot: number): CardSlot['kind'] {
     return this.slots[slot]!.kind;
   }
 
@@ -36,10 +49,7 @@ export class DiceSlots {
 
   /** Свободные слоты, которые принимают кубик с этим значением. */
   slotsFor(value: number): number[] {
-    return this.slots.flatMap((slot, index) => {
-      const accepts = slot.kind === 'sum' || slot.value === value;
-      return accepts && !this.covered.has(index) ? [index] : [];
-    });
+    return this.slots.flatMap((slot, index) => (accepts(slot, value) && !this.covered.has(index) ? [index] : []));
   }
 
   /** Положить кубик в слот: он закрывает слот или, если на остаток `sum` его не хватает, уменьшает этот остаток. */

@@ -1,5 +1,5 @@
 import {
-  FrameBuffer, Sprite, buttonIcons, drawText, measureText, richText, spriteSheet,
+  FrameBuffer, Sprite, buttonIcons, drawText, measureText, namedSprites, richText, spriteSheet,
   type Assets, type Bitmap, type RichText,
 } from 'age';
 import { SUITS, cardIndex, isRed, newDeck, rankLabel, type Card, type Suit } from './cards/card.ts';
@@ -36,11 +36,6 @@ export function cardSprite(sprites: CardSprites, card: Card): Sprite {
 }
 
 type SuitSprites = Record<Suit, Sprite>;
-
-function suitSprites(image: Bitmap, size: number): SuitSprites {
-  const frames = spriteSheet(image, size, size);
-  return Object.fromEntries(SUITS.map((suit, i) => [suit, frames[i]!])) as SuitSprites;
-}
 
 /** Как разложить ранг и масти на лице карты одного размера. */
 interface FaceLayout {
@@ -99,8 +94,8 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     // Кнопка дилера / фишка.
     assets.loadImage('sprites/icons.png'),
   ]);
-  const suits = suitSprites(suitsImage, 9);
-  const smallSuits = suitSprites(suitsSmallImage, 5);
+  const suits = namedSprites(spriteSheet(suitsImage, 9, 9), SUITS);
+  const smallSuits = namedSprites(spriteSheet(suitsSmallImage, 5, 5), SUITS);
   const [dealerButton, chip] = spriteSheet(icons, 9, 9);
   const rich = richText({ icons: buttonIcons({ fill: DIM, letter: ROOM }) });
   return {

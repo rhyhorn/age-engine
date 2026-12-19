@@ -1,5 +1,5 @@
 import { clamp, type Random } from 'age';
-import { BOATMAN, CRAB, OWL, TOAD, type AllyCard, type EnemyCard } from '../cards/card.ts';
+import { BOATMAN, CRAB, HERON, OWL, SNAIL, TOAD, type AllyCard, type EnemyCard } from '../cards/card.ts';
 import { DiceSet } from '../dice/DiceSet.ts';
 import { START_DICE, rollDice, type Die } from '../dice/dice.ts';
 import { DiceSlots } from './DiceSlots.ts';
@@ -19,7 +19,7 @@ export const ALLY_IDS: readonly AllyId[] = ['hero', 'helper'];
 export const ALLY_CARDS: Readonly<Record<AllyId, AllyCard>> = { hero: BOATMAN, helper: OWL };
 
 /** Кто выходит на каждое место доски; волна занимает места слева. */
-const LINEUP: readonly EnemyCard[] = [TOAD, CRAB, TOAD, CRAB, TOAD];
+const LINEUP: readonly EnemyCard[] = [SNAIL, HERON, TOAD, CRAB, TOAD];
 
 /** Место, где может лежать кубик: сначала места подноса, за ними — запаса. */
 export type Place = number;

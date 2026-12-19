@@ -1,4 +1,4 @@
-import { Tween, easeInOutQuad, lerpPoint, type FrameBuffer, type Point } from 'age';
+import { Tween, easeInOutQuad, lerpPoint, wrap, type FrameBuffer, type Point } from 'age';
 import type { Place, Target } from '../battle/Battle.ts';
 import type { Die } from '../dice/dice.ts';
 import { SHADOW } from '../palette.ts';
@@ -54,7 +54,7 @@ export class HeldDie {
   /** Перенести к следующему (1) или предыдущему (-1) подходящему месту. */
   switchTarget(step: -1 | 1): void {
     if (this.isReturning || this.drops.length === 1) return;
-    this.dropIndex = (this.dropIndex + step + this.drops.length) % this.drops.length;
+    this.dropIndex = wrap(this.dropIndex + step, this.drops.length);
     this.flyTo(this.drop.at);
   }
 

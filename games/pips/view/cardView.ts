@@ -1,9 +1,9 @@
 import {
-  drawPanel, drawTextCentered, type CounterEffect, type FrameBuffer, type Point, type Rect, type Sprite,
+  drawPanel, drawText, drawTextCentered, type CounterEffect, type FrameBuffer, type Point, type Rect, type Sprite,
 } from 'age';
 import type { DiceSlots } from '../battle/DiceSlots.ts';
 import type { Enemy } from '../battle/Enemy.ts';
-import type { AllyCard, Card } from '../cards/card.ts';
+import type { AllyCard, Card, CardSlot } from '../cards/card.ts';
 import {
   ABILITY_READY, BADGE, DAMAGE, DAMAGE_LABEL, GAIN, GAIN_LABEL, INK, SLOT, SLOT_NUMBER, STUB,
 } from '../palette.ts';
@@ -100,19 +100,42 @@ export function drawEnemyCard(
   drawCardSlots(screen, at, enemy.health, match, resources);
 }
 
-/** Ряд слотов под портретом: в закрытом — кубик, в свободном — нужная грань или остаток числом. */
+/** Ряд слотов под портретом: в закрытом — кубик, в свободном — условие. */
 function drawCardSlots(
-  screen: FrameBuffer, card: Point, slots: DiceSlots, match: CardMatch | null, { smallDice }: Resources,
+  screen: FrameBuffer, card: Point, slots: DiceSlots, match: CardMatch | null, resources: Resources,
 ): void {
   for (let index = 0; index < slots.count; index++) {
     const slot = cardSlotRect(card, index, slots.count);
     drawSlot(screen, slot, SLOT, match?.slots.includes(index) ? match.cornersAt : null);
-    const { x, y } = center(slot);
     const die = slots.dieAt(index);
-    const remaining = slots.remainingAt(index);
-    if (die) screen.drawSpriteCentered(dieSprite(smallDice, die), x, y);
-    else if (slots.kindAt(index) === 'exact') screen.drawSpriteCentered(smallDice.ghosts[remaining - 1]!, x, y);
-    else drawTextCentered(screen, slot.y + 3, String(remaining), SLOT_NUMBER, slot.x, slot.width);
+    if (die) {
+      const { x, y } = center(slot);
+      screen.drawSpriteCentered(dieSprite(resources.smallDice, die), x, y);
+    } else {
+      drawSlotCondition(screen, slot, slots.kindAt(index), slots.remainingAt(index), resources);
+    }
+  }
+}
+
+/** Что нужно слоту: точная грань точками, остаток числом или число со стрелкой — «не меньше» и «не больше». */
+function drawSlotCondition(
+  screen: FrameBuffer, slot: Rect, kind: CardSlot['kind'], value: number, { smallDice, slotArrows }: Resources,
+): void {
+  const textY = slot.y + 3;
+  switch (kind) {
+    case 'exact': {
+      const { x, y } = center(slot);
+      screen.drawSpriteCentered(smallDice.ghosts[value - 1]!, x, y);
+      break;
+    }
+    case 'sum':
+      drawTextCentered(screen, textY, String(value), SLOT_NUMBER, slot.x, slot.width);
+      break;
+    case 'atLeast':
+    case 'atMost':
+      drawText(screen, slot.x + 2, textY, String(value), SLOT_NUMBER);
+      screen.drawSprite(slotArrows[kind], slot.x + 8, textY);
+      break;
   }
 }
 

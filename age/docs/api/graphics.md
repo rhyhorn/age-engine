@@ -150,6 +150,20 @@ const frames = spriteSheet(assets.image('sprites/enemies.png'), 16, 16);
 screen.drawSprite(frames[Math.floor(tick / 8) % frames.length]!, x, y);
 ```
 
+### `namedSprites(frames, names)`
+
+Спрайты по именам вместо номеров: `names[i]` — имя кадра `frames[i]`. Для
+листов, где в каждом кадре своя картинка: иконки, портреты, предметы. Если
+кадров меньше, чем имён, — ошибка при загрузке; лишние кадры не мешают.
+
+```ts
+// icons.png — сердце, монета, ключ
+const icons = namedSprites(spriteSheet(assets.image('sprites/icons.png'), 7, 7), ['heart', 'coin', 'key']);
+screen.drawSprite(icons.coin, x, y);
+```
+
+Для анимации по именам кадров — [`frameSequence`](animation.md#framesequence).
+
 ### Прозрачность
 
 Смешивания цветов нет, поэтому прозрачность у спрайтов двоичная:

@@ -1,5 +1,5 @@
-import { blink, drawPanel, drawText, drawTextCentered, measureText, SCREEN_HEIGHT, type Color, type FrameBuffer, type PanelStyle, type Sprite } from 'age';
-import type { CounterChange, CounterEffect } from 'age';
+import { blink, drawCounter, drawPanel, drawText, drawTextCentered, measureText, SCREEN_HEIGHT, type Color, type FrameBuffer, type PanelStyle, type Sprite } from 'age';
+import type { CounterChange, CounterEffect, CounterStyle } from 'age';
 import type { HeroCounters } from './heroCounters.ts';
 import type { Hero } from '../hero/hero.ts';
 import { DOOR_HEIGHT, DOOR_WIDTH, RIGHT_SIDEBAR_X, SIDEBAR_WIDTH } from '../ui/layout.ts';
@@ -84,16 +84,10 @@ export const ATTACK_TARGET = iconCenter(ATTACK_Y);
 export const MAGIC_TARGET = iconCenter(MAGIC_Y);
 export const GOLD_TARGET = iconCenter(GOLD_Y);
 
-interface CounterColors {
-  readonly normal: Color;
-  readonly gain: Color;
-  readonly loss: Color;
-}
-
-const HEALTH_COLORS: CounterColors = { normal: HEALTH_TEXT, gain: HEALTH_GAIN, loss: HEALTH_LOSS };
-const ATTACK_COLORS: CounterColors = { normal: ATTACK_TEXT, gain: ATTACK_GAIN, loss: HEALTH_LOSS };
-const MAGIC_COLORS: CounterColors = { normal: MAGIC_TEXT, gain: MAGIC_GAIN, loss: HEALTH_LOSS };
-const GOLD_COLORS: CounterColors = { normal: GOLD_TEXT, gain: GOLD_FLASH, loss: HEALTH_LOSS };
+const HEALTH_COUNTER: CounterStyle = { color: HEALTH_TEXT, flash: { gain: HEALTH_GAIN, loss: HEALTH_LOSS } };
+const ATTACK_COUNTER: CounterStyle = { color: ATTACK_TEXT, flash: { gain: ATTACK_GAIN, loss: HEALTH_LOSS } };
+const MAGIC_COUNTER: CounterStyle = { color: MAGIC_TEXT, flash: { gain: MAGIC_GAIN, loss: HEALTH_LOSS } };
+const GOLD_COUNTER: CounterStyle = { color: GOLD_TEXT, flash: { gain: GOLD_FLASH, loss: HEALTH_LOSS } };
 
 /** Центр портрета: отсюда герой выходит на поле в первый ход. */
 export const PORTRAIT_CENTER = {
@@ -101,28 +95,17 @@ export const PORTRAIT_CENTER = {
   y: PORTRAIT_Y + PORTRAIT_SIZE / 2,
 };
 
-/**
- * Счётчик, как его показывает `counter`. При прибавке иконка подпрыгивает, при потере строка
- * дрожит; число горит цветом изменения, справа от него уплывает «+N» / «-N».
- */
-function drawCounter(
+/** Строка счётчика: иконка и число. Иконка подпрыгивает и дрожит вместе с числом. */
+function drawStat(
   screen: FrameBuffer,
   y: number,
   icon: Sprite,
   counter: CounterEffect,
-  text: string,
-  colors: CounterColors,
+  style: CounterStyle,
+  text?: string,
 ): void {
-  const { flash, shakeX } = counter;
-  const bump = flash === 'gain' ? 1 : 0;
-  screen.drawSprite(icon, STATS_X + shakeX, y + 1 - bump);
-  const textX = STATS_X + icon.width + 3 + shakeX;
-  drawText(screen, textX, y - bump, text, flash ? colors[flash] : colors.normal);
-  const delta = counter.deltaLabel;
-  if (delta) {
-    const deltaX = STATS_X + icon.width + 3 + measureText(text).width + 3;
-    drawText(screen, deltaX, y + delta.offsetY, delta.text, colors[delta.kind]);
-  }
+  screen.drawSprite(icon, STATS_X + counter.shakeX, y + 1 + counter.jumpY);
+  drawCounter(screen, STATS_X + icon.width + 3, y, counter, style, text);
 }
 
 function drawCentered(screen: FrameBuffer, y: number, text: string, color: Color): void {
@@ -162,7 +145,7 @@ function drawDoor(screen: FrameBuffer, door: DoorView, { doorClosed, doorOpen, i
  */
 export function drawGoldCounterOnTop(screen: FrameBuffer, gold: CounterEffect, { icons }: Resources): void {
   screen.fillRect(RIGHT_SIDEBAR_X + 3, GOLD_Y - 8, SIDEBAR_WIDTH - 6, 20, SIDEBAR_FILL);
-  drawCounter(screen, GOLD_Y, icons.coin, gold, String(gold.shown), GOLD_COLORS);
+  drawStat(screen, GOLD_Y, icons.coin, gold, GOLD_COUNTER);
 }
 
 /**
@@ -184,10 +167,9 @@ export function drawRightSidebar(
   drawPanel(screen, PORTRAIT_X, PORTRAIT_Y, PORTRAIT_SIZE, PORTRAIT_SIZE, portrait);
   screen.drawSpriteCentered(heroSprite, PORTRAIT_CENTER.x, PORTRAIT_CENTER.y);
 
-  const healthText = `${health.shown}/${hero.maxHealth}`;
-  drawCounter(screen, HEALTH_Y, icons.heart, health, healthText, HEALTH_COLORS);
-  drawCounter(screen, ATTACK_Y, icons.attack, attack, String(attack.shown), ATTACK_COLORS);
-  drawCounter(screen, MAGIC_Y, icons.magic, magic, String(magic.shown), MAGIC_COLORS);
+  drawStat(screen, HEALTH_Y, icons.heart, health, HEALTH_COUNTER, `${health.shown}/${hero.maxHealth}`);
+  drawStat(screen, ATTACK_Y, icons.attack, attack, ATTACK_COUNTER);
+  drawStat(screen, MAGIC_Y, icons.magic, magic, MAGIC_COUNTER);
   drawDoor(screen, door, resources);
-  drawCounter(screen, GOLD_Y, icons.coin, gold, String(gold.shown), GOLD_COLORS);
+  drawStat(screen, GOLD_Y, icons.coin, gold, GOLD_COUNTER);
 }

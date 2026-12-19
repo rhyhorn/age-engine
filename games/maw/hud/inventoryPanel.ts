@@ -67,10 +67,8 @@ export interface InventoryView {
   readonly focusedSlot: number | null;
   /** Слот, предметом из которого игрок сейчас целится. */
   readonly aimingSlot: number | null;
-  /**
-   * Слоты, которые выглядят пустыми: предмет из них летит на поле или, купленный, ещё летит в них.
-   */
-  readonly hiddenSlots: ReadonlySet<number>;
+  /** Выглядит ли слот пустым: предмет из него летит на поле или, купленный, ещё летит в него. */
+  readonly isHidden: (slot: number) => boolean;
   /** Можно ли сейчас использовать предмет: у бесполезного фон слота тёмно-красный. */
   readonly canUse: (slot: number) => boolean;
 }
@@ -84,14 +82,14 @@ export function drawInventory(screen: FrameBuffer, view: InventoryView, { items 
     const x = slotX(slot);
     const y = slotY(slot);
     const item = view.hero.itemAt(slot);
-    const isFlying = view.hiddenSlots.has(slot);
-    const variant = item === null || isFlying || view.canUse(slot) ? 'usable' : 'disabled';
+    const isEmpty = item === null || view.isHidden(slot);
+    const variant = isEmpty || view.canUse(slot) ? 'usable' : 'disabled';
     let style: PanelStyle = SLOT_STYLES[variant][slot === view.focusedSlot ? 'focused' : 'normal'];
     if (slot >= view.hero.inventorySize) style = SLOT_LOCKED_STYLE;
     else if (slot === view.aimingSlot) style = SLOT_AIMING;
     drawPanel(screen, x, y, SLOT_WIDTH, SLOT_HEIGHT, style);
 
-    if (item === null || isFlying) continue;
+    if (isEmpty) continue;
     screen.drawSprite(items[item], x + (SLOT_WIDTH - ITEM_SIZE) / 2, y + (SLOT_HEIGHT - ITEM_SIZE) / 2);
   }
 

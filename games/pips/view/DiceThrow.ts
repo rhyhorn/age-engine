@@ -1,4 +1,4 @@
-import { Tween, easeOutQuad, lerpPoint, type FrameBuffer } from 'age';
+import { Tween, arc, easeOutQuad, lerpPoint, type FrameBuffer } from 'age';
 import type { Place, ThrownDie } from '../battle/Battle.ts';
 import { DIE_SIDES } from '../dice/dice.ts';
 import { SHADOW } from '../palette.ts';
@@ -31,7 +31,7 @@ function heightAt(progress: number): number {
   const hop = HOPS.find(({ end }) => progress < end);
   if (!hop) return 0;
   const t = (progress - hop.start) / (hop.end - hop.start);
-  return 4 * t * (1 - t) * hop.height;
+  return arc(t) * hop.height;
 }
 
 /** Полёт кубиков на поднос. Кубики известны до начала полёта, анимация их только показывает. */

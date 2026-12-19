@@ -1,4 +1,4 @@
-import { Button, drawPanel, drawTextCentered, type FrameBuffer, type Scene, type SceneContext } from 'age';
+import { Button, drawPanel, drawTextCentered, randomSeed, type FrameBuffer, type Scene, type SceneContext } from 'age';
 import { ACCENT, BG, FRAME } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 import { drawGame } from '../view.ts';
@@ -9,7 +9,7 @@ const MOVE_REPEAT_DELAY = 10;
 const MOVE_REPEAT_INTERVAL = 3;
 
 export class PlayScene implements Scene {
-  private readonly well = new Well(Math.floor(Math.random() * 2 ** 32));
+  private readonly well = new Well(randomSeed());
   private paused = false;
   private readonly resources: Resources;
 

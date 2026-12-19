@@ -1,9 +1,16 @@
-import { CounterEffect, drawText, measureText, type FrameBuffer, type Point, type Sprite } from 'age';
+import { CounterEffect, drawCounter, type CounterStyle, type FrameBuffer, type Point, type Sprite } from 'age';
 import { GOLD, RED, STACK_FLASH, STACK_GAIN } from '../palette.ts';
 import type { Table } from '../table/table.ts';
 import { BOT_SEATS, HUMAN, HUMAN_SEAT, PANEL_STACK, POT_POINT } from './layout.ts';
 
-const DELTA_GAP = 4;
+const STACK: CounterStyle = {
+  color: GOLD,
+  flash: { gain: STACK_FLASH, loss: RED },
+  delta: { gain: STACK_GAIN, loss: RED },
+  gap: 4,
+  // Ставки частые: стек не должен дёргаться.
+  still: true,
+};
 
 /** Левый верхний угол стека места на экране. */
 export function stackPosition(seat: number): Point {
@@ -44,19 +51,11 @@ export class StackCounters {
     for (const counter of this.counters) counter.update();
   }
 
-  /** Стек места: «$N», при изменении вспыхивает цветом, справа уплывает «+N» / «-N». Без дрожания `shakeX`: ставки частые, стек не должен дёргаться. */
+  /** Стек места: «$N», при изменении вспыхивает цветом, справа уплывает «+N» / «-N». */
   draw(screen: FrameBuffer, seat: number): void {
     const counter = this.counters[seat]!;
-    const at = stackPosition(seat);
-    const { flash } = counter;
-    const text = `$${counter.shown}`;
-    const color = flash === 'loss' ? RED : flash === 'gain' ? STACK_FLASH : GOLD;
-    drawText(screen, at.x, at.y, text, color);
-    const delta = counter.deltaLabel;
-    if (delta) {
-      const x = at.x + measureText(text).width + DELTA_GAP;
-      drawText(screen, x, at.y + delta.offsetY, delta.text, delta.kind === 'gain' ? STACK_GAIN : RED);
-    }
+    const { x, y } = stackPosition(seat);
+    drawCounter(screen, x, y, counter, STACK, `$${counter.shown}`);
   }
 
   drawFlying(screen: FrameBuffer, chip: Sprite): void {

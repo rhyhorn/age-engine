@@ -1,4 +1,4 @@
-import { Tween, easeInOutQuad, lerpPoint, type Point } from 'age';
+import { Tween, arc, easeInOutQuad, lerpPoint, type Point } from 'age';
 import type { Piece } from '../rules/piece.ts';
 
 const TICKS_PER_LEG = 8;
@@ -33,6 +33,6 @@ export class TileFlight {
     const { x, y } = lerpPoint(this.points[leg]!, this.points[leg + 1]!, t);
     // Прямой перелёт идёт над другими фишками — по дуге. Маршрут в обход — по дну.
     const isDirect = legs === 1;
-    return { x, y: isDirect ? y - 4 * ARC_HEIGHT * t * (1 - t) : y };
+    return { x, y: isDirect ? y - ARC_HEIGHT * arc(t) : y };
   }
 }

@@ -44,3 +44,14 @@ export function spriteSheet(image: Bitmap, frameWidth: number, frameHeight: numb
   }
   return frames;
 }
+
+/** Спрайты по именам: `names[i]` — имя кадра `frames[i]`. */
+export function namedSprites<Name extends string>(
+  frames: readonly Sprite[],
+  names: readonly Name[],
+): Record<Name, Sprite> {
+  if (frames.length < names.length) {
+    throw new Error(`namedSprites: кадров ${frames.length}, а имён ${names.length}`);
+  }
+  return Object.fromEntries(names.map((name, i) => [name, frames[i]!])) as Record<Name, Sprite>;
+}

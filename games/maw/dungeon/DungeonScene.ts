@@ -278,7 +278,7 @@ export class DungeonScene implements Scene {
       {
         focusedSlot: canChoose && focus.kind === 'inventory' ? focus.slot : null,
         aimingSlot: this.cursor.aimingSlot,
-        hiddenSlots: new Set(this.throw ? [this.throw.slot] : []),
+        isHidden: (slot) => slot === this.throw?.slot,
         canUse: (slot) => {
           const item = this.dungeon.hero.itemAt(slot);
           return item !== null && this.dungeon.canUseItem(item);

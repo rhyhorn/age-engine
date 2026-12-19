@@ -1,4 +1,4 @@
-import { Button, SCREEN_WIDTH, clamp, drawTextRight, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
+import { Button, SCREEN_WIDTH, clamp, drawTextRight, randomSeed, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
 import { chooseEnemyAction, type EnemyState } from '../ai/enemy.ts';
 import { Battle } from '../battle/Battle.ts';
 import type { Fighter } from '../battle/fighter.ts';
@@ -71,7 +71,7 @@ export class ArenaScene implements Scene {
   constructor(resources: Resources, entry: RoomEntry = FIRST_ROOM) {
     this.resources = resources;
     this.room = entry.room;
-    this.battle = new Battle(Math.floor(Math.random() * 2 ** 32), entry.heroHealth);
+    this.battle = new Battle(randomSeed(), entry.heroHealth);
     this.layout = new ArenaLayout(this.battle.lane.cellCount, resources.tile.width);
     this.player = new EventPlayer(this.layout);
   }

@@ -3,6 +3,7 @@ import {
   Random,
   SCREEN_HEIGHT,
   SCREEN_WIDTH,
+  SpriteFlights,
   TICKS_PER_SECOND,
   drawPanel,
   drawTextCentered,
@@ -16,9 +17,9 @@ import { DIALOG, DIM, GOLD, TEXT } from '../palette.ts';
 import { cardSprite, type Resources } from '../resources.ts';
 import { Table } from '../table/table.ts';
 import { ActionBar } from '../view/actionBar.ts';
-import { CardFlights } from '../view/flights.ts';
+import { launchCard, type CardFlights } from '../view/flights.ts';
 import { StackCounters } from '../view/stacks.ts';
-import { DECK_POINT, HUMAN_SEAT } from '../view/layout.ts';
+import { HUMAN_SEAT } from '../view/layout.ts';
 import { TableView, boardCardKey, boardCardPosition, holeCardKey, holeCardPosition } from '../view/tableView.ts';
 import { TitleScene } from './TitleScene.ts';
 
@@ -44,7 +45,7 @@ export class TableScene implements Scene {
   private readonly table: Table;
   private readonly view: TableView;
   private readonly stacks: StackCounters;
-  private readonly flights = new CardFlights();
+  private readonly flights: CardFlights = new SpriteFlights();
   private readonly actionBar = new ActionBar();
   /** Пауза перед следующим шагом стола. */
   private wait = 0;
@@ -70,7 +71,7 @@ export class TableScene implements Scene {
     this.stacks.sync(this.table);
     this.stacks.update();
     this.flights.update();
-    if (this.flights.isBusy) return;
+    if (this.flights.isFlying) return;
 
     if (this.outcome) {
       if (input.isPressed(Button.A) || input.isPressed(Button.Start)) {
@@ -113,7 +114,7 @@ export class TableScene implements Scene {
     return (
       !this.outcome &&
       this.wait === 0 &&
-      !this.flights.isBusy &&
+      !this.flights.isFlying &&
       this.table.phase === 'betting' &&
       this.table.current === HUMAN_SEAT
     );
@@ -150,7 +151,7 @@ export class TableScene implements Scene {
     dealt.forEach((card, i) => {
       const index = first + i;
       const to = boardCardPosition(index, this.resources.large);
-      this.flights.add(boardCardKey(index), cardSprite(this.resources.large, card), DECK_POINT, to, i * DEAL_STAGGER_TICKS);
+      launchCard(this.flights, boardCardKey(index), cardSprite(this.resources.large, card), to, i * DEAL_STAGGER_TICKS);
     });
     this.isNewDecision = true;
     // Все в олл-ине: улицы открываются сами, с паузой.
@@ -166,7 +167,7 @@ export class TableScene implements Scene {
       for (const seat of order) {
         const sprites = seat === HUMAN_SEAT ? this.resources.large : this.resources.small;
         const to = holeCardPosition(seat, round, this.resources);
-        this.flights.add(holeCardKey(seat, round), sprites.back, DECK_POINT, to, delay);
+        launchCard(this.flights, holeCardKey(seat, round), sprites.back, to, delay);
         delay += DEAL_STAGGER_TICKS;
       }
     }

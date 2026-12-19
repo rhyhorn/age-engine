@@ -1,10 +1,11 @@
-import { BUTTON_ICON_SIZE, drawText, type ButtonIconName, type FrameBuffer, type Sprite } from 'age';
-import { HOLD_BAR_EDGE, HOLD_BAR_FILL, TEXT_DIM, TEXT_LIGHT } from '../../palette.ts';
+import { BUTTON_ICON_SIZE, drawGauge, drawText, type ButtonIconName, type FrameBuffer, type GaugeStyle, type Sprite } from 'age';
+import { BACKGROUND, HOLD_BAR_EDGE, HOLD_BAR_FILL, TEXT_DIM, TEXT_LIGHT } from '../../palette.ts';
 import type { HoldIcon, Resources } from '../../resources.ts';
 import { END_TURN_X, HOLD_BUTTON_Y, REDRAW_X } from './layout.ts';
 
 const ICON_GAP = 2;
 const BAR_HEIGHT = 4;
+const BAR: GaugeStyle = { borders: [HOLD_BAR_EDGE], fill: BACKGROUND, bar: HOLD_BAR_FILL };
 /** Где в кольце стрелок пересброса цифра: место под неё оставлено в рисунке (`REDRAW` в генераторе). */
 const RING_DIGIT_X = 5;
 const RING_DIGIT_Y = 4;
@@ -46,9 +47,6 @@ function drawHoldButton(
   const iconY = HOLD_BUTTON_Y + Math.floor((BUTTON_ICON_SIZE - icon.height) / 2);
   screen.drawSprite(icon, iconX, iconY);
 
-  const barY = iconY + icon.height + 1;
-  screen.strokeRect(iconX, barY, icon.width, BAR_HEIGHT, HOLD_BAR_EDGE);
-  const filled = Math.floor((icon.width - 2) * Math.min(progress, 1));
-  screen.fillRect(iconX + 1, barY + 1, filled, BAR_HEIGHT - 2, HOLD_BAR_FILL);
+  drawGauge(screen, iconX, iconY + icon.height + 1, icon.width, BAR_HEIGHT, progress, BAR);
   return { x: iconX, y: iconY };
 }

@@ -1,4 +1,4 @@
-import { rgb, type CornersStyle, type PanelStyle } from 'age';
+import { rgb, type CornersStyle, type GaugeStyle, type PanelStyle } from 'age';
 
 const OUTLINE = rgb(21, 19, 31);
 
@@ -17,8 +17,11 @@ export const STUB = rgb(150, 136, 116);
 export const SLOT: PanelStyle = { borders: [rgb(24, 46, 50)], fill: rgb(29, 55, 58) };
 
 /** Шкала удержания кнопки. */
-export const GAUGE: PanelStyle = { borders: [OUTLINE, rgb(138, 106, 72)], fill: rgb(35, 42, 52) };
-export const GAUGE_FILL = rgb(248, 206, 96);
+export const GAUGE: GaugeStyle = {
+  borders: [OUTLINE, rgb(138, 106, 72)],
+  fill: rgb(35, 42, 52),
+  bar: rgb(248, 206, 96),
+};
 
 export const DAMAGE = rgb(200, 48, 48);
 /** Всплывающие «-N» и «+N»: ярче чисел на плашках, потому что лежат на портрете и на досках. */

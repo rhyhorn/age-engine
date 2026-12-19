@@ -1,12 +1,14 @@
 import {
-  Button, CounterEffect, Random, SCREEN_WIDTH, drawCorners, drawPanel, drawText, drawTextCentered,
+  Button, ButtonHold, CounterEffect, Random, SCREEN_WIDTH, SpriteFlights, drawCorners, drawGauge, drawPanel, drawText,
+  drawTextCentered, easeInOutQuad, wrap,
   type FrameBuffer, type Input, type Rect, type Scene, type SceneContext,
 } from 'age';
 import {
-  ALLY_CARDS, ALLY_IDS, Battle, SET_REWARD, STASH_PLACES, TRAY_PLACES, type AllyId, type Place, type Target,
+  ALLY_CARDS, ALLY_IDS, Battle, SET_REWARD, STASH_PLACES, TRAY_PLACES,
+  type AllyId, type Place, type StashMove, type Target,
 } from '../battle/Battle.ts';
 import {
-  CURSOR, DEFEAT_PANEL as DEFEAT_STYLE, DEFEAT_TITLE,
+  CURSOR, DEFEAT_PANEL as DEFEAT_STYLE, DEFEAT_TITLE, GAUGE,
   HINT, SLOT, TRAY as TRAY_STYLE,
 } from '../palette.ts';
 import type { Die } from '../dice/dice.ts';
@@ -15,8 +17,6 @@ import { DiceThrow } from '../view/DiceThrow.ts';
 import { EnemyAttack } from '../view/EnemyAttack.ts';
 import { EnemyExit } from '../view/EnemyExit.ts';
 import { HeldDie } from '../view/HeldDie.ts';
-import { HoldGauge } from '../view/HoldGauge.ts';
-import { StashFlight } from '../view/StashFlight.ts';
 import { WaveArrival } from '../view/WaveArrival.ts';
 import { drawAllyCard, drawDeck, drawEnemyCard, drawFallenAlly, type CardMatch } from '../view/cardView.ts';
 import {
@@ -45,6 +45,7 @@ function spotRect(spot: Spot): Rect {
 const DAMAGE_LABEL_TICKS = 30;
 /** Выше «+N» ушёл бы под карту врага. */
 const HEALTH_LABEL_DRIFT = 5;
+const STASH_FLIGHT_TICKS = 20;
 
 function healthCounter(ally: AllyId): CounterEffect {
   return new CounterEffect(ALLY_CARDS[ally].health, ALLY_POSITIONS[ally], {
@@ -70,7 +71,7 @@ export class BattleScene implements Scene {
   private random: Random | null = null;
   /** null — выбирать нечего. */
   private selected: Spot | null = null;
-  private readonly endTurnHold = new HoldGauge(Button.X);
+  private readonly endTurnHold = new ButtonHold(Button.X);
   private held: HeldDie | null = null;
   /** Враги, которым ещё предстоит ударить; null — ход игрока. */
   private attackers: number[] | null = null;
@@ -79,7 +80,7 @@ export class BattleScene implements Scene {
   private enemyExit: EnemyExit | null = null;
   private attack: EnemyAttack | null = null;
   /** Неиспользованные кубики летят в запас; новый бросок ждёт, пока они долетят. */
-  private stashFlight: StashFlight | null = null;
+  private readonly stashFlights = new SpriteFlights<Place>();
   /** Бросок: пока кубики летят, их места на подносе рисуются пустыми. */
   private diceThrow: DiceThrow | null = null;
 
@@ -127,7 +128,7 @@ export class BattleScene implements Scene {
     // Карты поверх кубиков: те вылетают из-за них.
     for (const ally of ALLY_IDS) this.drawAlly(screen, ally, targets, cornersAt);
     this.drawCursor(screen);
-    this.stashFlight?.draw(screen, this.resources);
+    this.stashFlights.draw(screen);
     this.held?.draw(screen, this.resources);
     this.purse.drawFlying(screen, this.resources.coin);
     if (this.attack) {
@@ -148,9 +149,8 @@ export class BattleScene implements Scene {
       if (this.arrival.isDone) this.arrival = null;
     } else if (this.attack) {
       this.updateAttack(this.attack);
-    } else if (this.stashFlight) {
-      this.stashFlight.update();
-      if (this.stashFlight.isDone) this.stashFlight = null;
+    } else if (this.stashFlights.isFlying) {
+      this.stashFlights.update();
     } else if (this.diceThrow) {
       this.updateThrow(this.diceThrow);
     } else {
@@ -200,8 +200,19 @@ export class BattleScene implements Scene {
 
   private rollDice(random: Random): void {
     const { stashed, thrown } = this.battle.roll(random);
-    if (stashed.length > 0) this.stashFlight = new StashFlight(stashed);
+    for (const move of stashed) this.launchToStash(move);
     this.diceThrow = new DiceThrow(thrown);
+  }
+
+  private launchToStash({ from, to, die }: StashMove): void {
+    this.stashFlights.launch({
+      key: to,
+      sprite: dieSprite(this.resources.dice, die),
+      from: placeCenter(from),
+      to: placeCenter(to),
+      ticks: STASH_FLIGHT_TICKS,
+      easing: easeInOutQuad,
+    });
   }
 
   private startBattle(tick: number): void {
@@ -273,7 +284,7 @@ export class BattleScene implements Scene {
     if (this.selected === null) return;
     const spots = this.selectableSpots;
     const next = spots.indexOf(this.selected) + step;
-    this.selected = spots[(next + spots.length) % spots.length]!;
+    this.selected = spots[wrap(next, spots.length)]!;
   }
 
   /** Перейти к ближайшему кубику или способности выше или ниже. */
@@ -316,7 +327,7 @@ export class BattleScene implements Scene {
   }
 
   private get isWaitingForInput(): boolean {
-    const isAnimating = this.arrival || this.enemyExit || this.attack || this.stashFlight || this.diceThrow;
+    const isAnimating = this.arrival || this.enemyExit || this.attack || this.stashFlights.isFlying || this.diceThrow;
     return !isAnimating && !this.attackers && !this.battle.set.isComplete && !this.battle.isLost;
   }
 
@@ -388,7 +399,7 @@ export class BattleScene implements Scene {
   /** Кубик этого места сейчас рисует анимация, а не панель. */
   private isInFlight(place: Place): boolean {
     return Boolean(
-      this.held?.place === place || this.stashFlight?.isHeadingTo(place) || this.diceThrow?.isHeadingTo(place),
+      this.held?.place === place || this.stashFlights.isFlyingTo(place) || this.diceThrow?.isHeadingTo(place),
     );
   }
 
@@ -401,7 +412,10 @@ export class BattleScene implements Scene {
     const { hints } = this.resources;
     const label = this.random ? hints.endTurn : hints.roll;
     drawTextCentered(screen, TURN_LABEL_Y, label, HINT, TURN_GAUGE.x, TURN_GAUGE.width);
-    if (this.random) this.endTurnHold.draw(screen, TURN_GAUGE);
+    if (this.random) {
+      const { x, y, width, height } = TURN_GAUGE;
+      drawGauge(screen, x, y, width, height, this.endTurnHold.progress, GAUGE);
+    }
     if (this.selected !== null && isAlly(this.selected)) {
       drawTextCentered(screen, ABILITY_LABEL_Y, hints.ability, HINT, TURN_GAUGE.x, TURN_GAUGE.width);
     }

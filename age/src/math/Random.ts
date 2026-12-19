@@ -1,3 +1,8 @@
+/** Случайное зерно для `Random`: каждая партия своя, но по зерну её можно повторить. */
+export function randomSeed(): number {
+  return Math.floor(Math.random() * 2 ** 32);
+}
+
 // mulberry32. Битовые операции здесь — сам алгоритм: он работает с 32-битным состоянием.
 export class Random {
   private state: number;

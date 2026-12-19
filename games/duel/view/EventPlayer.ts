@@ -1,4 +1,4 @@
-import { Tween, easeInQuad, lerp } from 'age';
+import { Tween, arc, easeInQuad, lerp } from 'age';
 import type { BattleEvent } from '../battle/events.ts';
 import { opposite, type Facing, type Fighter } from '../battle/fighter.ts';
 import type { ArenaLayout } from './layout.ts';
@@ -165,12 +165,12 @@ export class EventPlayer {
     }
     if (animation?.kind !== 'jump' || animation.fighter !== fighter) return standing;
 
-    // Равномерный ход по X и высота 4·H·t·(1−t) дают параболу с вершиной посередине прыжка.
+    // Равномерный ход по X и высота по `arc` дают параболу с вершиной посередине прыжка.
     const t = animation.time.progress;
     const facing = animation.turning && t < 0.5 ? opposite(fighter.facing) : fighter.facing;
     return {
       x: lerp(animation.fromX, animation.toX, t),
-      lift: 4 * animation.height * t * (1 - t),
+      lift: animation.height * arc(t),
       jumping: true,
       striking: false,
       facing,
