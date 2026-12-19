@@ -36,6 +36,6 @@ export class TitleScene implements Scene {
     drawTextCentered(screen, 70, 'HELLO, AGE!', ACCENT);
     drawTextCentered(screen, 84, 'Another Game Engine', DIM);
     this.menu.draw(screen, 130);
-    drawTextCentered(screen, SCREEN_HEIGHT - 20, 'UP/DOWN - SELECT, ENTER - OK', DIM);
+    drawTextCentered(screen, SCREEN_HEIGHT - 20, this.resources.hints.menu, DIM);
   }
 }

@@ -1,6 +1,10 @@
-import { buttonIcon, frameSequence, spriteSheet, type Assets, type Bitmap, type Sprite, type SpriteAnimation } from 'age';
+import {
+  buttonIcons, frameSequence, richText, spriteSheet,
+  type Assets, type Bitmap, type ButtonIcons, type RichText, type Sprite, type SpriteAnimation,
+} from 'age';
 import { ENEMY_KINDS, type EnemyKind } from './enemies/enemyTypes.ts';
 import type { CardKind } from './cards/card.ts';
+import type { BattleResult } from './battle/view/result.ts';
 import { BUTTON_ICON, BUTTON_ICON_HELD, BUTTON_LETTER, BUTTON_LETTER_HELD } from './palette.ts';
 
 /** Порядок картинок в cards.png — как ключи `ART` в art/generate.mjs. */
@@ -42,12 +46,8 @@ export interface Toned {
   readonly dim: Sprite;
 }
 
-/** Кнопки консоли, которые подсказывают иконками на экране. */
-const ICON_BUTTONS = ['A', 'L', 'R', 'B', 'X', 'Y'] as const;
-export type IconButton = (typeof ICON_BUTTONS)[number];
-
-/** Иконка кнопки: обычная и когда её держат. */
-export interface ButtonIcon {
+/** Значок действия: обычный и пока его кнопку держат. */
+export interface HoldIcon {
   readonly normal: Sprite;
   readonly held: Sprite;
 }
@@ -70,12 +70,14 @@ export interface Resources {
   /** Мех на миг вспыхивает белым, когда в него попал стрелок. */
   readonly mechHit: Sprite;
   readonly enemies: Record<EnemyKind, EnemyArt>;
-  /** Круглые иконки кнопок: L и R у стопок, B в окне стопки, X у пересброса, Y у конца хода, A на экране награды. */
-  readonly buttonIcons: Record<IconButton, ButtonIcon>;
+  /** Иконки кнопок консоли: обычные и пока кнопку держат. */
+  readonly buttonIcons: { readonly normal: ButtonIcons; readonly held: ButtonIcons };
+  /** Подсказки на панели итога боя. */
+  readonly resultHints: Record<BattleResult, RichText>;
   /** Стрелки по кругу на кнопке пересброса, внутри — число пересбросов: обычные и пока кнопку держат. */
-  readonly redrawIcon: ButtonIcon;
+  readonly redrawIcon: HoldIcon;
   /** Песочные часы на кнопке конца хода: обычные и пока кнопку держат. */
-  readonly endTurnIcon: ButtonIcon;
+  readonly endTurnIcon: HoldIcon;
 }
 
 export async function loadResources(assets: Assets): Promise<Resources> {
@@ -100,21 +102,16 @@ export async function loadResources(assets: Assets): Promise<Resources> {
   ) as Record<CardKind, Toned>;
   const [boltNormal, boltDim] = spriteSheet(bolt, BOLT_WIDTH, BOLT_HEIGHT);
   const mechIdle = frameSequence(spriteSheet(mech, MECH_SIZE, MECH_SIZE), MECH_IDLE_FRAMES, MECH_IDLE_SEQUENCE, MECH_FRAME_TICKS);
+  const normal = buttonIcons({ fill: BUTTON_ICON, letter: BUTTON_LETTER });
+  const rich = richText({ icons: normal });
   return {
     cardArt,
     bolt: { normal: boltNormal!, dim: boltDim! },
     mechIdle,
     mechHit: spriteSheet(mechHit, MECH_SIZE, MECH_SIZE)[0]!,
     enemies: await loadEnemyArt(assets),
-    buttonIcons: Object.fromEntries(
-      ICON_BUTTONS.map((letter) => [
-        letter,
-        {
-          normal: buttonIcon(letter, { fill: BUTTON_ICON, letter: BUTTON_LETTER }),
-          held: buttonIcon(letter, { fill: BUTTON_ICON_HELD, letter: BUTTON_LETTER_HELD }),
-        },
-      ]),
-    ) as Record<IconButton, ButtonIcon>,
+    buttonIcons: { normal, held: buttonIcons({ fill: BUTTON_ICON_HELD, letter: BUTTON_LETTER_HELD }) },
+    resultHints: { won: rich('{@a} REWARD'), lost: rich('{@a} RESTART') },
     redrawIcon: { normal: redrawNormal!, held: redrawHeld! },
     endTurnIcon: { normal: endTurnNormal!, held: endTurnHeld! },
   };

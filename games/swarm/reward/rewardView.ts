@@ -61,5 +61,5 @@ export function drawReward(screen: FrameBuffer, resources: Resources, state: Rew
   const takeRight = X + WIDTH - PADDING - 1;
   drawTextRight(screen, takeRight, FOOTER_TEXT_Y, TAKE_LABEL, CARD_SELECTED);
   const takeX = takeRight - measureText(TAKE_LABEL).width;
-  screen.drawSprite(resources.buttonIcons.A.normal, takeX - 3 - BUTTON_ICON_SIZE, FOOTER_ICON_Y);
+  screen.drawSprite(resources.buttonIcons.normal.a, takeX - 3 - BUTTON_ICON_SIZE, FOOTER_ICON_Y);
 }

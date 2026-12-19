@@ -39,9 +39,9 @@ export function drawHand(screen: FrameBuffer, resources: Resources, state: HandV
   drawDiscardPile(screen, discardX, PILE_Y, state.discardCount);
   // Подсказки, какой кнопкой открыть окно стопки: L — у добора справа, R — у сброса слева.
   const iconY = PILE_Y + Math.floor((PILE_CARD_HEIGHT - BUTTON_ICON_SIZE) / 2);
-  const { L, R } = resources.buttonIcons;
-  screen.drawSprite(L.normal, deckX + PILE_CARD_WIDTH + PILE_SPREAD + PILE_ICON_GAP, iconY);
-  screen.drawSprite(R.normal, discardX - PILE_ICON_GAP - BUTTON_ICON_SIZE, iconY);
+  const { l, r } = resources.buttonIcons.normal;
+  screen.drawSprite(l, deckX + PILE_CARD_WIDTH + PILE_SPREAD + PILE_ICON_GAP, iconY);
+  screen.drawSprite(r, discardX - PILE_ICON_GAP - BUTTON_ICON_SIZE, iconY);
 
   drawPanel(screen, HAND_X, HAND_Y, HAND_WIDTH, HAND_HEIGHT, { borders: [HAND_EDGE], fill: HAND_FILL });
   // Карты лежат по центру полосы. Она рассчитана на `HAND_LIMIT` карт (`cards/deck.ts`).

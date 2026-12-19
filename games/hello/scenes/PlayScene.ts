@@ -45,6 +45,6 @@ export class PlayScene implements Scene {
   draw(screen: FrameBuffer): void {
     screen.clear(BG);
     screen.drawSprite(this.hero, this.x, this.y);
-    drawTextCentered(screen, SCREEN_HEIGHT - 20, 'ARROWS - MOVE, X - BACK', DIM);
+    drawTextCentered(screen, SCREEN_HEIGHT - 20, this.resources.hints.play, DIM);
   }
 }

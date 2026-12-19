@@ -1,8 +1,11 @@
-import { frameSequence, Sprite, spriteSheet, type Assets, type Bitmap, type SpriteAnimation } from 'age';
+import {
+  buttonIcons, frameSequence, richText, Sprite, spriteSheet,
+  type Assets, type Bitmap, type RichText, type SpriteAnimation,
+} from 'age';
 import type { AttackKind, EnemyType } from './dungeon/enemies.ts';
 import type { ItemType } from './items/items.ts';
 import type { PickupType } from './dungeon/pickups.ts';
-import { HINT_COLORS, type HintColor } from './palette.ts';
+import { BACKGROUND, HINT_COLORS, TEXT_DIM, type HintColor } from './palette.ts';
 import { ALTAR_HEIGHT, ALTAR_WIDTH, DOOR_HEIGHT, DOOR_WIDTH, TILE_HEIGHT, TILE_WIDTH } from './ui/layout.ts';
 import { SmallFont } from './ui/smallFont.ts';
 import type { TrapType } from './dungeon/traps.ts';
@@ -107,6 +110,8 @@ export interface Resources {
   readonly hintFont: SmallFont<HintColor>;
   /** Иконки 7×7 для значков и панели. */
   readonly icons: Record<IconName, Sprite>;
+  /** «A NEW RUN» с иконкой кнопки — на экране конца забега. */
+  readonly newRunHint: RichText;
 }
 
 function byName<const Names extends readonly string[]>(
@@ -138,6 +143,7 @@ export async function loadResources(assets: Assets): Promise<Resources> {
   const [freeTile, visitedTile, heroTile] = spriteSheet(tiles, TILE_WIDTH, TILE_HEIGHT);
   return {
     hero: new Sprite(hero),
+    newRunHint: richText({ icons: buttonIcons({ fill: TEXT_DIM, letter: BACKGROUND }) })('{@a} NEW RUN'),
     hintFont: new SmallFont(HINT_COLORS),
     tooth: new Sprite(tooth),
     bigTooth: new Sprite(bigTooth),

@@ -105,7 +105,7 @@ export class TableScene implements Scene {
 
   draw(screen: FrameBuffer, { tick }: SceneContext): void {
     this.view.draw(screen, this.table, this.flights, this.stacks, tick);
-    if (this.isHumanDeciding) this.actionBar.draw(screen, this.table);
+    if (this.isHumanDeciding) this.actionBar.draw(screen, this.table, this.resources.hints.actions);
     if (this.outcome) this.drawOutcome(screen);
   }
 
@@ -193,6 +193,6 @@ export class TableScene implements Scene {
     drawPanel(screen, x, y, width, height, DIALOG);
     drawTextCentered(screen, y + 12, this.outcome === 'won' ? 'YOU WON THE TABLE!' : 'YOU ARE OUT', GOLD);
     drawTextCentered(screen, y + 26, `HANDS PLAYED: ${this.table.handNumber}`, TEXT);
-    drawTextCentered(screen, y + 42, 'A - BACK TO TITLE', DIM);
+    drawTextCentered(screen, y + 40, this.resources.hints.backToTitle, DIM);
   }
 }

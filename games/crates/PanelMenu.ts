@@ -11,6 +11,7 @@ import {
 } from 'age';
 import { HUD_TOP } from './grid.ts';
 import { ACCENT, HUD_LABEL, HUD_VALUE, PANEL_BG, PANEL_BORDER } from './palette.ts';
+import type { Hints } from './resources.ts';
 
 const PANEL_WIDTH = 160;
 const PADDING = 8;
@@ -24,6 +25,7 @@ const PANEL: PanelStyle = { borders: [PANEL_BORDER, PANEL_BORDER], fill: PANEL_B
 export interface PanelMenuOptions {
   readonly title: string;
   readonly items: readonly MenuItem[];
+  readonly hints: Hints;
   // Без onBack кнопка B ничего не делает: из панели можно выйти только пунктом меню.
   readonly onBack?: () => void;
 }
@@ -31,10 +33,12 @@ export interface PanelMenuOptions {
 export class PanelMenu {
   private readonly title: string;
   private readonly menu: Menu;
+  private readonly hints: Hints;
   private readonly onBack: (() => void) | undefined;
   private subtitle = '';
 
-  constructor({ title, items, onBack }: PanelMenuOptions) {
+  constructor({ title, items, hints, onBack }: PanelMenuOptions) {
+    this.hints = hints;
     this.title = title;
     this.onBack = onBack;
     this.menu = new Menu(items, {
@@ -74,7 +78,7 @@ export class PanelMenu {
     drawTextCentered(screen, y + titleY, this.title, ACCENT);
     if (this.subtitle) drawTextCentered(screen, y + subtitleY, this.subtitle, HUD_VALUE);
     this.menu.draw(screen, y + menuY);
-    const hint = this.onBack ? 'A/START - OK   B - BACK' : 'A/START - OK';
+    const hint = this.onBack ? this.hints.confirmOrBack : this.hints.confirm;
     drawTextCentered(screen, y + hintY, hint, HUD_LABEL);
   }
 }

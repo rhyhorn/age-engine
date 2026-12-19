@@ -61,6 +61,6 @@ export class TitleScene implements Scene {
     });
 
     this.menu.draw(screen, 140);
-    drawTextCentered(screen, SCREEN_HEIGHT - 20, 'A/START - OK', HUD_LABEL);
+    drawTextCentered(screen, SCREEN_HEIGHT - 20, this.resources.hints.confirm, HUD_LABEL);
   }
 }

@@ -27,6 +27,7 @@ export {
 } from "./animation/easing.ts";
 export { Assets } from "./assets/Assets.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
+export { Camera, type CameraOptions, type WorldRect } from "./graphics/Camera.ts";
 export type { Bitmap } from "./graphics/Bitmap.ts";
 export { Sprite, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
 export type { SpriteTransform } from "./graphics/transform.ts";
@@ -59,7 +60,13 @@ export type { Platform } from "./platform/Platform.ts";
 export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";
 export { drawCorners, drawPanel, type CornersStyle, type PanelStyle } from "./ui/Panel.ts";
-export { BUTTON_ICON_SIZE, buttonIcon, type ButtonIconStyle } from "./ui/ButtonIcon.ts";
+export {
+  BUTTON_ICON_SIZE,
+  buttonIcons,
+  type ButtonIconName,
+  type ButtonIcons,
+  type ButtonIconStyle,
+} from "./ui/ButtonIcon.ts";
 export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";

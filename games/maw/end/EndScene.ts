@@ -57,6 +57,6 @@ export class EndScene implements Scene {
     screen.drawSprite(coin, x, 116);
     drawText(screen, x + coin.width + 3, 115, gold, GOLD_TEXT);
 
-    if (blink(this.ticks, 30)) drawTextCentered(screen, 160, 'A - NEW RUN', TEXT_DIM);
+    if (blink(this.ticks, 30)) drawTextCentered(screen, 158, this.resources.newRunHint, TEXT_DIM);
   }
 }

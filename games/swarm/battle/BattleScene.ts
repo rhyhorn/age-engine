@@ -484,7 +484,7 @@ export class BattleScene implements Scene {
       discardCount: this.deck.discardCount,
     });
     if (focus.kind === 'pile') drawPileList(screen, this.resources, focus);
-    if (focus.kind === 'over') drawResult(screen, focus.result);
+    if (focus.kind === 'over') drawResult(screen, this.resources, focus.result);
   }
 
   /** Блок описания: враг под курсором осмотра или карта под курсором в руке. */

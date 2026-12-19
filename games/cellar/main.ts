@@ -1,8 +1,9 @@
 import { SceneManager, type Game } from 'age';
+import { createHints } from './hints.ts';
 import { TitleScene } from './scenes/TitleScene.ts';
 
 export default function createGame(): Game {
-  const scenes = new SceneManager(new TitleScene());
+  const scenes = new SceneManager(new TitleScene(createHints()));
 
   return {
     title: 'Cellar',

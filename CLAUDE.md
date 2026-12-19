@@ -67,7 +67,7 @@ npm run build:miyoo    # консоль AGE для Onion: dist/miyoo (Emu/AGE, R
   одинаковыми. На кнопку можно повесить сколько угодно клавиш: удержание
   считается по физическим клавишам, а маска кнопок собирается из них.
   Геймпад (Gamepad API, standard-раскладка): крестовина/левый стик,
-  A/✕ = A, B/○ = B, X/□ = X, Y/△ = Y, Start, Back/Select, LB/L1 = L, RB/R1 = R. Клавиатура и геймпад объединяются
+  A/✕ = A, B/○ = B, X/□ = X, Y/△ = Y, Start, Back/Select, LB/L1 и LT/L2 = L, RB/R1 и RT/R2 = R. Клавиатура и геймпад объединяются
   в одну маску кнопок в `WebPlatform.readInput` (`KeyboardInput.ts`,
   `GamepadInput.ts`, раскладка — `bindings.ts`) — игра их не различает.
 
@@ -171,7 +171,7 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   ├── src/
 │   │   ├── core/      — игровой цикл, время, жизненный цикл, сцены
 │   │   ├── graphics/  — рендеринг в буфер 320×240, спрайты (в т.ч. поворот и
-│   │   │                отражение — drawSpriteTransformed, transform.ts), тайлы, шрифты
+│   │   │                отражение — drawSpriteTransformed, transform.ts), камера (Camera), тайлы, шрифты
 │   │   ├── animation/ — твины (Tween), сглаживание, покадровая анимация (SpriteAnimator, frameSequence), мигание и пульсация (blink, pingPong), счётчик с «+N» (CounterEffect)
 │   │   ├── input/     — обработка ввода (контроллер консоли, таблица крестовины DPAD)
 │   │   ├── audio/     — звук
@@ -179,7 +179,7 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   │   ├── assets/    — загрузка и хранение ресурсов
 │   │   ├── debug/     — оверлей режима отладки (FPS, время кадра, память)
 │   │   ├── platform/  — интерфейс Platform (только типы, без реализаций)
-│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawCorners, buttonIcon, GridLayout)
+│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawCorners, buttonIcons, GridLayout)
 │   ├── platforms/     — реализации Platform
 │   │   ├── web/       — браузер
 │   │   ├── native/    — нативный хост; README.md — контракт ageHost
@@ -191,7 +191,7 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   │                    подробности — в её CLAUDE.md
 │   ├── hello/         — тестовая игра: меню, сцены, спрайт
 │   ├── bastion/       — оборона купола лучевой пушкой (жанр как у Dome
-│   │                    Keeper); пока один вид врага
+│   │                    Keeper); враги с воздуха и по земле
 │   ├── cellar/        — экшен по комнатам с видом сверху (жанр как у
 │   │                    The Binding of Isaac): арены, запирающиеся двери
 │   ├── blocks/        — прототип «падающих блоков» (жанр как у Tetris)

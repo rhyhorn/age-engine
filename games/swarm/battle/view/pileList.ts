@@ -69,7 +69,7 @@ export function drawPileList(screen: FrameBuffer, resources: Resources, state: P
   const closeRight = X + WIDTH - PADDING - 1;
   drawTextRight(screen, closeRight, textY, CLOSE_LABEL, TEXT_DIM);
   const closeX = closeRight - measureText(CLOSE_LABEL).width;
-  screen.drawSprite(resources.buttonIcons.B.normal, closeX - 3 - BUTTON_ICON_SIZE, iconY);
+  screen.drawSprite(resources.buttonIcons.normal.b, closeX - 3 - BUTTON_ICON_SIZE, iconY);
   screen.fillRect(X + 2, Y + HEADER_HEIGHT, WIDTH - 4, 1, HAND_EDGE);
 
   drawPanel(screen, DETAIL_X, BODY_Y, DETAIL_WIDTH, BODY_HEIGHT, { borders: [HAND_EDGE], fill: HAND_FILL });

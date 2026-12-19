@@ -65,7 +65,8 @@ function drawRichText(fb: FrameBuffer, x: number, y: number, text: RichText, col
         cx = left;
         continue;
       }
-      const glyphY = top + Math.floor((heights[line]! - GLYPH_HEIGHT) / 2);
+      // Вверх, а не вниз: нижняя строка глифа пустая у всех заглавных, и так они по центру иконки.
+      const glyphY = top + Math.ceil((heights[line]! - GLYPH_HEIGHT) / 2);
       drawGlyph(fb, glyphOrQuestion(code), cx, glyphY, spanColor);
       cx += CHAR_ADVANCE;
     }

@@ -138,35 +138,54 @@ import { drawCorners } from 'age';
 drawCorners(screen, x - 2, y - 2, 20, 20, { color: CURSOR, length: 3 });
 ```
 
-## `buttonIcon`
+## `buttonIcons`
 
 ```ts
-buttonIcon(letter: string, style: ButtonIconStyle): Sprite
+buttonIcons(style: ButtonIconStyle): ButtonIcons
 
 interface ButtonIconStyle {
-  fill: Color;    // круг
-  letter: Color;  // буква
+  fill: Color;    // тело кнопки
+  letter: Color;  // буква, слово или стрелки на ней
 }
+
+type ButtonIcons = Readonly<Record<ButtonIconName, Sprite>>;
 
 const BUTTON_ICON_SIZE = 11;
 ```
 
-Круглая иконка кнопки консоли с буквой, 11×11 (`BUTTON_ICON_SIZE`), — для
-подсказок на экране: «B CLOSE», «Y END». Буква одна, заглавная; иначе
-ошибка. Возвращает готовый спрайт: создавайте иконки один раз при загрузке
-ресурсов, а не на каждом кадре. Состояния вроде «кнопку держат» — отдельные
-иконки другим стилем.
+Иконки всех кнопок консоли в цветах игры — для подсказок на экране.
+
+| Имя | Вид |
+|-----|-----|
+| `a`, `b`, `x`, `y` | круг с буквой |
+| `l`, `r` | плоская кнопка с буквой |
+| `start`, `select` | плоская кнопка со словом |
+| `dpad` | крестовина, отмечены все направления |
+| `horizontal`, `vertical` | крестовина, отмечены ←→ или ↑↓ |
+| `up`, `down`, `left`, `right` | крестовина, отмечено одно направление |
+
+Все иконки — 11×11 (`BUTTON_ICON_SIZE`), только `start` и `select` шире.
+
+Имена подходят для разметки [`richText`](graphics.md#разметка-richtextnames),
+поэтому подсказка пишется одной строкой:
 
 ```ts
-import { BUTTON_ICON_SIZE, buttonIcon, drawText } from 'age';
+import { buttonIcons, drawTextCentered, richText } from 'age';
 
-// при загрузке
-const close = buttonIcon('B', { fill: ICON_FILL, letter: ICON_LETTER });
+// при загрузке ресурсов, один раз
+const rich = richText({ icons: buttonIcons({ fill: DIM, letter: BG }) });
+const hint = rich('{@dpad} MOVE   {@a} OK');
 
-// в draw: иконка и подпись на одной линии с буквой
-screen.drawSprite(close, x, y);
-drawText(screen, x + BUTTON_ICON_SIZE + 3, y + 2, 'CLOSE', TEXT);
+// в draw
+drawTextCentered(screen, 220, hint, DIM);
 ```
+
+Строка с иконкой — 11 пикселей в высоту вместо 8, буквы в ней на 2 пикселя
+ниже переданного `y`. Чтобы подпись осталась на прежнем месте, рисуйте её
+на 2 пикселя выше.
+
+Создавайте иконки один раз при загрузке, а не на каждом кадре. Состояния
+вроде «кнопку держат» — второй набор другим стилем.
 
 ## `GridLayout`
 

@@ -56,6 +56,6 @@ export class TitleScene implements Scene {
     drawTextCentered(screen, 130, "TEXAS HOLD'EM POKER", GOLD);
     drawTextCentered(screen, 142, 'NO LIMIT. YOU VS 3 BOTS', DIM);
     this.menu.draw(screen, 170);
-    drawTextCentered(screen, SCREEN_HEIGHT - 16, 'A - SELECT', DIM);
+    drawTextCentered(screen, SCREEN_HEIGHT - 16, this.resources.hints.select, DIM);
   }
 }

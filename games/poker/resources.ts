@@ -1,6 +1,9 @@
-import { FrameBuffer, Sprite, drawText, measureText, spriteSheet, type Assets, type Bitmap } from 'age';
+import {
+  FrameBuffer, Sprite, buttonIcons, drawText, measureText, richText, spriteSheet,
+  type Assets, type Bitmap, type RichText,
+} from 'age';
 import { SUITS, cardIndex, isRed, newDeck, rankLabel, type Card, type Suit } from './cards/card.ts';
-import { SUIT_BLACK, SUIT_RED } from './palette.ts';
+import { DIM, ROOM, SUIT_BLACK, SUIT_RED } from './palette.ts';
 
 /** Один размер карт: лица всех 52 карт (по `cardIndex`) и рубашка. */
 export interface CardSprites {
@@ -8,6 +11,13 @@ export interface CardSprites {
   readonly back: Sprite;
   readonly width: number;
   readonly height: number;
+}
+
+/** Подсказки с иконками кнопок — разобраны один раз при загрузке. */
+export interface Hints {
+  readonly select: RichText;
+  readonly backToTitle: RichText;
+  readonly actions: RichText;
 }
 
 export interface Resources {
@@ -18,6 +28,7 @@ export interface Resources {
   readonly small: CardSprites;
   readonly dealerButton: Sprite;
   readonly chip: Sprite;
+  readonly hints: Hints;
 }
 
 export function cardSprite(sprites: CardSprites, card: Card): Sprite {
@@ -91,11 +102,17 @@ export async function loadResources(assets: Assets): Promise<Resources> {
   const suits = suitSprites(suitsImage, 9);
   const smallSuits = suitSprites(suitsSmallImage, 5);
   const [dealerButton, chip] = spriteSheet(icons, 9, 9);
+  const rich = richText({ icons: buttonIcons({ fill: DIM, letter: ROOM }) });
   return {
     table,
     large: composeFaces(cardLarge, LARGE_WIDTH, LARGE_HEIGHT, suits, smallSuits, LARGE_LAYOUT),
     small: composeFaces(cardSmall, SMALL_WIDTH, SMALL_HEIGHT, suits, smallSuits, SMALL_LAYOUT),
     dealerButton: dealerButton!,
     chip: chip!,
+    hints: {
+      select: rich('{@a} SELECT'),
+      backToTitle: rich('{@a} BACK TO TITLE'),
+      actions: rich('{@a} GO   {@vertical} AMOUNT   {@l} MIN   {@r} POT'),
+    },
   };
 }

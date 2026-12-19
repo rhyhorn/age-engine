@@ -6,11 +6,11 @@ import {
   drawTextRight,
   easeInOutQuad,
   easeOutQuad,
+  FrameBuffer,
   linear,
   REPEAT_INTERVAL,
   Tween,
   type Easing,
-  type FrameBuffer,
   type Input,
   type Scene,
   type SceneContext,
@@ -23,7 +23,7 @@ import { Board, type Direction, type Move } from '../board.ts';
 import { FIELD_COLUMNS, FIELD_ROWS, GRID_COLUMNS, HUD_TOP, TILE_SIZE } from '../grid.ts';
 import { parseLevel, type Level, type Point } from '../level.ts';
 import { LEVELS } from '../levels.ts';
-import { HUD_BG, HUD_LABEL, HUD_VALUE } from '../palette.ts';
+import { HUD_BG, HUD_LABEL, HUD_VALUE, PANEL_BG } from '../palette.ts';
 import { PanelMenu } from '../PanelMenu.ts';
 import { facingOf, type Facing, type Pose } from '../player.ts';
 import type { Resources } from '../resources.ts';
@@ -33,6 +33,9 @@ const HUD_TEXT_Y = HUD_TOP + 4;
 
 // Пауза перед экраном победы, чтобы игрок увидел, как последний ящик встал на место.
 const WIN_PANEL_DELAY = 30;
+
+// Насколько темнеет уровень под меню паузы, от 0 до 1.
+const PAUSE_SHADE = 0.6;
 
 // Длительность шага на одну клетку, в тиках, когда игрок уже идёт.
 const WALK_DURATION = 8;
@@ -76,6 +79,8 @@ export class LevelScene implements Scene {
   // Пункты меню переключают сцены, а SceneManager доступен только из контекста.
   private pauseMenu!: PanelMenu;
   private winMenu!: PanelMenu;
+  // Затемнённый уровень под меню паузы: он стоит, поэтому готовится один раз.
+  private pauseBackdrop: FrameBuffer | null = null;
   private facing: Facing = 'down';
   private board: Board;
   private moves = 0;
@@ -98,9 +103,9 @@ export class LevelScene implements Scene {
   }
 
   enter({ scenes }: SceneContext): void {
-
     this.pauseMenu = new PanelMenu({
       title: 'PAUSED',
+      hints: this.resources.hints,
       items: [
         { label: 'CONTINUE', onSelect: () => (this.mode = 'playing') },
         { label: 'RESTART', onSelect: () => this.restart() },
@@ -113,6 +118,7 @@ export class LevelScene implements Scene {
     const nextIndex = isLast ? 0 : this.levelIndex + 1;
     this.winMenu = new PanelMenu({
       title: isLast ? 'ALL LEVELS CLEAR!' : 'LEVEL CLEAR!',
+      hints: this.resources.hints,
       items: [
         {
           label: isLast ? 'START OVER' : 'NEXT LEVEL',
@@ -136,15 +142,32 @@ export class LevelScene implements Scene {
   }
 
   draw(screen: FrameBuffer, { tick }: SceneContext): void {
+    if (this.mode === 'paused') {
+      this.pauseBackdrop ??= this.createPauseBackdrop();
+      screen.blit(this.pauseBackdrop, 0, 0);
+      this.pauseMenu.draw(screen);
+      return;
+    }
+    this.drawLevel(screen);
+    if (this.mode === 'won' && this.isWinPanelVisible(tick)) this.winMenu.draw(screen);
+  }
+
+  private drawLevel(screen: FrameBuffer): void {
     this.drawField(screen);
     this.drawHud(screen);
-    if (this.mode === 'paused') this.pauseMenu.draw(screen);
-    if (this.mode === 'won' && this.isWinPanelVisible(tick)) this.winMenu.draw(screen);
+  }
+
+  private createPauseBackdrop(): FrameBuffer {
+    const backdrop = new FrameBuffer();
+    this.drawLevel(backdrop);
+    backdrop.darken(PANEL_BG, PAUSE_SHADE);
+    return backdrop;
   }
 
   private updatePlaying(input: Input, tick: number): void {
     if (input.isPressed(Button.Start)) {
       this.mode = 'paused';
+      this.pauseBackdrop = null;
       this.pauseMenu.open();
       return;
     }

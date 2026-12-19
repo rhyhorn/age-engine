@@ -1,5 +1,5 @@
 import type { Bitmap } from "./Bitmap.ts";
-import { alphaOf, type Color } from "./color.ts";
+import { alphaOf, mixColor, type Color } from "./color.ts";
 import { rasterizer } from "./Rasterizer.ts";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./screen.ts";
 import { OPAQUE_ALPHA_THRESHOLD, opaqueSpans } from "./spans.ts";
@@ -20,6 +20,33 @@ export class FrameBuffer implements Bitmap {
 
   clear(color: Color): void {
     this.pixels.fill(color);
+  }
+
+  /**
+   * Сместить все пиксели к цвету `color`; `amount` — от 0 (как есть) до 1
+   * (сплошной `color`). Дорого: не для каждого кадра.
+   */
+  darken(color: Color, amount: number): void {
+    const { pixels } = this;
+    // Разных цветов в кадре мало, поэтому каждый смешивается один раз, а для
+    // соседних одинаковых пикселей не нужен и поиск. Замер в QuickJS на кадре
+    // игры: 13 мс против 114 мс, если смешивать каждый пиксель.
+    const darkened = new Map<Color, Color>();
+    let lastColor: Color | null = null;
+    let lastDark = color;
+    for (let i = 0; i < pixels.length; i++) {
+      const pixel = pixels[i]!;
+      if (pixel !== lastColor) {
+        let dark = darkened.get(pixel);
+        if (dark === undefined) {
+          dark = mixColor(pixel, color, amount);
+          darkened.set(pixel, dark);
+        }
+        lastColor = pixel;
+        lastDark = dark;
+      }
+      pixels[i] = lastDark;
+    }
   }
 
   setPixel(x: number, y: number, color: Color): void {

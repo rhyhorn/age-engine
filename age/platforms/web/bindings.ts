@@ -32,8 +32,8 @@ export const GAMEPAD_BINDINGS: Readonly<Record<ButtonName, readonly number[]>> =
   B: [1],
   Start: [9],
   Select: [8],
-  L: [4],
-  R: [5],
+  L: [4, 6],
+  R: [5, 7],
   X: [2],
   Y: [3],
 };

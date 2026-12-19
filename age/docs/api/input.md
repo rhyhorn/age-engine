@@ -18,8 +18,8 @@
 | `Button.B`      | X            | правая кнопка (Xbox **B**, PlayStation **○**) |
 | `Button.Start`  | Enter        | Start / Menu / Options |
 | `Button.Select` | правый Shift | Back / View / Share |
-| `Button.L`      | Q            | левый бампер (Xbox **LB**, PlayStation **L1**) |
-| `Button.R`      | E            | правый бампер (Xbox **RB**, PlayStation **R1**) |
+| `Button.L`      | Q            | левый бампер или триггер (Xbox **LB**, **LT**, PlayStation **L1**, **L2**) |
+| `Button.R`      | E            | правый бампер или триггер (Xbox **RB**, **RT**, PlayStation **R1**, **R2**) |
 | `Button.X`      | C            | левая кнопка (Xbox **X**, PlayStation **□**) |
 | `Button.Y`      | V или Y      | верхняя кнопка (Xbox **Y**, PlayStation **△**) |
 
