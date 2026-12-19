@@ -289,6 +289,38 @@ drawTextRight(screen, SCREEN_WIDTH - 2, 2, 'RIGHT', rgb(255, 255, 255));
 drawTextCentered(screen, 50, 'OK', rgb(255, 255, 255), 100, 60);
 ```
 
+### Мелкий шрифт (`SmallFont`)
+
+Шрифт 3×5 для мест, куда не помещается встроенный: в ту же ширину входит в
+полтора раза больше символов. Только заглавные буквы (строчные рисуются
+заглавными), цифры и `+ - % . , ! ? : /`; остальные символы — пробел.
+`\n` и `RichText` не поддерживаются.
+
+```ts
+class SmallFont<ColorName extends string> {
+  constructor(colors: Record<ColorName, Color>);
+  measure(text: string): number;
+  draw(screen: FrameBuffer, x: number, y: number, text: string, color: ColorName): void;
+}
+```
+
+| Метод | Описание |
+|-------|----------|
+| `constructor` | Цвета задаются сразу, по именам. Глифы рисуются один раз при создании, поэтому шрифт создают при загрузке ресурсов, а не на каждом кадре. |
+| `measure` | Ширина строки в пикселях. |
+| `draw` | Строка с левым верхним углом в `(x, y)` цветом с именем `color`. |
+
+| Константа | Значение | Описание |
+|-----------|----------|----------|
+| `SMALL_GLYPH_WIDTH` | `3` | Ширина глифа. |
+| `SMALL_GLYPH_HEIGHT` | `5` | Высота глифа. |
+| `SMALL_CHAR_ADVANCE` | `4` | Шаг между символами. |
+
+```ts
+const font = new SmallFont({ normal: rgb(255, 255, 255), alert: rgb(232, 104, 92) });
+font.draw(screen, 2, 2, 'LOW HP', 'alert');
+```
+
 ### Перенос по словам (`wrapText`)
 
 ```ts

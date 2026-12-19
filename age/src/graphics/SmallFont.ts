@@ -1,8 +1,9 @@
-import { FrameBuffer, Sprite, type Color } from 'age';
+import type { Color } from './color.ts';
+import { FrameBuffer } from './FrameBuffer.ts';
+import { Sprite } from './Sprite.ts';
 
 /**
- * Мелкий пиксельный шрифт 3×5 для подсказки: встроенный 5×8 вмещает в неё 9 символов в
- * строке, этот — 14. Только заглавные буквы, цифры и немного знаков; неизвестный символ — пробел.
+ * Глифы 3×5: только заглавные буквы, цифры и немного знаков; неизвестный символ — пробел.
  */
 const GLYPHS: Record<string, readonly string[]> = {
   A: ['.#.', '#.#', '###', '#.#', '#.#'],
@@ -60,7 +61,7 @@ export const SMALL_CHAR_ADVANCE = SMALL_GLYPH_WIDTH + 1;
 const CHARS = Object.keys(GLYPHS);
 
 /**
- * Шрифт в заданных цветах. Глифы рисуются один раз при создании — в свой буфер на каждый цвет — и
+ * Мелкий шрифт 3×5 в заданных цветах. Глифы рисуются один раз при создании — в свой буфер на каждый цвет — и
  * дальше выводятся готовыми спрайтами, без рисования по пикселю на каждом кадре.
  */
 export class SmallFont<ColorName extends string> {

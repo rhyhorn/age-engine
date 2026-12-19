@@ -1,9 +1,10 @@
-import { drawPanel, wrapText, type FrameBuffer, type PanelStyle } from 'age';
+import {
+  SMALL_CHAR_ADVANCE, SMALL_GLYPH_HEIGHT, drawPanel, wrapText, type FrameBuffer, type PanelStyle, type SmallFont,
+} from 'age';
 import { ITEMS, type ItemType } from '../items/items.ts';
 import { SIDEBAR_WIDTH } from '../ui/layout.ts';
 import type { Modifier } from '../teeth/modifiers.ts';
 import { HINT_BORDER, HINT_FILL, SIDEBAR_EDGE, type HintColor } from '../palette.ts';
-import { SMALL_CHAR_ADVANCE, SMALL_GLYPH_HEIGHT, type SmallFont } from '../ui/smallFont.ts';
 import { isHelpful, isModifierProperty, type ToothProperty, type ToothSlot } from '../teeth/teeth.ts';
 
 export type HintFont = SmallFont<HintColor>;

@@ -45,6 +45,7 @@ export {
 } from "./graphics/text.ts";
 export { richText, type RichTextNames } from "./graphics/richText.ts";
 export { CHAR_ADVANCE, GLYPH_HEIGHT, LINE_HEIGHT } from "./graphics/font.ts";
+export { SMALL_CHAR_ADVANCE, SMALL_GLYPH_HEIGHT, SMALL_GLYPH_WIDTH, SmallFont } from "./graphics/SmallFont.ts";
 export {
   Button,
   DIAGONAL,

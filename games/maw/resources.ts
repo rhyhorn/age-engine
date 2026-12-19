@@ -1,5 +1,5 @@
 import {
-  buttonIcons, frameSequence, richText, Sprite, spriteSheet,
+  buttonIcons, frameSequence, richText, SmallFont, Sprite, spriteSheet,
   type Assets, type Bitmap, type RichText, type SpriteAnimation,
 } from 'age';
 import type { AttackKind, EnemyType } from './dungeon/enemies.ts';
@@ -7,7 +7,6 @@ import type { ItemType } from './items/items.ts';
 import type { PickupType } from './dungeon/pickups.ts';
 import { BACKGROUND, HINT_COLORS, TEXT_DIM, type HintColor } from './palette.ts';
 import { ALTAR_HEIGHT, ALTAR_WIDTH, DOOR_HEIGHT, DOOR_WIDTH, TILE_HEIGHT, TILE_WIDTH } from './ui/layout.ts';
-import { SmallFont } from './ui/smallFont.ts';
 import type { TrapType } from './dungeon/traps.ts';
 
 const FIGURE_SIZE = 16;
