@@ -1,4 +1,4 @@
-import { Sprite, spriteSheet, type Assets, type Bitmap, type SpriteAnimation } from 'age';
+import { frameSequence, Sprite, spriteSheet, type Assets, type Bitmap, type SpriteAnimation } from 'age';
 import type { AttackKind, EnemyType } from './dungeon/enemies.ts';
 import type { ItemType } from './items/items.ts';
 import type { PickupType } from './dungeon/pickups.ts';
@@ -46,8 +46,7 @@ const IDLE_FRAMES: Record<AnimatedFigure, readonly string[]> = {
 };
 
 /**
- * Последовательности кадров в покое. У `SpriteAnimation` одна длительность на кадр, поэтому
- * долгие позы — это повтор кадра. Ритм у каждого свой: крыса больше стоит и дёргает хвостом,
+ * Последовательности кадров в покое; долгая поза — повтор кадра. Ритм у каждого свой: крыса больше стоит и дёргает хвостом,
  * громила тяжело и медленно дышит, оборотень почти всё время парит и колышется, акула
  * покачивается, ящер дышит и водит хвостом. Шаг — `IDLE_FRAME_TICKS`.
  */
@@ -75,15 +74,7 @@ const IDLE_FRAME_TICKS = 8;
 /** Анимация фигуры в покое из её листа кадров. */
 function idleAnimation(type: AnimatedFigure, image: Bitmap): SpriteAnimation {
   const frames = spriteSheet(image, FIGURE_SIZE, FIGURE_SIZE);
-  const byFrameName = new Map(IDLE_FRAMES[type].map((name, index) => [name, frames[index]!]));
-  return {
-    frames: IDLE_SEQUENCES[type].map((name) => {
-      const frame = byFrameName.get(name);
-      if (!frame) throw new Error(`${type}Idle.png: нет кадра ${name}`);
-      return frame;
-    }),
-    frameDuration: IDLE_FRAME_TICKS,
-  };
+  return frameSequence(frames, IDLE_FRAMES[type], IDLE_SEQUENCES[type], IDLE_FRAME_TICKS);
 }
 
 const ITEM_ORDER = ['potion', 'spear', 'bomb', 'whirlwind', 'arrow'] as const satisfies readonly ItemType[];

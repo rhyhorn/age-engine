@@ -1,4 +1,4 @@
-import { Button, clamp, drawPanel, drawText, drawTextCentered, measureText, type FrameBuffer, type Input } from 'age';
+import { Button, clamp, drawPanel, drawTextCentered, type FrameBuffer, type Input } from 'age';
 import {
   BUTTON,
   BUTTON_DISABLED,
@@ -76,8 +76,7 @@ export class ActionBar {
       const style = !view.enabled ? BUTTON_DISABLED : isSelected ? BUTTON_SELECTED : BUTTON;
       drawPanel(screen, x, ACTION_BAR.y, ACTION_BAR.buttonWidth, ACTION_BAR.height, style);
       const color = !view.enabled ? BUTTON_TEXT_DISABLED : isSelected ? BUTTON_TEXT_SELECTED : BUTTON_TEXT;
-      const textX = x + Math.floor((ACTION_BAR.buttonWidth - measureText(view.label).width) / 2);
-      drawText(screen, textX, ACTION_BAR.y + 4, view.label, color);
+      drawTextCentered(screen, ACTION_BAR.y + 4, view.label, color, x, ACTION_BAR.buttonWidth);
     });
     drawTextCentered(screen, HINT_Y, 'A - GO   UP/DOWN - AMOUNT   L - MIN   R - POT', DIM);
   }

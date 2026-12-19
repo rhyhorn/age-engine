@@ -10,11 +10,11 @@ AGE (Another Game Engine) — движок для вымышленной кон�
 - Справочник API:
   - [Игра и игровой цикл](api/game.md) — `GameFactory`, `Game`, `GameContext`, `TICKS_PER_SECOND`.
   - [Сцены](api/scenes.md) — `Scene`, `SceneManager`, переходы между экранами.
-  - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты (в том числе с поворотом и отражением), текст.
-  - [Анимация](api/animation.md) — `Tween`, `lerp`, функции сглаживания, `SpriteAnimator`, `blink`, `CounterEffect`.
+  - [Графика](api/graphics.md) — экран, цвета, `FrameBuffer`, спрайты (в том числе с поворотом и отражением), текст и его выравнивание.
+  - [Анимация](api/animation.md) — `Tween`, `lerp`, `lerpPoint`, функции сглаживания, `SpriteAnimator`, `frameSequence`, `animationFrame`, `blink`, `pingPong`, `CounterEffect`.
   - [Ресурсы](api/assets.md) — папка `assets/`, загрузка картинок, `Assets`.
-  - [Ввод](api/input.md) — кнопки консоли, `Input`.
-  - [Интерфейс](api/ui.md) — `Menu`, `drawPanel`, `GridLayout`.
+  - [Ввод](api/input.md) — кнопки консоли, `DPAD`, `Input`.
+  - [Интерфейс](api/ui.md) — `Menu`, `drawPanel`, `drawCorners`, `buttonIcon`, `GridLayout`.
   - [Математика](api/math.md) — `Random` (ГПСЧ с зерном), `clamp`, `Point`.
   - [Платформа](api/platform.md) — `Platform`, `Rasterizer`: для переноса движка на новое устройство.
 

@@ -113,6 +113,61 @@ drawPanel(screen, 80, 60, 160, 100, WINDOW);
 Внутренняя область, куда рисовать содержимое, начинается на
 `borders.length` пикселей внутрь от каждого края.
 
+## `drawCorners`
+
+```ts
+drawCorners(screen: FrameBuffer, x: number, y: number, w: number, h: number, style: CornersStyle): void
+```
+
+Уголки вместо рамки: в каждом углу прямоугольника `x, y, w, h` — отрезок по
+горизонтали и по вертикали, внутри прямоугольника. Так отмечают то, что под
+курсором, не перекрывая его целиком: иконку, клетку поля.
+
+```ts
+interface CornersStyle {
+  color: Color;
+  length: number;      // длина каждого отрезка, px
+  thickness?: number;  // толщина, по умолчанию 1
+}
+```
+
+```ts
+import { drawCorners } from 'age';
+
+// уголки 3 px вокруг иконки 16×16 с отступом 2 px
+drawCorners(screen, x - 2, y - 2, 20, 20, { color: CURSOR, length: 3 });
+```
+
+## `buttonIcon`
+
+```ts
+buttonIcon(letter: string, style: ButtonIconStyle): Sprite
+
+interface ButtonIconStyle {
+  fill: Color;    // круг
+  letter: Color;  // буква
+}
+
+const BUTTON_ICON_SIZE = 11;
+```
+
+Круглая иконка кнопки консоли с буквой, 11×11 (`BUTTON_ICON_SIZE`), — для
+подсказок на экране: «B CLOSE», «Y END». Буква одна, заглавная; иначе
+ошибка. Возвращает готовый спрайт: создавайте иконки один раз при загрузке
+ресурсов, а не на каждом кадре. Состояния вроде «кнопку держат» — отдельные
+иконки другим стилем.
+
+```ts
+import { BUTTON_ICON_SIZE, buttonIcon, drawText } from 'age';
+
+// при загрузке
+const close = buttonIcon('B', { fill: ICON_FILL, letter: ICON_LETTER });
+
+// в draw: иконка и подпись на одной линии с буквой
+screen.drawSprite(close, x, y);
+drawText(screen, x + BUTTON_ICON_SIZE + 3, y + 2, 'CLOSE', TEXT);
+```
+
 ## `GridLayout`
 
 Раскладка одинаковых ячеек рядами: слева направо, сверху вниз, с

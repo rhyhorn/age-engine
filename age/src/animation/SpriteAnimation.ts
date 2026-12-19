@@ -6,13 +6,50 @@ export interface SpriteAnimation {
   readonly loop?: boolean;
 }
 
+/**
+ * Анимация из листа кадров по именам: `names[i]` — имя кадра `frames[i]`, `sequence` — порядок
+ * показа по именам. Долгая поза — повтор имени подряд.
+ */
+export function frameSequence<Name extends string>(
+  frames: readonly Sprite[],
+  names: readonly Name[],
+  sequence: readonly Name[],
+  frameDuration: number,
+  loop = true,
+): SpriteAnimation {
+  if (frames.length < names.length) {
+    throw new Error(`frameSequence: кадров ${frames.length}, а имён ${names.length}`);
+  }
+  return {
+    frames: sequence.map((name) => {
+      const index = names.indexOf(name);
+      if (index < 0) throw new Error(`frameSequence: нет кадра ${name}`);
+      return frames[index]!;
+    }),
+    frameDuration,
+    loop,
+  };
+}
+
+/** Кадр анимации через `ticks` тиков от начала — без своего состояния, по внешнему счётчику. */
+export function animationFrame(animation: SpriteAnimation, ticks: number): Sprite {
+  return animation.frames[frameIndexAt(animation, ticks)]!;
+}
+
+function frameIndexAt({ frames, frameDuration, loop = true }: SpriteAnimation, ticks: number): number {
+  const index = frameDuration <= 0 ? 0 : Math.floor(ticks / frameDuration);
+  return loop ? index % frames.length : Math.min(index, frames.length - 1);
+}
+
 export class SpriteAnimator {
   private current: SpriteAnimation;
-  private elapsed = 0;
+  private elapsed: number;
 
-  constructor(animation: SpriteAnimation) {
+  /** `startTick` — начать не с первого тика, например чтобы одинаковые анимации шли не в такт. */
+  constructor(animation: SpriteAnimation, startTick = 0) {
     if (animation.frames.length === 0) throw new Error('SpriteAnimation: нужен хотя бы один кадр');
     this.current = animation;
+    this.elapsed = startTick;
   }
 
   get animation(): SpriteAnimation {
@@ -20,9 +57,7 @@ export class SpriteAnimator {
   }
 
   get frameIndex(): number {
-    const { frames, frameDuration, loop = true } = this.current;
-    const index = frameDuration <= 0 ? 0 : Math.floor(this.elapsed / frameDuration);
-    return loop ? index % frames.length : Math.min(index, frames.length - 1);
+    return frameIndexAt(this.current, this.elapsed);
   }
 
   get frame(): Sprite {

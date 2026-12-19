@@ -5,9 +5,11 @@
 - [`Tween`](#tween) — плавное изменение числа во времени: позиции,
   прозрачности, масштаба — чего угодно.
 - [`SpriteAnimator`](#спрайтовая-анимация) — покадровая смена спрайтов:
-  ходьба, взрыв, мигание.
+  ходьба, взрыв, мигание; `frameSequence` и `animationFrame` — для анимаций
+  покоя из листа кадров.
 
-И ритм вкл/выкл для мигания чего угодно — [`blink`](#blink), и
+И ритмы для мигания и пульсации чего угодно — [`blink`](#blink) и
+[`pingPong`](#pingpong), и
 [`CounterEffect`](#countereffect) — счётчик (деньги, здоровье), который
 показывает изменения: «+N» / «-N», вспышку и иконки, летящие к нему.
 
@@ -81,6 +83,21 @@ lerp(from: number, to: number, t: number): number
 Линейная интерполяция: при `t = 0` — `from`, при `t = 1` — `to`. Пригодится,
 чтобы своей функцией смешать два значения по `progress` или `value`.
 
+### `lerpPoint`
+
+```ts
+lerpPoint(from: Point, to: Point, t: number): Point
+```
+
+То же для точки: `lerp` по `x` и по `y`. Для полёта спрайта из точки в
+точку по `Tween`. Координаты не округляются: округлите их сами, где
+рисуете.
+
+```ts
+const { x, y } = lerpPoint(from, to, flight.value);
+screen.drawSprite(coin, Math.round(x), Math.round(y));
+```
+
 ## Сглаживание
 
 `Easing` — функция `(t: number) => number`, которая принимает долю времени от
@@ -115,6 +132,44 @@ interface SpriteAnimation {
 просто неподвижная картинка; так удобно описать позу «стоит», чтобы
 переключаться между ней и ходьбой одним и тем же `play`.
 
+### `frameSequence`
+
+```ts
+frameSequence(frames, names, sequence, frameDuration, loop = true): SpriteAnimation
+```
+
+Анимация из листа кадров по именам. `names[i]` — имя кадра `frames[i]`,
+`sequence` — в каком порядке их показывать. У `SpriteAnimation` одна
+длительность на кадр, поэтому долгая поза — повтор имени подряд. Имя,
+которого нет в `names`, — ошибка при загрузке.
+
+```ts
+const IDLE_FRAMES = ['rest', 'breathe', 'blink'] as const;
+
+// стоит, дважды «вдыхает», моргает; каждый шаг — 8 тиков
+const idle = frameSequence(
+  spriteSheet(image, 16, 16),
+  IDLE_FRAMES,
+  ['rest', 'rest', 'rest', 'breathe', 'breathe', 'rest', 'rest', 'blink'],
+  8,
+);
+```
+
+### `animationFrame`
+
+```ts
+animationFrame(animation: SpriteAnimation, ticks: number): Sprite
+```
+
+Кадр анимации через `ticks` тиков от начала — по тем же правилам, что у
+`SpriteAnimator`, но без своего состояния. Удобно, когда объектов много и
+заводить каждому аниматор незачем: кадр считается по счётчику тиков сцены.
+Чтобы одинаковые фигуры двигались не в такт, к счётчику прибавляют сдвиг:
+
+```ts
+screen.drawSprite(animationFrame(idle, ticks + index * 7), x, y);
+```
+
 ### `SpriteAnimator`
 
 Проигрывает одну анимацию за раз и знает, какой кадр показывать сейчас.
@@ -138,7 +193,7 @@ screen.drawSprite(hero.frame, x, y);
 
 | Член | Описание |
 |------|----------|
-| `new SpriteAnimator(animation)` | Создать и сразу начать проигрывать `animation`. |
+| `new SpriteAnimator(animation, startTick?)` | Создать и сразу начать проигрывать `animation`. `startTick` — с какого тика начать (по умолчанию 0): так одинаковые анимации разных объектов идут не в такт. |
 | `play(animation, restart?)` | Переключиться на другую анимацию с первого кадра. Если она уже играет, ничего не делает — её можно вызывать каждый тик. `restart: true` — начать заново, даже если это та же анимация. |
 | `update()` | Продвинуть на один тик. Вызывать из `update` игры или сцены. |
 | `frame` | Текущий кадр (`Sprite`) — передать в `drawSprite`. |
@@ -175,6 +230,30 @@ const style = blink(ticks, 12) ? BRIGHT : DIM;
 `ticks` — любой счётчик тиков: `ctx.tick` игры или свой счётчик сцены, если
 мигание должно начинаться с определённого момента (тогда первая фаза всегда
 «вкл»).
+
+## `pingPong`
+
+```ts
+pingPong(ticks: number, period: number): number
+```
+
+Плавный ритм «туда и обратно»: число от 0 линейно растёт до 1 к середине
+`period` и возвращается к 0, и так по кругу. При `ticks = 0` — 0. Для
+пульсации: смешать цвета через [`mixColor`](graphics.md#mixcolor), пройти
+по ступеням палитры, покачать спрайт. Сглаживание — любой функцией из
+[раздела выше](#сглаживание).
+
+```ts
+import { easeInOutQuad, mixColor, pingPong } from 'age';
+
+// деление полосы плавно гаснет и разгорается раз в 50 тиков
+const glow = easeInOutQuad(1 - pingPong(ticks, 50));
+screen.fillRect(x, y, 4, 4, mixColor(EMPTY, FULL, glow));
+
+// рамка проходит по ступеням палитры туда и обратно, по 5 тиков на ступень
+const last = STEPS.length - 1;
+const color = STEPS[Math.round(pingPong(ticks, last * 2 * 5) * last)]!;
+```
 
 ## `CounterEffect`
 

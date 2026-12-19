@@ -19,3 +19,23 @@ export function drawPanel(screen: FrameBuffer, x: number, y: number, w: number, 
   screen.fillRect(innerX, innerY, innerW, innerH, style.fill);
   if (style.highlight !== undefined && innerH > 0)screen.fillRect(innerX, innerY, innerW, 1, style.highlight);
 }
+
+export interface CornersStyle {
+  readonly color: Color;
+  /** Длина каждого отрезка уголка. */
+  readonly length: number;
+  readonly thickness?: number;
+}
+
+/** Уголки по углам прямоугольника, внутри него: в каждом углу отрезок по горизонтали и по вертикали. */
+export function drawCorners(screen: FrameBuffer, x: number, y: number, w: number, h: number, style: CornersStyle): void {
+  const { color, length, thickness = 1 } = style;
+  const right = x + w;
+  const bottom = y + h;
+  for (const cornerX of [x, right - length]) {
+    for (const cornerY of [y, bottom - thickness]) screen.fillRect(cornerX, cornerY, length, thickness, color);
+  }
+  for (const cornerX of [x, right - thickness]) {
+    for (const cornerY of [y, bottom - length]) screen.fillRect(cornerX, cornerY, thickness, length, color);
+  }
+}

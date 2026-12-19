@@ -19,6 +19,16 @@ export function setPixel(image, x, y, hex) {
   image.rgba.set(parseColor(hex), (y * image.width + x) * 4);
 }
 
+/** Копия рисунка с заменёнными строками: `{ номер строки: новая строка }`. */
+export function withRows(rows, changes) {
+  return rows.map((row, index) => changes[index] ?? row);
+}
+
+/** Копия рисунка с заменой символов: `{ символ: на что заменить }`, остальные как есть. */
+export function recolor(rows, map) {
+  return rows.map((row) => [...row].map((char) => map[char] ?? char).join(''));
+}
+
 /**
  * Рисование ASCII-рисунков палитрой `colors` (символ → цвет). В рисунке
  * '.' — прозрачный пиксель, остальные символы ищутся в палитре.

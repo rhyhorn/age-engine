@@ -1,11 +1,6 @@
-import { CHAR_ADVANCE, drawPanel, drawText, LINE_HEIGHT, wrapText, type FrameBuffer, type RichText } from 'age';
-import { enemyDescription, type Enemy } from '../battle/battle.ts';
+import { drawText, LINE_HEIGHT, wrapText, type FrameBuffer, type RichText } from 'age';
 import { CARD_NAMES, cardDescription, cardValue, type Card } from '../cards/card.ts';
-import { CARD_SELECTED, CARD_VALUE, HAND_EDGE, HAND_FILL, TEXT_LIGHT } from '../palette.ts';
-import { INFO_HEIGHT, INFO_WIDTH, INFO_X, INFO_Y } from './layout.ts';
-
-const PADDING = 4;
-const MAX_CHARS = Math.floor((INFO_WIDTH - PADDING * 2 + 1) / CHAR_ADVANCE);
+import { CARD_SELECTED, CARD_VALUE, TEXT_LIGHT } from '../palette.ts';
 
 /** Что показать в блоке описания: заголовок золотом и текст с переносом по словам. */
 export interface InfoText {
@@ -14,17 +9,9 @@ export interface InfoText {
 }
 
 export function cardInfo(card: Card): InfoText {
-  return { title: `${CARD_NAMES[card.kind]} ${cardValue(card)}`, text: cardDescription(card) };
-}
-
-export function enemyInfo(enemy: Enemy): InfoText {
-  return { title: 'ENEMY', text: enemyDescription(enemy) };
-}
-
-/** Блок описания: карта под курсором или враг в клетке под курсором; `null` — пустой. */
-export function drawInfo(screen: FrameBuffer, info: InfoText | null): void {
-  drawPanel(screen, INFO_X, INFO_Y, INFO_WIDTH, INFO_HEIGHT, { borders: [HAND_EDGE], fill: HAND_FILL });
-  if (info) drawInfoText(screen, INFO_X + PADDING, INFO_Y + PADDING, MAX_CHARS, info);
+  const value = cardValue(card);
+  const title = value === null ? CARD_NAMES[card.kind] : `${CARD_NAMES[card.kind]} ${value}`;
+  return { title, text: cardDescription(card) };
 }
 
 /** Заголовок золотом, через строку — текст с переносом по словам до `maxChars` символов. */

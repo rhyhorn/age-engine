@@ -1,0 +1,23 @@
+import { rgb } from 'age';
+
+export const HUD_BG = rgb(12, 10, 14);
+export const WALL = rgb(70, 52, 44);
+export const WALL_EDGE = rgb(46, 34, 30);
+export const FLOOR = rgb(104, 82, 64);
+export const FLOOR_ALT = rgb(96, 76, 60);
+export const DOORWAY = rgb(30, 22, 20);
+export const DOOR_BARS = rgb(150, 110, 60);
+export const PLAYER = rgb(236, 206, 180);
+export const PLAYER_EYE = rgb(30, 20, 30);
+export const TEAR = rgb(140, 200, 255);
+export const ENEMY = rgb(170, 40, 50);
+export const ENEMY_CHARGE = rgb(255, 120, 80);
+export const ENEMY_HIT = rgb(255, 255, 255);
+export const ENEMY_BULLET = rgb(220, 60, 60);
+export const HP_FULL = rgb(220, 40, 50);
+export const HP_EMPTY = rgb(60, 30, 34);
+export const MAP_ROOM = rgb(90, 90, 100);
+export const MAP_SEEN = rgb(40, 40, 48);
+export const MAP_CURRENT = rgb(240, 240, 240);
+export const TEXT = rgb(240, 230, 220);
+export const TEXT_DIM = rgb(140, 130, 120);

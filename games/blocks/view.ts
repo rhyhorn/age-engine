@@ -1,4 +1,4 @@
-import { SCREEN_WIDTH, clamp, drawText, easeInQuad, lerp, rgb, type Color, type FrameBuffer } from 'age';
+import { SCREEN_WIDTH, clamp, drawText, easeInQuad, mixColor, type FrameBuffer } from 'age';
 import { pieceCells, pieceSize } from './pieces.ts';
 import {
   BG,
@@ -6,14 +6,11 @@ import {
   BLOCK_SHADOW,
   DIM,
   FG,
-  FLASH_RGB,
+  FLASH,
   FRAME,
   GRID,
   PIECE_COLORS,
-  PIECE_RGB,
   WELL_BG,
-  WELL_BG_RGB,
-  type Rgb,
 } from './palette.ts';
 import type { Hints } from './resources.ts';
 import { WELL_HEIGHT, WELL_WIDTH, type Well } from './well.ts';
@@ -38,14 +35,6 @@ const FLASH_PART = 0.3;
 /** Насколько крайние столбцы отстают от средних: строка тает от центра к краям. */
 const WAVE_LAG = 0.4;
 
-function mixColor(from: Rgb, to: Rgb, t: number): Color {
-  return rgb(
-    Math.round(lerp(from[0], to[0], t)),
-    Math.round(lerp(from[1], to[1], t)),
-    Math.round(lerp(from[2], to[2], t)),
-  );
-}
-
 function drawVanishingBlock(screen: FrameBuffer, column: number, px: number, py: number, kind: number, progress: number): void {
   const half = WELL_WIDTH / 2;
   const lag = (Math.abs(column + 0.5 - half) / half) * WAVE_LAG;
@@ -56,13 +45,13 @@ function drawVanishingBlock(screen: FrameBuffer, column: number, px: number, py:
   }
   const full = CELL - 1;
   if (t < FLASH_PART) {
-    screen.fillRect(px, py, full, full, mixColor(PIECE_RGB[kind]!, FLASH_RGB, t / FLASH_PART));
+    screen.fillRect(px, py, full, full, mixColor(PIECE_COLORS[kind]!, FLASH, t / FLASH_PART));
     return;
   }
   const fade = easeInQuad((t - FLASH_PART) / (1 - FLASH_PART));
   const size = Math.round(full * (1 - fade));
   const inset = Math.floor((full - size) / 2);
-  screen.fillRect(px + inset, py + inset, size, size, mixColor(FLASH_RGB, WELL_BG_RGB, fade));
+  screen.fillRect(px + inset, py + inset, size, size, mixColor(FLASH, WELL_BG, fade));
 }
 
 function drawLabel(screen: FrameBuffer, y: number, label: string, value: number): void {

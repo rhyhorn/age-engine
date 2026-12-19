@@ -29,6 +29,27 @@ function rgba(r: number, g: number, b: number, a: number): Color;
 const SKY = rgb(16, 24, 48);
 ```
 
+### `mixColor`
+
+```ts
+function mixColor(from: Color, to: Color, t: number): Color;
+```
+
+Цвет между `from` и `to`: при `t = 0` — `from`, при `t = 1` — `to`, между
+ними — каждая компонента (и альфа) по прямой, с округлением. Так делаются
+плавные переходы — вспышка, затухание, пульсация — без смешивания при
+рисовании: игра сама выбирает промежуточный цвет и рисует им как обычным.
+`t` за пределами 0…1 не ограничивается — передавайте значение из этого
+отрезка (например, результат функции сглаживания).
+
+```ts
+import { easeInOutQuad, mixColor } from 'age';
+
+// деление полосы плавно гаснет до цвета фона и загорается снова
+const glow = easeInOutQuad(pulse); // pulse — от 0 до 1
+screen.fillRect(x, y, w, h, mixColor(BACKGROUND, FILL, glow));
+```
+
 ## `FrameBuffer`
 
 Буфер, который получает `draw`. Все координаты округляются вниз до целых.
@@ -170,17 +191,19 @@ ASCII (в том числе кириллица) рисуются как `?`.
 type TextContent = string | RichText;
 
 function drawText(screen: FrameBuffer, x: number, y: number, text: TextContent, color: Color): void;
-function drawTextCentered(screen: FrameBuffer, y: number, text: TextContent, color: Color): void;
+function drawTextCentered(screen: FrameBuffer, y: number, text: TextContent, color: Color, x = 0, width = screen.width): void;
+function drawTextRight(screen: FrameBuffer, right: number, y: number, text: TextContent, color: Color): void;
 function measureText(text: TextContent): { width: number; height: number };
 ```
 
 | Функция | Описание |
 |---------|----------|
 | `drawText` | Текст с левым верхним углом в `(x, y)`. `\n` переводит строку. |
-| `drawTextCentered` | Текст, выровненный по центру экрана по горизонтали. Многострочный текст центрируется как блок по самой длинной строке. |
+| `drawTextCentered` | Текст по центру полосы `x … x + width` по горизонтали (без них — по центру экрана). Если остаток нечётный, лишний пиксель — справа от текста. Многострочный текст центрируется как блок по самой длинной строке. |
+| `drawTextRight` | Текст, прижатый правым краем к `right`: последний столбец текста — `right - 1`. Многострочный — как блок по самой длинной строке. |
 | `measureText` | Размер текста в пикселях — для своего выравнивания. |
 
-Все три функции принимают и строку, и `RichText` (см. ниже).
+Все функции принимают и строку, и `RichText` (см. ниже).
 
 | Константа | Значение | Описание |
 |-----------|----------|----------|
@@ -191,8 +214,9 @@ function measureText(text: TextContent): { width: number; height: number };
 ```ts
 drawText(screen, 2, 2, `SCORE ${score}`, rgb(255, 255, 255));
 
-const { width } = measureText('RIGHT');
-drawText(screen, SCREEN_WIDTH - width - 2, 2, 'RIGHT', rgb(255, 255, 255));
+drawTextRight(screen, SCREEN_WIDTH - 2, 2, 'RIGHT', rgb(255, 255, 255));
+// По центру кнопки шириной 60 с левым краем в 100.
+drawTextCentered(screen, 50, 'OK', rgb(255, 255, 255), 100, 60);
 ```
 
 ### Перенос по словам (`wrapText`)

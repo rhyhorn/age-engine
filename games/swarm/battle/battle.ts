@@ -1,12 +1,7 @@
 import type { Random } from 'age';
-import { cellsInRange, COLUMNS, DANGER_ROWS, isInside, ROWS, sameCell, type Cell } from './field.ts';
-
-export interface Enemy {
-  cell: Cell;
-  health: number;
-  /** Сколько страха добавляет, пережив ход игрока в опасной зоне. */
-  readonly fear: number;
-}
+import { spawnEnemies } from '../enemies/encounter.ts';
+import { enemyType, isInDanger, type Enemy } from '../enemies/enemy.ts';
+import { cellsInRange, COLUMNS, diagonalCells, isInside, ROWS, sameCell, type Cell } from '../field/grid.ts';
 
 /** Ход врага после конца хода игрока: откуда он пришёл (сейчас он уже в `enemy.cell`). */
 export interface EnemyStep {
@@ -14,36 +9,39 @@ export interface EnemyStep {
   readonly from: Cell;
 }
 
-/** Сколько врагов-мишеней на старте и в скольких верхних рядах они стоят. */
-const ENEMY_COUNT = 6;
-const ENEMY_ROWS = 3;
-const ENEMY_HEALTH = 1;
-const ENEMY_FEAR = 1;
 /** Страх, при котором игрок проигрывает. */
 export const FEAR_LIMIT = 5;
 /** Очки действия на ход: каждая карта тратит свою стоимость. */
 export const ACTIONS_PER_TURN = 3;
+/** Пересбросов руки на ход. */
+export const REDRAWS_PER_TURN = 3;
+
+/** Куда летит пуля: вверх от корабля, вбок — осколки разделившегося выстрела, вниз — выстрел стрелка. */
+export type ShotDirection = 'up' | 'down' | 'left' | 'right';
+
+const SHOT_STEPS: Record<ShotDirection, Cell> = {
+  up: { column: 0, row: -1 },
+  down: { column: 0, row: 1 },
+  left: { column: -1, row: 0 },
+  right: { column: 1, row: 0 },
+};
 
 /** Состояние боя: корабль и враги. */
 export class Battle {
   /** Корабль сам не ходит: сдвинуть его может только карта движения. */
   ship: Cell = { column: Math.floor(COLUMNS / 2), row: ROWS - 1 };
-  readonly enemies: Enemy[] = [];
+  readonly enemies: Enemy[];
   /** Сколько очков действия осталось в этом ходу. */
   actionsLeft = ACTIONS_PER_TURN;
   /** Сколько страха накоплено; при `FEAR_LIMIT` — поражение. */
   fear = 0;
+  /** Сколько пересбросов руки осталось в этом ходу. */
+  redrawsLeft = REDRAWS_PER_TURN;
   private readonly random: Random;
 
   constructor(random: Random) {
     this.random = random;
-    const spots: Cell[] = [];
-    for (let row = 0; row < ENEMY_ROWS; row++) {
-      for (let column = 0; column < COLUMNS; column++) spots.push({ column, row });
-    }
-    for (const cell of random.shuffle(spots).slice(0, ENEMY_COUNT)) {
-      this.enemies.push({ cell, health: ENEMY_HEALTH, fear: ENEMY_FEAR });
-    }
+    this.enemies = spawnEnemies(random);
   }
 
   /** Хватит ли очков действия на карту такой стоимости. */
@@ -57,8 +55,15 @@ export class Battle {
     this.actionsLeft -= cost;
   }
 
+  /** Пересброс руки потрачен. */
+  spendRedraw(): void {
+    if (this.redrawsLeft === 0) throw new Error('Пересбросов не осталось');
+    this.redrawsLeft--;
+  }
+
   startTurn(): void {
     this.actionsLeft = ACTIONS_PER_TURN;
+    this.redrawsLeft = REDRAWS_PER_TURN;
   }
 
   /** Врагов не осталось, а страх не дошёл до предела. */
@@ -72,13 +77,19 @@ export class Battle {
 
   /**
    * Конец хода игрока: каждый враг, переживший ход в опасной зоне, добавляет свой страх и
-   * исчезает. Страх не больше предела.
+   * исчезает. Страх не больше предела. Возвращает исчезнувших.
    */
-  applyFear(): void {
+  applyFear(): Enemy[] {
+    this.fear += this.threatenedFear;
     const scared = this.enemies.filter(isInDanger);
-    const added = scared.reduce((sum, enemy) => sum + enemy.fear, 0);
-    this.fear = Math.min(this.fear + added, FEAR_LIMIT);
     for (const enemy of scared) this.enemies.splice(this.enemies.indexOf(enemy), 1);
+    return scared;
+  }
+
+  /** Сколько страха добавится в конце этого хода, если враги в опасной зоне выживут; не выше предела. */
+  get threatenedFear(): number {
+    const added = this.enemies.filter(isInDanger).reduce((sum, enemy) => sum + enemyType(enemy).fear, 0);
+    return Math.min(added, FEAR_LIMIT - this.fear);
   }
 
   /**
@@ -119,40 +130,65 @@ export class Battle {
     return this.enemies.find((enemy) => sameCell(enemy.cell, cell));
   }
 
-  /** Куда можно пойти картой движения: клетки в досягаемости, не занятые врагами. */
+  /** Куда можно пойти картой движения: клетки в досягаемости, путь — только по клеткам без врагов. */
   moveTargets(range: number): Cell[] {
-    return cellsInRange(this.ship, range).filter((cell) => !this.enemyAt(cell));
+    return cellsInRange(this.ship, range, (cell) => this.enemyAt(cell) !== undefined);
+  }
+
+  /** Куда корабль может перейти по диагонали: до края поля или до первого врага — сквозь врага не пройти. */
+  diagonalMoveTargets(): Cell[] {
+    return diagonalCells(this.ship, (cell) => this.enemyAt(cell) !== undefined);
   }
 
   /** Клетки перед кораблём вверх по столбцу — до первого врага включительно или до края поля. */
   lineOfFire(): Cell[] {
+    return this.line(this.ship, 'up');
+  }
+
+  /** Враги, которые выстрелят в конце хода (`EnemyType.shoots`), — все, что есть: выстрел идёт до их хода. */
+  get shooters(): Enemy[] {
+    return this.enemies.filter((enemy) => enemyType(enemy).shoots);
+  }
+
+  /**
+   * Линия огня стреляющего врага вниз по его столбцу: клетки до корабля включительно или до края
+   * поля. Пустая, если на пути враг: своих стрелок не задевает и не стреляет вовсе.
+   */
+  enemyFire(shooter: Enemy): Cell[] {
     const cells: Cell[] = [];
-    for (let row = this.ship.row - 1; row >= 0; row--) {
-      const cell = { column: this.ship.column, row };
+    for (let cell = below(shooter.cell); isInside(cell); cell = below(cell)) {
+      if (this.enemyAt(cell)) return [];
+      cells.push(cell);
+      if (sameCell(cell, this.ship)) break;
+    }
+    return cells;
+  }
+
+  /**
+   * Путь пули от клетки `from` (сама она не входит) в сторону `direction` — до первого врага
+   * включительно или до края поля. Пустой, если `from` у края.
+   */
+  line(from: Cell, direction: ShotDirection): Cell[] {
+    const { column: dc, row: dr } = SHOT_STEPS[direction];
+    const cells: Cell[] = [];
+    for (let cell = { column: from.column + dc, row: from.row + dr }; isInside(cell); cell = { column: cell.column + dc, row: cell.row + dr }) {
       cells.push(cell);
       if (this.enemyAt(cell)) break;
     }
     return cells;
   }
 
-  /** Попадание по клетке: враг теряет здоровье и при нуле исчезает. */
-  hit(cell: Cell, damage: number): void {
+  /** Попадание по клетке: враг теряет здоровье и при нуле исчезает. Возвращает убитого. */
+  hit(cell: Cell, damage: number): Enemy | null {
     const enemy = this.enemyAt(cell);
-    if (!enemy) return;
+    if (!enemy) return null;
     enemy.health -= damage;
-    if (enemy.health <= 0) this.enemies.splice(this.enemies.indexOf(enemy), 1);
+    if (enemy.health > 0) return null;
+    this.enemies.splice(this.enemies.indexOf(enemy), 1);
+    return enemy;
   }
 }
 
-/** Враг в опасной зоне — нижних `DANGER_ROWS` рядах. */
-export function isInDanger(enemy: Enemy): boolean {
-  return enemy.cell.row >= ROWS - DANGER_ROWS;
-}
-
-/** Подробное описание врага для блока описания. */
-export function enemyDescription(enemy: Enemy): string {
-  const fear = isInDanger(enemy)
-    ? `IN THE RED ZONE. ADDS ${enemy.fear} FEAR IF IT SURVIVES YOUR TURN.`
-    : `STEPS 1 CELL DOWN EACH TURN. ADDS ${enemy.fear} FEAR FROM THE RED ZONE.`;
-  return `HEALTH ${enemy.health}. ${fear}`;
+function below(cell: Cell): Cell {
+  return { column: cell.column, row: cell.row + 1 };
 }

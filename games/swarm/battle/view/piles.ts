@@ -1,4 +1,4 @@
-import { drawText, measureText, type Color, type FrameBuffer } from 'age';
+import { drawTextCentered, measureText, type Color, type FrameBuffer } from 'age';
 import {
   PILE_BACK_EDGE,
   PILE_BACK_FILL,
@@ -8,7 +8,7 @@ import {
   PILE_FACE_FILL,
   PILE_FACE_TEXT,
   TEXT_LIGHT,
-} from '../palette.ts';
+} from '../../palette.ts';
 
 /** Карта стопки: число карт помещается на ней целиком, даже двузначное. */
 export const PILE_CARD_WIDTH = 15;
@@ -80,6 +80,6 @@ function drawCard(screen: FrameBuffer, x: number, y: number, look: PileLook): vo
 
 function drawNumber(screen: FrameBuffer, x: number, y: number, count: number, color: Color): void {
   const text = String(count);
-  const { width, height } = measureText(text);
-  drawText(screen, x + Math.ceil((PILE_CARD_WIDTH - width) / 2), y + Math.floor((PILE_CARD_HEIGHT - height) / 2) + 1, text, color);
+  const { height } = measureText(text);
+  drawTextCentered(screen, y + Math.floor((PILE_CARD_HEIGHT - height) / 2) + 1, text, color, x, PILE_CARD_WIDTH);
 }

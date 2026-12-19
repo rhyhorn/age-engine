@@ -3,7 +3,7 @@
 // Пишет PNG в games/maw/assets/sprites/. Порядок кадров в листах — как в resources.ts.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { asciiPainter, createImage, setPixel, writePngs } from '../../../tools/pixelart.mjs';
+import { asciiPainter, createImage, recolor, setPixel, withRows, writePngs } from '../../../tools/pixelart.mjs';
 
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'sprites');
 
@@ -416,12 +416,7 @@ function breathe(rows, legRow) {
 
 /** Моргание: цвет глаз `eye` заменяется на `closed`. */
 function blinkEyes(rows, eye, closed) {
-  return rows.map((row) => row.replaceAll(eye, closed));
-}
-
-/** Копия рисунка с заменёнными строками: { номер строки: новая строка }. */
-function withRows(rows, changes) {
-  return rows.map((row, index) => changes[index] ?? row);
+  return recolor(rows, { [eye]: closed });
 }
 
 /** Шипы в figures.png: столбцы каждого из трёх шипов, их остриё и строки, которые они занимают. */

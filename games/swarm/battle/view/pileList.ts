@@ -1,5 +1,5 @@
-import { CHAR_ADVANCE, drawPanel, drawText, measureText, SCREEN_HEIGHT, SCREEN_WIDTH, type FrameBuffer } from 'age';
-import { CARD_NAMES, cardValue, type Card } from '../cards/card.ts';
+import { BUTTON_ICON_SIZE, CHAR_ADVANCE, drawPanel, drawText, drawTextCentered, drawTextRight, measureText, SCREEN_HEIGHT, SCREEN_WIDTH, type FrameBuffer } from 'age';
+import { CARD_NAMES, cardValue, type Card } from '../../cards/card.ts';
 import {
   CARD_EDGE,
   CARD_FILL,
@@ -11,12 +11,10 @@ import {
   SCROLL_TRACK,
   TEXT_DIM,
   TEXT_LIGHT,
-} from '../palette.ts';
-import { drawButtonIcon, ICON_SIZE } from './endTurn.ts';
-import type { Resources } from '../resources.ts';
-import { drawCard } from './hand.ts';
-import { drawInfoText, cardInfo } from './info.ts';
-import { CARD_HEIGHT, CARD_WIDTH } from './layout.ts';
+} from '../../palette.ts';
+import type { Resources } from '../../resources.ts';
+import { CARD_HEIGHT, CARD_WIDTH, drawCard } from '../../ui/cardView.ts';
+import { cardInfo, drawInfoText } from '../../ui/infoText.ts';
 
 export type PileKind = 'draw' | 'discard';
 
@@ -68,16 +66,17 @@ export function drawPileList(screen: FrameBuffer, resources: Resources, state: P
   const title = TITLES[state.pile];
   drawText(screen, X + PADDING + 1, textY, title, CARD_SELECTED);
   drawText(screen, X + PADDING + 1 + measureText(title).width + CHAR_ADVANCE, textY, String(state.cards.length), TEXT_LIGHT);
-  const closeX = X + WIDTH - PADDING - 1 - measureText(CLOSE_LABEL).width;
-  drawText(screen, closeX, textY, CLOSE_LABEL, TEXT_DIM);
-  drawButtonIcon(screen, closeX - 3 - ICON_SIZE, iconY, 'B', false);
+  const closeRight = X + WIDTH - PADDING - 1;
+  drawTextRight(screen, closeRight, textY, CLOSE_LABEL, TEXT_DIM);
+  const closeX = closeRight - measureText(CLOSE_LABEL).width;
+  screen.drawSprite(resources.buttonIcons.B.normal, closeX - 3 - BUTTON_ICON_SIZE, iconY);
   screen.fillRect(X + 2, Y + HEADER_HEIGHT, WIDTH - 4, 1, HAND_EDGE);
 
   drawPanel(screen, DETAIL_X, BODY_Y, DETAIL_WIDTH, BODY_HEIGHT, { borders: [HAND_EDGE], fill: HAND_FILL });
   const card = state.cards[state.selected];
   if (!card) {
     const text = 'EMPTY';
-    drawText(screen, LIST_X + Math.floor((LIST_WIDTH - measureText(text).width) / 2), BODY_Y + 4, text, TEXT_DIM);
+    drawTextCentered(screen, BODY_Y + 4, text, TEXT_DIM, LIST_X, LIST_WIDTH);
     return;
   }
   const last = Math.min(state.cards.length, state.scroll + PILE_LIST_ROWS);
@@ -92,8 +91,8 @@ function drawRow(screen: FrameBuffer, card: Card, y: number, selected: boolean):
   drawPanel(screen, LIST_X, y, ROW_WIDTH, ROW_HEIGHT, { borders: [selected ? CARD_SELECTED : CARD_EDGE], fill: CARD_FILL });
   const textY = y + Math.floor((ROW_HEIGHT - 8) / 2);
   drawText(screen, LIST_X + 5, textY, CARD_NAMES[card.kind], TEXT_LIGHT);
-  const value = String(cardValue(card));
-  drawText(screen, LIST_X + ROW_WIDTH - 5 - measureText(value).width, textY, value, CARD_VALUE);
+  const value = cardValue(card);
+  if (value !== null) drawTextRight(screen, LIST_X + ROW_WIDTH - 5, textY, String(value), CARD_VALUE);
 }
 
 /** Полоса прокрутки: ползунок — видимая часть списка; весь список виден — во всю высоту. */

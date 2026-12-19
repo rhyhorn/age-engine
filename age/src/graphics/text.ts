@@ -101,9 +101,20 @@ function drawGlyph(fb: FrameBuffer, offset: number, x: number, y: number, color:
   }
 }
 
-export function drawTextCentered(fb: FrameBuffer, y: number, text: TextContent, color: Color): void {
-  const { width } = measureText(text);
-  drawText(fb, Math.floor((fb.width - width) / 2), y, text, color);
+export function drawTextCentered(
+  fb: FrameBuffer,
+  y: number,
+  text: TextContent,
+  color: Color,
+  x = 0,
+  width = fb.width,
+): void {
+  drawText(fb, x + Math.floor((width - measureText(text).width) / 2), y, text, color);
+}
+
+/** Текст, правый край которого — `right` (последний пиксель текста — `right - 1`). */
+export function drawTextRight(fb: FrameBuffer, right: number, y: number, text: TextContent, color: Color): void {
+  drawText(fb, right - measureText(text).width, y, text, color);
 }
 
 /** Размер текста в пикселях (для выравнивания). */

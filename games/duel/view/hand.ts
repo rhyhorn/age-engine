@@ -1,4 +1,4 @@
-import { GLYPH_HEIGHT, GridLayout, SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawText, drawTextCentered, measureText, type FrameBuffer, type PanelStyle } from 'age';
+import { GLYPH_HEIGHT, GridLayout, SCREEN_HEIGHT, SCREEN_WIDTH, drawPanel, drawTextCentered, type FrameBuffer, type PanelStyle } from 'age';
 import { cardValue } from '../cards/effects.ts';
 import type { CardInstance } from '../cards/types.ts';
 import { CARD_NAME, CARD_SELECTION, CARD_VALUE, PANEL_BORDER, PANEL_FILL, PANEL_HIGHLIGHT, PANEL_TRIM } from '../palette.ts';
@@ -45,6 +45,6 @@ export function drawHand(
     const value = cardValue(card.def);
     if (value === null) return;
     const text = String(value);
-    drawText(screen, x + Math.floor((frame.width - measureText(text).width) / 2), y + VALUE_TOP, text, CARD_VALUE);
+    drawTextCentered(screen, y + VALUE_TOP, text, CARD_VALUE, x, frame.width);
   });
 }

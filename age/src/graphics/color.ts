@@ -17,3 +17,12 @@ export function rgba(r: number, g: number, b: number, a: number): Color {
 export function alphaOf(color: Color): number {
   return color >>> 24;
 }
+
+export function mixColor(from: Color, to: Color, t: number): Color {
+  const channel = (shift: number): number => {
+    const a = (from >>> shift) & 0xff;
+    const b = (to >>> shift) & 0xff;
+    return Math.round(a + (b - a) * t);
+  };
+  return rgba(channel(0), channel(8), channel(16), channel(24));
+}

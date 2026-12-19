@@ -1,4 +1,4 @@
-import { blink, lerp, type FrameBuffer } from 'age';
+import { animationFrame, blink, drawCorners, lerpPoint, pingPong, type FrameBuffer } from 'age';
 import type { Point } from 'age';
 import type { ItemType } from '../items/items.ts';
 import {
@@ -123,8 +123,7 @@ function figureFrame(
 ) {
   const animation = resources.figureAnimations[figure];
   if (!animation) return resources.figures[figure];
-  const step = Math.floor((ticks + index * FIGURE_PHASE_STEP) / animation.frameDuration);
-  return animation.frames[step % animation.frames.length]!;
+  return animationFrame(animation, ticks + index * FIGURE_PHASE_STEP);
 }
 
 /** Что лежит в клетке: атака врага, что даст предмет, урон ловушки. */
@@ -176,21 +175,7 @@ function drawChoice(screen: FrameBuffer, dungeon: Dungeon, index: number, { icon
  */
 function drawCellCorners(screen: FrameBuffer, index: number): void {
   // По самому краю плитки, толщиной 2 px: значки клетки начинаются с отступом 3 px и не задеваются.
-  const length = 7;
-  const thickness = 2;
-  const left = cellX(index);
-  const top = cellY(index);
-  const right = left + TILE_WIDTH - thickness;
-  const bottom = top + TILE_HEIGHT - thickness;
-  for (const [x, y, alongX, alongY] of [
-    [left, top, left, top],
-    [right, top, right - length + thickness, top],
-    [left, bottom, left, bottom - length + thickness],
-    [right, bottom, right - length + thickness, bottom - length + thickness],
-  ] as const) {
-    screen.fillRect(alongX, y, length, thickness, CELL_CORNER);
-    screen.fillRect(x, alongY, thickness, length, CELL_CORNER);
-  }
+  drawCorners(screen, cellX(index), cellY(index), TILE_WIDTH, TILE_HEIGHT, { color: CELL_CORNER, length: 7, thickness: 2 });
 }
 
 /**
@@ -200,8 +185,7 @@ function drawCellCorners(screen: FrameBuffer, index: number): void {
  */
 function drawPulsingRowFrame(screen: FrameBuffer, row: number, ticks: number): void {
   const last = ROW_PULSE.length - 1;
-  const phase = Math.floor(ticks / ROW_PULSE_STEP_TICKS) % (last * 2);
-  const step = phase <= last ? phase : last * 2 - phase;
+  const step = Math.round(pingPong(ticks, last * 2 * ROW_PULSE_STEP_TICKS) * last);
   drawRowFrame(screen, row, ROW_PULSE[step]!, ROW_PULSE[Math.max(0, step - 2)]!);
   if (step >= last - 1) {
     const y = rowY(row);
@@ -262,8 +246,7 @@ function drawKillPops(screen: FrameBuffer, pops: readonly KillPop[], { icons }: 
 function drawFlight(screen: FrameBuffer, { flight }: BoardViewState, resources: Resources): void {
   if (!flight) return;
   const { item, from, to, progress } = flight;
-  const x = Math.round(lerp(from.x, to.x, progress));
-  const y = Math.round(lerp(from.y, to.y, progress));
+  const { x, y } = lerpPoint(from, to, progress);
   const angle = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90;
-  screen.drawSpriteTransformed(resources.items[item], x, y, { angle, pivotX: FIGURE_SIZE / 2, pivotY: FIGURE_SIZE / 2 });
+  screen.drawSpriteTransformed(resources.items[item], Math.round(x), Math.round(y), { angle, pivotX: FIGURE_SIZE / 2, pivotY: FIGURE_SIZE / 2 });
 }

@@ -2,7 +2,7 @@ import {
   blink,
   easeInOutQuad,
   easeInQuad,
-  lerp,
+  lerpPoint,
   Tween,
   type FrameBuffer,
   type Scene,
@@ -319,7 +319,7 @@ export class DungeonScene implements Scene {
     const isVisible = this.flashTicks === 0 || blink(this.flashTicks, BLINK_PERIOD);
     if (this.walk) {
       const { from, to, progress } = this.walk;
-      return { center: { x: lerp(from.x, to.x, progress.value), y: lerp(from.y, to.y, progress.value) }, isVisible };
+      return { center: lerpPoint(from, to, progress.value), isVisible };
     }
     const { playerIndex } = this.dungeon.board;
     return playerIndex === null ? null : { center: cellCenter(playerIndex), isVisible };

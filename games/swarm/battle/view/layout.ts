@@ -1,5 +1,5 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from 'age';
-import { COLUMNS, ROWS } from '../battle/field.ts';
+import { COLUMNS, ROWS } from '../../field/grid.ts';
 
 export const CELL_SIZE = 20;
 const CELL_GAP = 1;
@@ -26,11 +26,8 @@ export const HAND_HEIGHT = SCREEN_HEIGHT - HAND_Y - MARGIN;
 export const HAND_X = MARGIN;
 export const HAND_WIDTH = SCREEN_WIDTH - MARGIN * 2;
 
-export const CARD_WIDTH = 30;
-export const CARD_HEIGHT = 38;
+/** Зазор между картами в руке; размер карты — `ui/cardView.ts`. */
 export const CARD_GAP = 4;
-/** На сколько поднимается выбранная карта. */
-export const CARD_LIFT = 2;
 
 /** Счётчики в левом верхнем углу (`view/meter.ts`): розыгрыши хода, под ними страх. */
 export const METER_X = HAND_X + 3;
@@ -48,9 +45,13 @@ export const PILE_Y = HAND_Y - 24;
 export const INFO_HEIGHT = PILE_Y - 4 - INFO_Y;
 
 /**
- * Конец хода — в одном ряду со стопкой сброса, по левому краю блока описания, по центру
- * высоты стопки. Ширина: иконка 11, зазор 3, подпись END 17.
+ * Кнопки с удержанием — в ряду стопок, по центру высоты стопки: значок действия 15 у поля,
+ * зазор 2, снаружи иконка кнопки 11; под значком полоса удержания. Одной высоты, поэтому полосы
+ * на одной линии.
  */
-export const END_TURN_WIDTH = 31;
+const HOLD_BUTTON_WIDTH = 11 + 2 + 15;
+export const HOLD_BUTTON_Y = PILE_Y + 4;
+/** Конец хода — справа от поля, по левому краю блока описания: часы, за ними иконка Y. */
 export const END_TURN_X = INFO_X;
-export const END_TURN_Y = PILE_Y + 4;
+/** Пересброс — зеркально концу хода: слева от поля, вплотную к нему. */
+export const REDRAW_X = FIELD_X - 3 - HOLD_BUTTON_WIDTH;

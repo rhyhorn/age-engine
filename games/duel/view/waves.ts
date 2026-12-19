@@ -1,4 +1,4 @@
-import { SCREEN_WIDTH, blink, drawPanel, drawTextCentered, measureText, type FrameBuffer, type PanelStyle } from 'age';
+import { SCREEN_WIDTH, blink, drawCorners, drawPanel, drawTextCentered, measureText, type CornersStyle, type FrameBuffer, type PanelStyle } from 'age';
 import { HUD_TEXT, PANEL_BORDER, PANEL_FILL, PANEL_HIGHLIGHT, PANEL_TRIM, WAVE_TRACK_DOT } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 import type { WaveBannerView } from './EventPlayer.ts';
@@ -8,7 +8,8 @@ const TRACK_TOP = 4;
 const TRACK_GAP = 13;
 const DOTS = [2, 6, 10];
 const BRACKET_PADDING = 2;
-const BRACKET_LENGTH = 3;
+/** Уголки вокруг иконки идущей волны. */
+const BRACKETS: CornersStyle = { color: HUD_TEXT, length: 3 };
 const WAVE_LABEL_GAP = 3;
 
 const BANNER_TOP = 36;
@@ -36,7 +37,10 @@ export function drawWaveTrack(screen: FrameBuffer, resources: Resources, current
     const x = left + i * step;
     const icon = i === waveCount ? exit : i < current ? clearedSkull : skull;
     screen.drawSprite(icon, x, TRACK_TOP);
-    if (i === current) drawBrackets(screen, x, TRACK_TOP, icon.width, icon.height);
+    if (i === current) {
+      const pad = BRACKET_PADDING;
+      drawCorners(screen, x - pad, TRACK_TOP - pad, icon.width + pad * 2, icon.height + pad * 2, BRACKETS);
+    }
     if (i === waveCount) break;
     for (const dot of DOTS) screen.fillRect(x + iconWidth + dot, dotY, 1, 1, WAVE_TRACK_DOT);
   }
@@ -61,18 +65,3 @@ function waveLabel(wave: number, waveCount: number): string {
   return `WAVE ${wave}/${waveCount}`;
 }
 
-// Уголки вокруг иконки: по два отрезка в каждом углу.
-function drawBrackets(screen: FrameBuffer, x: number, y: number, width: number, height: number): void {
-  const left = x - BRACKET_PADDING;
-  const top = y - BRACKET_PADDING;
-  const right = x + width + BRACKET_PADDING - 1;
-  const bottom = y + height + BRACKET_PADDING - 1;
-  for (const cornerX of [left, right]) {
-    for (const cornerY of [top, bottom]) {
-      const towardX = cornerX === left ? cornerX : cornerX - BRACKET_LENGTH + 1;
-      const towardY = cornerY === top ? cornerY : cornerY - BRACKET_LENGTH + 1;
-      screen.fillRect(towardX, cornerY, BRACKET_LENGTH, 1, HUD_TEXT);
-      screen.fillRect(cornerX, towardY, 1, BRACKET_LENGTH, HUD_TEXT);
-    }
-  }
-}

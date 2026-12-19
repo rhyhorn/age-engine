@@ -1,7 +1,13 @@
+import type { Point } from '../math/Point.ts';
 import { linear, type Easing } from './easing.ts';
 
 export function lerp(from: number, to: number, t: number): number {
   return from + (to - from) * t;
+}
+
+/** Точка на отрезке `from` → `to`: `lerp` по каждой координате, без округления. */
+export function lerpPoint(from: Point, to: Point, t: number): Point {
+  return { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t) };
 }
 
 export class Tween {

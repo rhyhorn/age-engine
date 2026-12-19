@@ -32,6 +32,37 @@
 виден браузеру после первого нажатия любой его кнопки на странице — это
 требование браузеров.
 
+## `DPAD`
+
+Четыре направления крестовины одной таблицей — чтобы не писать в каждой
+игре свой список «кнопка → шаг»:
+
+```ts
+type DpadDirection = 'up' | 'down' | 'left' | 'right';
+
+interface DpadEntry {
+  button: ButtonMask;        // Button.Up, Button.Down, ...
+  direction: DpadDirection;  // имя направления
+  dx: number;                // шаг по сетке: -1, 0 или 1
+  dy: number;                // y растёт вниз: вверх — -1
+}
+
+const DPAD: readonly DpadEntry[]; // вверх, вниз, влево, вправо
+```
+
+```ts
+import { DPAD } from 'age';
+
+// курсор по сетке, с повтором при удержании
+for (const { button, dx, dy } of DPAD) {
+  if (input.isRepeated(button)) cursor = { x: cursor.x + dx, y: cursor.y + dy };
+}
+
+// первое нажатое направление (при нескольких сразу — первое по списку)
+const pressed = DPAD.find(({ button }) => input.isPressed(button));
+if (pressed) face(pressed.direction);
+```
+
 ## `Input`
 
 | Метод | Описание |

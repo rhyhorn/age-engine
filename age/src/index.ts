@@ -8,9 +8,9 @@ export {
   slideRight,
   type Transition,
 } from "./core/Transition.ts";
-export { Tween, lerp } from "./animation/Tween.ts";
-export { blink } from "./animation/blink.ts";
-export { SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
+export { Tween, lerp, lerpPoint } from "./animation/Tween.ts";
+export { blink, pingPong } from "./animation/blink.ts";
+export { animationFrame, frameSequence, SpriteAnimator, type SpriteAnimation } from "./animation/SpriteAnimation.ts";
 export {
   CounterEffect,
   DEFAULT_COUNTER_EFFECT_OPTIONS,
@@ -30,11 +30,12 @@ export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export type { Bitmap } from "./graphics/Bitmap.ts";
 export { Sprite, spriteSheet, type SpriteRegion } from "./graphics/Sprite.ts";
 export type { SpriteTransform } from "./graphics/transform.ts";
-export { rgb, rgba, type Color } from "./graphics/color.ts";
+export { mixColor, rgb, rgba, type Color } from "./graphics/color.ts";
 export { SCREEN_WIDTH, SCREEN_HEIGHT } from "./graphics/screen.ts";
 export {
   drawText,
   drawTextCentered,
+  drawTextRight,
   measureText,
   wrapText,
   type RichText,
@@ -45,16 +46,20 @@ export { richText, type RichTextNames } from "./graphics/richText.ts";
 export { CHAR_ADVANCE, GLYPH_HEIGHT, LINE_HEIGHT } from "./graphics/font.ts";
 export {
   Button,
+  DPAD,
   Input,
   REPEAT_DELAY,
   REPEAT_INTERVAL,
   type ButtonMask,
+  type DpadDirection,
+  type DpadEntry,
   type InputState,
 } from "./input/InputState.ts";
 export type { Platform } from "./platform/Platform.ts";
 export type { Rasterizer } from "./graphics/Rasterizer.ts";
 export { Menu, DEFAULT_MENU_STYLE, type MenuItem, type MenuStyle } from "./ui/Menu.ts";
-export { drawPanel, type PanelStyle } from "./ui/Panel.ts";
+export { drawCorners, drawPanel, type CornersStyle, type PanelStyle } from "./ui/Panel.ts";
+export { BUTTON_ICON_SIZE, buttonIcon, type ButtonIconStyle } from "./ui/ButtonIcon.ts";
 export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";

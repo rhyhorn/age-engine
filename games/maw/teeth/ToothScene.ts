@@ -1,18 +1,4 @@
-import {
-  Button,
-  drawPanel,
-  drawText,
-  drawTextCentered,
-  easeInOutQuad,
-  lerp,
-  measureText,
-  Tween,
-  type Color,
-  type FrameBuffer,
-  type PanelStyle,
-  type Scene,
-  type SceneContext,
-} from 'age';
+import { Button, drawPanel, drawText, drawTextCentered, drawTextRight, easeInOutQuad, lerpPoint, Tween, type FrameBuffer, type PanelStyle, type Scene, type SceneContext } from 'age';
 import { MODIFIER_ICONS } from '../hud/book.ts';
 import type { Point } from 'age';
 import { drawDottedFrame } from '../ui/frames.ts';
@@ -213,7 +199,7 @@ export class ToothScene implements Scene {
     }
     const { name } = this.offers[index]!;
     const isPassed = this.chosen !== null && !isChosen;
-    this.drawCentered(screen, x + CARD_WIDTH / 2, NAME_Y, name, isPassed ? TEXT_DIM : TEXT_LIGHT);
+    drawTextCentered(screen, NAME_Y, name, isPassed ? TEXT_DIM : TEXT_LIGHT, x, CARD_WIDTH);
   }
 
   /** Свойства зуба: усиления в золотой пунктирной рамке, ослабления — в красной. */
@@ -237,7 +223,7 @@ export class ToothScene implements Scene {
     const left = BOARD_X + 8;
     screen.drawSprite(icon, left, y + 1);
     drawText(screen, left + icon.width + 4, y, label, PREVIEW_TEXT);
-    drawText(screen, BOARD_X + BOARD_WIDTH - 8 - measureText(value).width, y, value, TEXT_LIGHT);
+    drawTextRight(screen, BOARD_X + BOARD_WIDTH - 8, y, value, TEXT_LIGHT);
   }
 
   /** Летящий зуб — маленький, как во рту; в нижнюю челюсть он прилетает перевёрнутым. */
@@ -246,14 +232,9 @@ export class ToothScene implements Scene {
     const { slot, from, progress } = this.flight;
     const to = mouthSlotCenter(slot);
     const { tooth } = this.resources;
-    const x = Math.round(lerp(from.x, to.x, progress.value));
-    const y = Math.round(lerp(from.y, to.y, progress.value));
+    const { x, y } = lerpPoint(from, to, progress.value);
     const angle = slot < this.run.mouth.length / 2 ? 0 : Math.round(180 * progress.value);
-    screen.drawSpriteTransformed(tooth, x, y, { angle, pivotX: tooth.width / 2, pivotY: tooth.height / 2 });
-  }
-
-  private drawCentered(screen: FrameBuffer, centerX: number, y: number, text: string, color: Color): void {
-    drawText(screen, Math.round(centerX - measureText(text).width / 2), y, text, color);
+    screen.drawSpriteTransformed(tooth, Math.round(x), Math.round(y), { angle, pivotX: tooth.width / 2, pivotY: tooth.height / 2 });
   }
 }
 

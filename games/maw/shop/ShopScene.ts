@@ -1,18 +1,4 @@
-import {
-  Button,
-  drawPanel,
-  drawText,
-  drawTextCentered,
-  easeInOutQuad,
-  lerp,
-  measureText,
-  Tween,
-  type Color,
-  type FrameBuffer,
-  type PanelStyle,
-  type Scene,
-  type SceneContext,
-} from 'age';
+import { Button, drawPanel, drawText, drawTextCentered, easeInOutQuad, lerpPoint, measureText, Tween, type FrameBuffer, type PanelStyle, type Scene, type SceneContext } from 'age';
 import type { Point } from 'age';
 import { drawDottedFrame } from '../ui/frames.ts';
 import { HeroCounters } from '../hud/heroCounters.ts';
@@ -182,7 +168,7 @@ export class ShopScene implements Scene {
     drawPanel(screen, x, y, CARD_WIDTH, CARD_HEIGHT, style);
 
     if (status === 'sold') {
-      this.drawCentered(screen, x + CARD_WIDTH / 2, y + 21, 'SOLD', TEXT_DIM);
+      drawTextCentered(screen, y + 21, 'SOLD', TEXT_DIM, x, CARD_WIDTH);
       return;
     }
     const item = this.shop.offers[index]!;
@@ -201,23 +187,17 @@ export class ShopScene implements Scene {
     const status = this.shop.status(index, this.run.hero);
     const item = this.shop.offers[index]!;
     drawDottedFrame(screen, BOARD_X, PREVIEW_Y, BOARD_WIDTH, PREVIEW_HEIGHT, SHOP_GOLD);
-    const center = BOARD_X + BOARD_WIDTH / 2;
-    this.drawCentered(screen, center, PREVIEW_Y + 10, ITEMS[item].name, SHOP_GOLD);
-    this.drawCentered(screen, center, PREVIEW_Y + 24, ITEMS[item].description, PREVIEW_TEXT);
+    drawTextCentered(screen, PREVIEW_Y + 10, ITEMS[item].name, SHOP_GOLD, BOARD_X, BOARD_WIDTH);
+    drawTextCentered(screen, PREVIEW_Y + 24, ITEMS[item].description, PREVIEW_TEXT, BOARD_X, BOARD_WIDTH);
     const note = STATUS_NOTES[status];
-    if (note !== null) this.drawCentered(screen, center, PREVIEW_Y + 40, note, NOTE_TEXT);
+    if (note !== null) drawTextCentered(screen, PREVIEW_Y + 40, note, NOTE_TEXT, BOARD_X, BOARD_WIDTH);
   }
 
   private drawDeliveries(screen: FrameBuffer): void {
     for (const { item, slot, from, progress } of this.deliveries) {
       const to = slotCenter(slot);
-      const x = lerp(from.x, to.x, progress.value);
-      const y = lerp(from.y, to.y, progress.value);
+      const { x, y } = lerpPoint(from, to, progress.value);
       screen.drawSprite(this.resources.items[item], Math.round(x - ITEM_SIZE / 2), Math.round(y - ITEM_SIZE / 2));
     }
-  }
-
-  private drawCentered(screen: FrameBuffer, centerX: number, y: number, text: string, color: Color): void {
-    drawText(screen, Math.round(centerX - measureText(text).width / 2), y, text, color);
   }
 }

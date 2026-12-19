@@ -1,14 +1,14 @@
 import {
   Button,
   CHAR_ADVANCE,
+  DPAD,
   drawText,
+  drawTextRight,
   easeInOutQuad,
   easeOutQuad,
   linear,
-  measureText,
   REPEAT_INTERVAL,
   Tween,
-  type ButtonMask,
   type Easing,
   type FrameBuffer,
   type Input,
@@ -65,13 +65,6 @@ interface MoveAnimation {
 }
 
 type Mode = 'playing' | 'paused' | 'won';
-
-const DIRECTIONS: readonly (readonly [ButtonMask, Direction])[] = [
-  [Button.Up, { dx: 0, dy: -1 }],
-  [Button.Down, { dx: 0, dy: 1 }],
-  [Button.Left, { dx: -1, dy: 0 }],
-  [Button.Right, { dx: 1, dy: 0 }],
-];
 
 export class LevelScene implements Scene {
   private readonly resources: Resources;
@@ -160,15 +153,15 @@ export class LevelScene implements Scene {
       return;
     }
     // При нескольких направлениях сразу берётся первое по списку.
-    const pressed = DIRECTIONS.find(([button]) => input.isPressed(button));
-    if (pressed) this.queuedStep = pressed[1];
+    const pressed = DPAD.find(({ button }) => input.isPressed(button));
+    if (pressed) this.queuedStep = pressed;
     if (this.isAnimating()) return;
 
     // Шаги разной длины (с ящиком и без), поэтому вместо автоповтора с
     // фиксированным интервалом: шаг закончился, а кнопку держат дольше
     // HOLD_DELAY — сразу следующий шаг, без остановки между клетками.
-    const held = DIRECTIONS.find(([button]) => input.heldTicks(button) >= HOLD_DELAY);
-    const step = this.queuedStep ?? held?.[1];
+    const held = DPAD.find(({ button }) => input.heldTicks(button) >= HOLD_DELAY);
+    const step = this.queuedStep ?? held;
     // Продолжение ходьбы без остановки: шаг по удержанию сразу после шага без
     // ящика. Во всех остальных случаях игрок трогается с места.
     const keepsWalking =
@@ -227,9 +220,9 @@ export class LevelScene implements Scene {
   // упирается руками, хотя хода нет.
   private isPushingAgainstObstacle(input: Input): boolean {
     if (this.mode !== 'playing') return false;
-    const entry = DIRECTIONS.find(([, direction]) => facingOf(direction) === this.facing);
-    if (!entry || !input.isDown(entry[0])) return false;
-    return !this.board.canMove(entry[1]);
+    const entry = DPAD.find(({ direction }) => direction === this.facing);
+    if (!entry || !input.isDown(entry.button)) return false;
+    return !this.board.canMove(entry);
   }
 
   private isAnimating(): boolean {
@@ -315,6 +308,6 @@ export class LevelScene implements Scene {
     drawText(screen, x, HUD_TEXT_Y, label, HUD_LABEL);
     const text = String(value);
     const right = x + 8 * TILE_SIZE - CHAR_ADVANCE;
-    drawText(screen, right - measureText(text).width, HUD_TEXT_Y, text, HUD_VALUE);
+    drawTextRight(screen, right, HUD_TEXT_Y, text, HUD_VALUE);
   }
 }

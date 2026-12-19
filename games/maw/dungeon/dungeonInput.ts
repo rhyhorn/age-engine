@@ -1,4 +1,4 @@
-import { Button, type ButtonMask, type Input } from 'age';
+import { Button, DPAD, type Input } from 'age';
 import { INVENTORY_COLUMNS } from '../hud/inventoryPanel.ts';
 import { PER_JAW } from '../hud/mouthPanel.ts';
 import { getItemAim, MAX_INVENTORY_SIZE } from '../items/items.ts';
@@ -28,13 +28,6 @@ export interface CursorActions {
   /** Бросить предмет в клетку врага (копьё, стрела): сработает, когда долетит. */
   throwItem(slot: number, target: number): void;
 }
-
-const AIM_DIRECTIONS: readonly (readonly [ButtonMask, number, number])[] = [
-  [Button.Up, 0, -1],
-  [Button.Down, 0, 1],
-  [Button.Left, -1, 0],
-  [Button.Right, 1, 0],
-];
 
 /**
  * Курсор боя: где он стоит и как ходит крестовиной между полем, дверью, инвентарём, ртом и
@@ -210,7 +203,7 @@ export class DungeonCursor {
   /** Прицел стрелы: крестовина — ближайший враг в эту сторону, A — выстрел, B — назад. */
   private handleAimEnemy(input: Input, slot: number, cell: number): void {
     let target = cell;
-    for (const [button, dx, dy] of AIM_DIRECTIONS) {
+    for (const { button, dx, dy } of DPAD) {
       if (!input.isRepeated(button)) continue;
       target = this.nearestEnemy(target, dx, dy) ?? target;
     }

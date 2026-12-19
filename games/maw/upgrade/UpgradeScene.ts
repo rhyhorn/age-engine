@@ -1,12 +1,4 @@
-import {
-  Button,
-  drawText,
-  drawTextCentered,
-  measureText,
-  type FrameBuffer,
-  type Scene,
-  type SceneContext,
-} from 'age';
+import { Button, drawTextCentered, type FrameBuffer, type Scene, type SceneContext } from 'age';
 import type { Point } from 'age';
 import type { AttackKind } from '../dungeon/enemies.ts';
 import { HeroCounters } from '../hud/heroCounters.ts';
@@ -142,10 +134,8 @@ export class UpgradeScene implements Scene {
 
     // Выбранный дар улетел к счётчику — на алтаре остаётся только надпись.
     if (this.chosen === null) screen.drawSprite(gifts[option.kind], x + (ALTAR_WIDTH - GIFT_SIZE) / 2, GIFT_Y);
-    const center = x + ALTAR_WIDTH / 2;
-    const amount = `+${UPGRADE_AMOUNT}`;
-    drawText(screen, center - Math.floor(measureText(amount).width / 2), GIFT_Y + 26, amount, isPassed ? TEXT_DIM : option.color);
-    drawText(screen, center - Math.floor(measureText(option.name).width / 2), GIFT_Y + 40, option.name, isPassed ? TEXT_DIM : TEXT_LIGHT);
+    drawTextCentered(screen, GIFT_Y + 26, `+${UPGRADE_AMOUNT}`, isPassed ? TEXT_DIM : option.color, x, ALTAR_WIDTH);
+    drawTextCentered(screen, GIFT_Y + 40, option.name, isPassed ? TEXT_DIM : TEXT_LIGHT, x, ALTAR_WIDTH);
   }
 }
 

@@ -16,10 +16,11 @@ export const FIRE_CURSOR = rgb(255, 170, 60);
 /** Курсор осмотра поля. */
 export const INSPECT_CURSOR = rgb(230, 236, 255);
 
-export const SHIP = rgb(120, 220, 255);
-export const ENEMY = rgb(220, 70, 90);
-export const ENEMY_EYE = rgb(255, 230, 160);
 export const BULLET = rgb(255, 240, 170);
+/** Выстрел стрелка и, при осмотре стрелка, его линия огня. */
+export const ENEMY_BULLET = rgb(235, 140, 255);
+export const THREAT_FILL = rgb(58, 24, 74);
+export const THREAT_CURSOR = rgb(235, 140, 255);
 
 export const HAND_FILL = rgb(14, 15, 28);
 export const HAND_EDGE = rgb(52, 62, 110);

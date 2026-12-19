@@ -20,6 +20,24 @@ export const Button = {
 
 export type ButtonMask = number;
 
+export type DpadDirection = 'up' | 'down' | 'left' | 'right';
+
+/** Направление крестовины: кнопка, имя и шаг по сетке (y растёт вниз). */
+export interface DpadEntry {
+  readonly button: ButtonMask;
+  readonly direction: DpadDirection;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** Четыре направления крестовины в порядке вверх, вниз, влево, вправо. */
+export const DPAD: readonly DpadEntry[] = [
+  { button: Button.Up, direction: 'up', dx: 0, dy: -1 },
+  { button: Button.Down, direction: 'down', dx: 0, dy: 1 },
+  { button: Button.Left, direction: 'left', dx: -1, dy: 0 },
+  { button: Button.Right, direction: 'right', dx: 1, dy: 0 },
+];
+
 /** Снимок состояния ввода, который платформа отдаёт раз в шаг. */
 export interface InputState {
   /** Нажатые сейчас кнопки. */

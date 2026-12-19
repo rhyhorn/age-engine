@@ -1,4 +1,4 @@
-import { Button, SCREEN_WIDTH, clamp, drawText, measureText, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
+import { Button, SCREEN_WIDTH, clamp, drawTextRight, slideLeft, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
 import { chooseEnemyAction, type EnemyState } from '../ai/enemy.ts';
 import { Battle } from '../battle/Battle.ts';
 import type { Fighter } from '../battle/fighter.ts';
@@ -292,7 +292,7 @@ export class ArenaScene implements Scene {
     if (banner) drawWaveBanner(screen, banner, this.ticks);
     const stats = [`ROOM ${this.room}`, `TURN ${battle.turnCount}`];
     stats.forEach((line, i) => {
-      drawText(screen, STATS_RIGHT - measureText(line).width, STATS_TOP + i * STATS_LINE, line, HUD_TEXT);
+      drawTextRight(screen, STATS_RIGHT, STATS_TOP + i * STATS_LINE, line, HUD_TEXT);
     });
   }
 

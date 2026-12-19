@@ -1,5 +1,5 @@
 import type { Random } from 'age';
-import type { Card } from './card.ts';
+import { leavesOnPlay, type Card } from './card.ts';
 
 /** Сколько карт добирается в руку. */
 export const HAND_SIZE = 5;
@@ -40,9 +40,21 @@ export class Deck {
     return this.discardPile.length;
   }
 
-  /** Добрать руку до `HAND_SIZE`. Когда добор кончается, в него замешивается сброс. */
+  /** Добрать руку до `HAND_SIZE`. */
   drawHand(): void {
-    while (this.handCards.length < HAND_SIZE) {
+    this.draw(HAND_SIZE - this.handCards.length);
+  }
+
+  /** Пересброс: вся рука уходит в сброс, вместо неё добирается столько же карт. */
+  redrawHand(): void {
+    const count = this.handCards.length;
+    this.discardHand();
+    this.draw(count);
+  }
+
+  /** Взять `count` карт в руку. Когда добор кончается, в него замешивается сброс. */
+  private draw(count: number): void {
+    for (let i = 0; i < count; i++) {
       if (this.drawPile.length === 0) {
         if (this.discardPile.length === 0) return;
         this.drawPile.push(...this.random.shuffle(this.discardPile.splice(0)));
@@ -56,11 +68,16 @@ export class Deck {
     this.discardPile.push(...this.handCards.splice(0));
   }
 
-  /** Сыграть карту из руки: она уходит в сброс. */
+  /** Сыграть карту из руки: она уходит в сброс, а карта повреждения — из колоды насовсем. */
   play(index: number): Card {
     const [card] = this.handCards.splice(index, 1);
     if (!card) throw new Error(`В руке нет карты ${index}`);
-    this.discardPile.push(card);
+    if (!leavesOnPlay(card)) this.discardPile.push(card);
     return card;
+  }
+
+  /** Новая карта прямо в сброс — так в колоду попадает повреждение. */
+  addToDiscard(card: Card): void {
+    this.discardPile.push(card);
   }
 }

@@ -1,4 +1,4 @@
-import { drawPanel, drawText, measureText, type FrameBuffer, type PanelStyle } from 'age';
+import { drawPanel, drawTextCentered, type FrameBuffer, type PanelStyle } from 'age';
 import type { Point } from 'age';
 import type { Hero } from '../hero/hero.ts';
 import { ITEMS, MAX_INVENTORY_SIZE } from '../items/items.ts';
@@ -99,6 +99,5 @@ export function drawInventory(screen: FrameBuffer, view: InventoryView, { items 
   const item = slot === null ? null : view.hero.itemAt(slot);
   if (slot === null || item === null) return;
   const { name } = ITEMS[item];
-  const x = Math.floor((SIDEBAR_WIDTH - measureText(name).width) / 2);
-  drawText(screen, x, LABEL_Y, name, view.canUse(slot) ? TEXT_LIGHT : TEXT_DIM);
+  drawTextCentered(screen, LABEL_Y, name, view.canUse(slot) ? TEXT_LIGHT : TEXT_DIM, 0, SIDEBAR_WIDTH);
 }

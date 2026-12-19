@@ -1,12 +1,4 @@
-import {
-  drawPanel,
-  drawText,
-  measureText,
-  SCREEN_HEIGHT,
-  type FrameBuffer,
-  type PanelStyle,
-  type Sprite,
-} from 'age';
+import { drawPanel, drawTextCentered, SCREEN_HEIGHT, type FrameBuffer, type PanelStyle, type Sprite } from 'age';
 import { SIDEBAR_WIDTH } from '../ui/layout.ts';
 import { formatModifier, type Modifier, type Modifiers } from '../teeth/modifiers.ts';
 import {
@@ -70,8 +62,7 @@ function drawCell(
   isNeutral: boolean,
 ): void {
   screen.drawSprite(icon, pageX + Math.floor((PAGE_WIDTH - icon.width) / 2), y);
-  const textX = pageX + Math.floor((PAGE_WIDTH - measureText(value).width) / 2);
-  drawText(screen, textX, y + ICON_SIZE + 2, value, isNeutral ? BOOK_TEXT_ZERO : BOOK_TEXT);
+  drawTextCentered(screen, y + ICON_SIZE + 2, value, isNeutral ? BOOK_TEXT_ZERO : BOOK_TEXT, pageX, PAGE_WIDTH);
 }
 
 /**

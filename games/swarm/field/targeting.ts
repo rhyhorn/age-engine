@@ -1,4 +1,4 @@
-import type { Cell } from './field.ts';
+import type { Cell } from './grid.ts';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 

@@ -1,4 +1,4 @@
-import { blink, drawPanel, drawText, measureText, SCREEN_HEIGHT, type Color, type FrameBuffer, type PanelStyle, type Sprite } from 'age';
+import { blink, drawPanel, drawText, drawTextCentered, measureText, SCREEN_HEIGHT, type Color, type FrameBuffer, type PanelStyle, type Sprite } from 'age';
 import type { CounterChange, CounterEffect } from 'age';
 import type { HeroCounters } from './heroCounters.ts';
 import type { Hero } from '../hero/hero.ts';
@@ -126,8 +126,7 @@ function drawCounter(
 }
 
 function drawCentered(screen: FrameBuffer, y: number, text: string, color: Color): void {
-  const x = RIGHT_SIDEBAR_X + Math.floor((SIDEBAR_WIDTH - measureText(text).width) / 2);
-  drawText(screen, x, y, text, color);
+  drawTextCentered(screen, y, text, color, RIGHT_SIDEBAR_X, SIDEBAR_WIDTH);
 }
 
 /**
