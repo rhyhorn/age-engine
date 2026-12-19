@@ -1,0 +1,24 @@
+import { rgb } from 'age';
+
+export const SKY_TOP = rgb(14, 12, 34);
+export const SKY_BOTTOM = rgb(92, 44, 78);
+export const STAR = rgb(190, 180, 210);
+export const STAR_DIM = rgb(96, 84, 130);
+export const HILLS_FAR = rgb(58, 32, 64);
+export const HILLS_NEAR = rgb(40, 24, 50);
+export const GROUND_EDGE = rgb(146, 92, 74);
+export const GROUND = rgb(74, 46, 50);
+export const GROUND_DEEP = rgb(46, 30, 40);
+export const STONE = rgb(98, 64, 62);
+export const RAIL = rgb(206, 214, 224);
+export const RAIL_SHADE = rgb(92, 102, 124);
+export const GLASS_TOP = rgb(64, 138, 150);
+export const GLASS_BOTTOM = rgb(28, 60, 86);
+export const GLASS_SHINE = rgb(140, 208, 208);
+export const PLINTH = rgb(120, 128, 146);
+export const PLINTH_SHADE = rgb(70, 76, 96);
+export const LAMP = rgb(255, 190, 90);
+export const LASER_GLOW = rgb(214, 48, 72);
+export const LASER = rgb(255, 136, 96);
+export const LASER_CORE = rgb(255, 246, 214);
+export const TEXT_DIM = rgb(180, 146, 140);
