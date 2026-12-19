@@ -1,4 +1,4 @@
-import type { FrameBuffer, Point } from 'age';
+import { directionTo, distance, type FrameBuffer, type Point } from 'age';
 import { DOME_CENTER, DOME_RADIUS } from './dome.ts';
 import type { View } from './View.ts';
 
@@ -11,10 +11,8 @@ export class Shot {
   private distance: number;
 
   constructor(from: Point) {
-    const dx = from.x - DOME_CENTER.x;
-    const dy = from.y - DOME_CENTER.y;
-    this.distance = Math.sqrt(dx * dx + dy * dy);
-    this.direction = { x: dx / this.distance, y: dy / this.distance };
+    this.distance = distance(DOME_CENTER, from);
+    this.direction = directionTo(DOME_CENTER, from);
   }
 
   get position(): Point {

@@ -38,6 +38,9 @@ export const DPAD: readonly DpadEntry[] = [
   { button: Button.Right, direction: 'right', dx: 1, dy: 0 },
 ];
 
+/** Множитель скорости по каждой оси при движении наискосок: 1/√2. */
+export const DIAGONAL = Math.SQRT1_2;
+
 /** Снимок состояния ввода, который платформа отдаёт раз в шаг. */
 export interface InputState {
   /** Нажатые сейчас кнопки. */
@@ -78,6 +81,11 @@ export class Input {
 
   isDown(button: ButtonMask): boolean {
     return (this.current & button) !== 0;
+  }
+
+  /** Направление по паре кнопок: -1, 1 или 0, если не нажата ни одна или нажаты обе. */
+  axis(negative: ButtonMask, positive: ButtonMask): number {
+    return Number(this.isDown(positive)) - Number(this.isDown(negative));
   }
 
   isPressed(button: ButtonMask): boolean {

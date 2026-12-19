@@ -68,16 +68,31 @@ if (pressed) face(pressed.direction);
 | Метод | Описание |
 |-------|----------|
 | `isDown(button)` | Кнопка удерживается на этом шаге. Для плавного движения, стрельбы очередью. |
+| `axis(negative, positive)` | Направление по паре кнопок: `-1` — удерживается первая, `1` — вторая, `0` — ни одной или обе сразу. Для [свободного движения](#свободное-движение). |
 | `isPressed(button)` | Кнопку нажали именно на этом шаге (на предыдущем она была отпущена). Для одиночных действий: подтверждение, прыжок. |
 | `heldTicks(button)` | Сколько шагов подряд кнопка удерживается, включая текущий: `1` в шаге нажатия, `0` — отпущена. Чтобы отличить короткое нажатие от удержания. |
 | `isRepeated(button, delay?, interval?)` | Как у клавиатуры при удержании: срабатывает в момент нажатия, затем, если кнопку держат дольше `delay` шагов, — каждые `interval` шагов. Для движения по клеткам и листания меню. |
 
 ```ts
 update({ input }) {
-  if (input.isDown(Button.Left)) player.x -= 1;
-  if (input.isDown(Button.Right)) player.x += 1;
+  player.x += input.axis(Button.Left, Button.Right);
   if (input.isPressed(Button.A)) player.jump();
 }
+```
+
+### Свободное движение
+
+`DIAGONAL` — множитель скорости по каждой оси при движении наискосок (1/√2).
+Без него по диагонали игрок двигался бы в 1,4 раза быстрее, чем по прямой.
+
+```ts
+import { Button, DIAGONAL } from 'age';
+
+const dx = input.axis(Button.Left, Button.Right);
+const dy = input.axis(Button.Up, Button.Down);
+const speed = dx !== 0 && dy !== 0 ? SPEED * DIAGONAL : SPEED;
+player.x += dx * speed;
+player.y += dy * speed;
 ```
 
 ### Повтор при удержании

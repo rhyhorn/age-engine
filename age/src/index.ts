@@ -47,6 +47,7 @@ export { richText, type RichTextNames } from "./graphics/richText.ts";
 export { CHAR_ADVANCE, GLYPH_HEIGHT, LINE_HEIGHT } from "./graphics/font.ts";
 export {
   Button,
+  DIAGONAL,
   DPAD,
   Input,
   REPEAT_DELAY,
@@ -71,3 +72,5 @@ export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";
 export type { Point } from "./math/Point.ts";
+export { contains, overlaps, type Rect } from "./math/Rect.ts";
+export { directionTo, distance } from "./math/vector.ts";

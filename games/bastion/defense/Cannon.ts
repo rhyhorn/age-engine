@@ -41,7 +41,7 @@ export class Cannon {
     if (this.fireDelay > 0) this.fireDelay--;
     this.firing = this.fireDelay === 0 && input.isDown(Button.A);
 
-    const direction = Number(input.isDown(Button.Right)) - Number(input.isDown(Button.Left));
+    const direction = input.axis(Button.Left, Button.Right);
     const maxSpeed = BASE_SPEED * this.upgrades.factor('cannonSpeed');
     const acceleration = maxSpeed / ACCELERATION_TICKS;
     this.speed += clamp(direction * maxSpeed - this.speed, -acceleration, acceleration);

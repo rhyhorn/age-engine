@@ -56,3 +56,49 @@ interface Point {
 
 Точка: координаты на экране или где угодно ещё. Тип для параметров вроде
 «откуда вылетает» и «куда летит» (см. [`CounterEffect`](animation.md#countereffect)).
+
+## `distance` и `directionTo`
+
+```ts
+distance(from: Point, to: Point): number
+directionTo(from: Point, to: Point): Point
+```
+
+`distance` — расстояние между точками. `directionTo` — вектор длины 1 от
+`from` к `to`: умножьте его на скорость, и снаряд полетит к цели одинаково
+быстро под любым углом.
+
+```ts
+const direction = directionTo(enemy.center, player.center);
+bullet.vx = direction.x * BULLET_SPEED;
+bullet.vy = direction.y * BULLET_SPEED;
+```
+
+Если точки совпадают, направления нет и `directionTo` возвращает `(0, 0)`.
+Снаряд с такой скоростью останется на месте, поэтому этот случай
+проверяйте отдельно, если он возможен.
+
+## `Rect`, `overlaps`, `contains`
+
+```ts
+interface Rect {
+  readonly x: number;      // левый верхний угол
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+overlaps(a: Rect, b: Rect): boolean
+contains(outer: Rect, inner: Rect): boolean
+```
+
+Прямоугольник и проверки столкновений. Координаты могут быть дробными.
+
+- `overlaps` — пересекаются ли прямоугольники. Касание краями
+  пересечением не считается.
+- `contains` — лежит ли `inner` целиком внутри `outer`. Края могут совпадать.
+
+```ts
+if (overlaps(bullet.bounds, player.bounds)) player.hit();
+if (!contains(ROOM, bullet.bounds)) bullet.alive = false; // вылетел за стену
+```

@@ -1,4 +1,4 @@
-import type { FrameBuffer, Point } from 'age';
+import { distance, type FrameBuffer, type Point } from 'age';
 import type { View } from '../defense/View.ts';
 import { ROPE } from '../palette.ts';
 import type { Resources } from '../resources.ts';
@@ -177,10 +177,6 @@ function pathLength(start: Point, path: readonly Point[]): number {
     from = to;
   }
   return length;
-}
-
-function distance(a: Point, b: Point): number {
-  return Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
 }
 
 function drawRope(screen: FrameBuffer, view: View, from: Point, to: Point): void {

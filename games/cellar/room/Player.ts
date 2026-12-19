@@ -1,13 +1,13 @@
-import { Button, DPAD, blink, type DpadDirection, type DpadEntry, type FrameBuffer, type Input } from 'age';
+import {
+  Button, DIAGONAL, DPAD, blink, contains, type DpadDirection, type DpadEntry, type FrameBuffer, type Input, type Point, type Rect,
+} from 'age';
 import { PLAYER, PLAYER_EYE, TEAR } from '../palette.ts';
-import { fillDisc } from './disc.ts';
-import { contains, doorLane, INNER, type Rect } from './geometry.ts';
+import { doorLane, INNER } from './geometry.ts';
 import { Projectile } from './Projectile.ts';
 
 export const PLAYER_SIZE = 12;
 export const PLAYER_MAX_HP = 6;
 const SPEED = 1.5;
-const DIAGONAL = Math.SQRT1_2;
 const FIRE_COOLDOWN = 18;
 const TEAR_SPEED = 3;
 const TEAR_LIFE = 50;
@@ -35,7 +35,7 @@ export class Player {
   }
 
   get bounds(): Rect {
-    return { x: this.x, y: this.y, w: PLAYER_SIZE, h: PLAYER_SIZE };
+    return { x: this.x, y: this.y, width: PLAYER_SIZE, height: PLAYER_SIZE };
   }
 
   get centerX(): number {
@@ -46,20 +46,18 @@ export class Player {
     return this.y + PLAYER_SIZE / 2;
   }
 
+  get center(): Point {
+    return { x: this.centerX, y: this.centerY };
+  }
+
   get dead(): boolean {
     return this.hp <= 0;
   }
 
   /** Двигает игрока; openDoors — стороны, через которые можно выйти. */
   update(input: Input, openDoors: readonly DpadDirection[], tears: Projectile[]): void {
-    let dx = 0;
-    let dy = 0;
-    for (const dir of DPAD) {
-      if (input.isDown(dir.button)) {
-        dx += dir.dx;
-        dy += dir.dy;
-      }
-    }
+    const dx = input.axis(Button.Left, Button.Right);
+    const dy = input.axis(Button.Up, Button.Down);
     const speed = dx !== 0 && dy !== 0 ? SPEED * DIAGONAL : SPEED;
     this.moveAxis(dx * speed, 0, openDoors);
     this.moveAxis(0, dy * speed, openDoors);
@@ -98,7 +96,7 @@ export class Player {
     const r = PLAYER_SIZE / 2;
     const cx = this.x + r;
     const cy = this.y + r;
-    fillDisc(screen, cx, cy, r - 1, PLAYER);
+    screen.fillCircle(cx, cy, r - 1, PLAYER);
     // Глаза смотрят туда, куда стреляет игрок, а если не стреляет — куда идёт.
     const ex = cx + this.facing.dx * 3;
     const ey = cy + this.facing.dy * 3;
@@ -110,7 +108,7 @@ export class Player {
 
   private moveAxis(dx: number, dy: number, openDoors: readonly DpadDirection[]): void {
     if (dx === 0 && dy === 0) return;
-    const next = { x: this.x + dx, y: this.y + dy, w: PLAYER_SIZE, h: PLAYER_SIZE };
+    const next = { x: this.x + dx, y: this.y + dy, width: PLAYER_SIZE, height: PLAYER_SIZE };
     if (this.walkable(next, openDoors)) {
       this.x = next.x;
       this.y = next.y;
@@ -126,14 +124,14 @@ export class Player {
     if (!dir || !openDoors.includes(dir.direction)) return;
     const lane = doorLane(dir.direction);
     const alongX = dir.dy !== 0;
-    const laneCenter = alongX ? lane.x + lane.w / 2 : lane.y + lane.h / 2;
+    const laneCenter = alongX ? lane.x + lane.width / 2 : lane.y + lane.height / 2;
     const own = alongX ? this.centerX : this.centerY;
-    const reach = (alongX ? lane.w : lane.h) / 2 + PLAYER_SIZE / 2;
+    const reach = (alongX ? lane.width : lane.height) / 2 + PLAYER_SIZE / 2;
     if (Math.abs(laneCenter - own) >= reach) return;
     const step = Math.sign(laneCenter - own) * Math.min(SPEED, Math.abs(laneCenter - own));
     const next = alongX
-      ? { x: this.x + step, y: this.y, w: PLAYER_SIZE, h: PLAYER_SIZE }
-      : { x: this.x, y: this.y + step, w: PLAYER_SIZE, h: PLAYER_SIZE };
+      ? { x: this.x + step, y: this.y, width: PLAYER_SIZE, height: PLAYER_SIZE }
+      : { x: this.x, y: this.y + step, width: PLAYER_SIZE, height: PLAYER_SIZE };
     if (this.walkable(next, openDoors)) {
       this.x = next.x;
       this.y = next.y;

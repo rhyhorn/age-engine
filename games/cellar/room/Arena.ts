@@ -1,8 +1,8 @@
-import { DPAD, type DpadDirection, type DpadEntry, type FrameBuffer, type Input, type Random } from 'age';
+import { DPAD, overlaps, type DpadDirection, type DpadEntry, type FrameBuffer, type Input, type Random } from 'age';
 import type { DungeonMap, Room } from '../dungeon/map.ts';
 import { drawRoom } from './drawRoom.ts';
 import { Enemy } from './Enemy.ts';
-import { entryPoint, exitedThrough, INNER, overlaps } from './geometry.ts';
+import { entryPoint, exitedThrough, INNER } from './geometry.ts';
 import { Player, PLAYER_SIZE } from './Player.ts';
 import type { Projectile } from './Projectile.ts';
 
@@ -36,7 +36,7 @@ export class Arena {
     const openDoors = this.locked ? [] : this.doors;
     this.player.update(input, openDoors, this.tears);
 
-    for (const enemy of this.enemies) enemy.update(this.player.centerX, this.player.centerY, this.bullets);
+    for (const enemy of this.enemies) enemy.update(this.player.center, this.bullets);
     for (const tear of this.tears) tear.update();
     for (const bullet of this.bullets) bullet.update();
 
@@ -95,8 +95,8 @@ export class Arena {
     this.enemies = [];
     if (room.cleared) return;
     for (let i = 0; i < room.enemyCount; i++) {
-      const x = this.rng.int(INNER.x + SPAWN_MARGIN, INNER.x + INNER.w - SPAWN_MARGIN - Enemy.SIZE);
-      const y = this.rng.int(INNER.y + SPAWN_MARGIN, INNER.y + INNER.h - SPAWN_MARGIN - Enemy.SIZE);
+      const x = this.rng.int(INNER.x + SPAWN_MARGIN, INNER.x + INNER.width - SPAWN_MARGIN - Enemy.SIZE);
+      const y = this.rng.int(INNER.y + SPAWN_MARGIN, INNER.y + INNER.height - SPAWN_MARGIN - Enemy.SIZE);
       this.enemies.push(new Enemy(x, y, this.rng));
     }
   }

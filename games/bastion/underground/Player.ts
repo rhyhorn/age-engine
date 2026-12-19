@@ -1,4 +1,4 @@
-import { Button, blink, clamp, type FrameBuffer, type Input, type Point } from 'age';
+import { Button, DIAGONAL, blink, clamp, type FrameBuffer, type Input, type Point } from 'age';
 import type { View } from '../defense/View.ts';
 import type { Resources } from '../resources.ts';
 import { ENTRY, MINE_LEFT, MINE_TOP, SHAFT, TILE_SIZE } from './layout.ts';
@@ -9,8 +9,6 @@ import type { Drops } from './Drops.ts';
 import type { Mine } from './Mine.ts';
 
 const SPEED = 1.5;
-/** Множитель скорости по каждой оси при движении наискосок: 1/√2. */
-const DIAGONAL = 0.7071;
 // Меньше куба, чтобы свободно проходить в ход шириной в один куб.
 const HALF_WIDTH = 5;
 const HALF_HEIGHT = 6;
@@ -84,10 +82,10 @@ export class Player {
   }
 
   update(input: Input): void {
-    const dy = Number(input.isDown(Button.Down)) - Number(input.isDown(Button.Up));
+    const dy = input.axis(Button.Up, Button.Down);
     // В шахте игрок, зажавший вверх и вбок, цеплялся бы за её стенку.
     const climbsShaft = dy < 0 && this.y < HALF_HEIGHT;
-    const dx = climbsShaft ? 0 : Number(input.isDown(Button.Right)) - Number(input.isDown(Button.Left));
+    const dx = climbsShaft ? 0 : input.axis(Button.Left, Button.Right);
     const speed = SPEED * this.upgrades.factor('playerSpeed') * this.cargo.speedFactor;
     const step = dx !== 0 && dy !== 0 ? speed * DIAGONAL : speed;
     if (dx !== 0) this.facesLeft = dx < 0;

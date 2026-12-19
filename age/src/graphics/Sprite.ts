@@ -1,11 +1,7 @@
+import type { Rect } from '../math/Rect.ts';
 import type { Bitmap } from './Bitmap.ts';
 
-export interface SpriteRegion {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+export type SpriteRegion = Rect;
 
 export class Sprite {
   readonly image: Bitmap;

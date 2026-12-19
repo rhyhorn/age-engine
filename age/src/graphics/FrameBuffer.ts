@@ -76,6 +76,20 @@ export class FrameBuffer implements Bitmap {
     }
   }
 
+  fillCircle(x: number, y: number, radius: number, color: Color): void {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const r = Math.floor(radius);
+    // r*r + r вместо r*r даёт более круглую форму на маленьких радиусах.
+    const limit = r * r + r;
+    let half = 0;
+    for (let dy = -r; dy <= r; dy++) {
+      while ((half + 1) * (half + 1) + dy * dy <= limit) half++;
+      while (half * half + dy * dy > limit) half--;
+      this.fillRect(cx - half, cy + dy, half * 2 + 1, 1, color);
+    }
+  }
+
   strokeRect(x: number, y: number, w: number, h: number, color: Color): void {
     this.fillRect(x, y, w, 1, color);
     this.fillRect(x, y + h - 1, w, 1, color);

@@ -10,13 +10,13 @@ export function drawRoom(
   doors: readonly DpadDirection[],
   locked: boolean,
 ): void {
-  screen.fillRect(ROOM.x, ROOM.y, ROOM.w, ROOM.h, WALL);
-  screen.strokeRect(INNER.x - 1, INNER.y - 1, INNER.w + 2, INNER.h + 2, WALL_EDGE);
-  for (let ty = 0; ty * TILE < INNER.h; ty++) {
-    for (let tx = 0; tx * TILE < INNER.w; tx++) {
+  screen.fillRect(ROOM.x, ROOM.y, ROOM.width, ROOM.height, WALL);
+  screen.strokeRect(INNER.x - 1, INNER.y - 1, INNER.width + 2, INNER.height + 2, WALL_EDGE);
+  for (let ty = 0; ty * TILE < INNER.height; ty++) {
+    for (let tx = 0; tx * TILE < INNER.width; tx++) {
       const color = (tx + ty) % 2 === 0 ? FLOOR : FLOOR_ALT;
-      const w = Math.min(TILE, INNER.w - tx * TILE);
-      const h = Math.min(TILE, INNER.h - ty * TILE);
+      const w = Math.min(TILE, INNER.width - tx * TILE);
+      const h = Math.min(TILE, INNER.height - ty * TILE);
       screen.fillRect(INNER.x + tx * TILE, INNER.y + ty * TILE, w, h, color);
     }
   }
@@ -24,8 +24,8 @@ export function drawRoom(
   for (const { direction } of DPAD) {
     if (!doors.includes(direction)) continue;
     const gap = doorGap(direction);
-    screen.fillRect(gap.x, gap.y, gap.w, gap.h, DOORWAY);
-    if (locked) drawBars(screen, gap.x, gap.y, gap.w, gap.h);
+    screen.fillRect(gap.x, gap.y, gap.width, gap.height, DOORWAY);
+    if (locked) drawBars(screen, gap.x, gap.y, gap.width, gap.height);
   }
 }
 

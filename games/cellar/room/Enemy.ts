@@ -1,7 +1,5 @@
-import { blink, type FrameBuffer, type Random } from 'age';
+import { blink, directionTo, type FrameBuffer, type Point, type Random, type Rect } from 'age';
 import { ENEMY, ENEMY_BULLET, ENEMY_CHARGE, ENEMY_HIT, PLAYER_EYE } from '../palette.ts';
-import { fillDisc } from './disc.ts';
-import type { Rect } from './geometry.ts';
 import { Projectile } from './Projectile.ts';
 
 const SIZE = 14;
@@ -31,25 +29,25 @@ export class Enemy {
   static readonly SIZE = SIZE;
 
   get bounds(): Rect {
-    return { x: this.x, y: this.y, w: SIZE, h: SIZE };
+    return { x: this.x, y: this.y, width: SIZE, height: SIZE };
   }
 
   get dead(): boolean {
     return this.hp <= 0;
   }
 
-  update(targetX: number, targetY: number, bullets: Projectile[]): void {
+  update(target: Point, bullets: Projectile[]): void {
     if (this.hitFlash > 0) this.hitFlash--;
     this.fireTimer--;
     if (this.fireTimer > 0) return;
     this.fireTimer = FIRE_INTERVAL;
-    const cx = this.x + SIZE / 2;
-    const cy = this.y + SIZE / 2;
-    const dist = Math.hypot(targetX - cx, targetY - cy);
-    if (dist === 0) return;
-    const vx = ((targetX - cx) / dist) * BULLET_SPEED;
-    const vy = ((targetY - cy) / dist) * BULLET_SPEED;
-    bullets.push(new Projectile(cx, cy, vx, vy, 3, BULLET_LIFE, ENEMY_BULLET));
+    const center = { x: this.x + SIZE / 2, y: this.y + SIZE / 2 };
+    const { x, y } = directionTo(center, target);
+    // Игрок ровно в центре врага: снаряд без направления завис бы на месте.
+    if (x === 0 && y === 0) return;
+    bullets.push(
+      new Projectile(center.x, center.y, x * BULLET_SPEED, y * BULLET_SPEED, 3, BULLET_LIFE, ENEMY_BULLET),
+    );
   }
 
   hit(): void {
@@ -61,7 +59,7 @@ export class Enemy {
     const charging = this.fireTimer <= CHARGE_TICKS && blink(tick, 3);
     const color = this.hitFlash > 0 ? ENEMY_HIT : charging ? ENEMY_CHARGE : ENEMY;
     const r = SIZE / 2;
-    fillDisc(screen, this.x + r, this.y + r, r - 1, color);
+    screen.fillCircle(this.x + r, this.y + r, r - 1, color);
     screen.fillRect(this.x + 4, this.y + 5, 2, 3, PLAYER_EYE);
     screen.fillRect(this.x + SIZE - 6, this.y + 5, 2, 3, PLAYER_EYE);
   }

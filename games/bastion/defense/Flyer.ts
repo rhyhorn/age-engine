@@ -1,4 +1,4 @@
-import { Tween, easeInOutQuad, lerpPoint, type FrameBuffer, type Point, type Random } from 'age';
+import { Tween, distance, easeInOutQuad, lerpPoint, type FrameBuffer, type Point, type Random } from 'age';
 import type { Attacks, Enemy } from './Enemy.ts';
 import { beamHits, type Beam } from './laser.ts';
 import type { View } from './View.ts';
@@ -118,10 +118,4 @@ function offscreenPoint(random: Random, view: View): Point {
   if (side === 'top') return { x: hoverX(random, view), y: top - OFFSCREEN_MARGIN };
   const x = side === 'left' ? left - OFFSCREEN_MARGIN : right + OFFSCREEN_MARGIN;
   return { x, y: hoverY(random, view) };
-}
-
-function distance(a: Point, b: Point): number {
-  const dx = a.x - b.x;
-  const dy = a.y - b.y;
-  return Math.sqrt(dx * dx + dy * dy);
 }

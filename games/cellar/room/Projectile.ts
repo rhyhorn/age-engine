@@ -1,6 +1,5 @@
-import type { Color, FrameBuffer } from 'age';
-import { fillDisc } from './disc.ts';
-import { contains, INNER, type Rect } from './geometry.ts';
+import { contains, type Color, type FrameBuffer, type Rect } from 'age';
+import { INNER } from './geometry.ts';
 
 export class Projectile {
   x: number;
@@ -23,7 +22,7 @@ export class Projectile {
   }
 
   get bounds(): Rect {
-    return { x: this.x - this.radius, y: this.y - this.radius, w: this.radius * 2 + 1, h: this.radius * 2 + 1 };
+    return { x: this.x - this.radius, y: this.y - this.radius, width: this.radius * 2 + 1, height: this.radius * 2 + 1 };
   }
 
   update(): void {
@@ -34,6 +33,6 @@ export class Projectile {
   }
 
   draw(screen: FrameBuffer): void {
-    fillDisc(screen, this.x, this.y, this.radius, this.color);
+    screen.fillCircle(this.x, this.y, this.radius, this.color);
   }
 }
