@@ -1,8 +1,14 @@
 import type { Point } from 'age';
 
-/** Центр полукруга купола; он же — уровень земли. */
-export const DOME_CENTER: Point = { x: 160, y: 200 };
+export const GROUND_Y = 200;
+/**
+ * Центр полукруга купола. Он поднят над землёй на цоколь, чтобы горизонтальный
+ * луч пушки у края купола шёл на высоте тела наземных монстров.
+ */
+export const DOME_CENTER: Point = { x: 160, y: GROUND_Y - 10 };
 export const DOME_RADIUS = 60;
+/** Низ цоколя. */
+export const PLINTH_BOTTOM = GROUND_Y;
 
 /**
  * Единичный вектор от центра купола наружу. Угол — в градусах от вертикали,

@@ -1,12 +1,14 @@
 import { Random, type FrameBuffer, type Point } from 'age';
-import type { Resources } from '../resources.ts';
+import type { BaseHealth } from './BaseHealth.ts';
+import type { Attacks, Enemy } from './Enemy.ts';
 import { Flyer } from './Flyer.ts';
 import type { Beam } from './laser.ts';
-import { Shot } from './Shot.ts';
+import { SHOT_DAMAGE, Shot } from './Shot.ts';
+import type { View } from './View.ts';
+import { Walker } from './Walker.ts';
+import type { EnemyKind } from './Waves.ts';
 
 const SEED = 1;
-const FIRST_SPAWN_TICKS = 60;
-const RESPAWN_TICKS = 90;
 const BURST_FRAME_TICKS = 4;
 const BURST_FRAMES = 4;
 
@@ -15,51 +17,65 @@ interface Burst {
   age: number;
 }
 
-/** Всё вражеское на сцене: летун, его снаряды и взрывы. */
+/** Всё вражеское на сцене: сами враги, их снаряды и взрывы. */
 export class Enemies {
+  private readonly base: BaseHealth;
   private readonly random = new Random(SEED);
-  private flyer: Flyer | null = null;
-  private spawnTicks = FIRST_SPAWN_TICKS;
+  private enemies: Enemy[] = [];
   private shots: Shot[] = [];
   private bursts: Burst[] = [];
+  private readonly attacks: Attacks = {
+    shoot: (from) => this.shots.push(new Shot(from)),
+    strikeDome: (at, damage) => this.hitDome(at, damage),
+  };
 
-  update(beam: Beam | null): void {
+  constructor(base: BaseHealth) {
+    this.base = base;
+  }
+
+  get aliveCount(): number {
+    return this.enemies.length;
+  }
+
+  spawn(kind: EnemyKind, view: View): void {
+    this.enemies.push(kind === 'walker' ? new Walker(this.random, view) : new Flyer(this.random, view));
+  }
+
+  update(beam: Beam | null, view: View): void {
     for (const burst of this.bursts) burst.age++;
     this.bursts = this.bursts.filter(({ age }) => age < BURST_FRAMES * BURST_FRAME_TICKS);
     this.updateShots();
-    this.updateFlyer(beam);
+    this.updateEnemies(beam, view);
   }
 
-  draw(screen: FrameBuffer, resources: Resources): void {
-    this.flyer?.draw(screen, resources);
-    for (const shot of this.shots) shot.draw(screen, resources);
+  draw(screen: FrameBuffer, view: View): void {
+    for (const enemy of this.enemies) enemy.draw(screen, view);
+    for (const shot of this.shots) shot.draw(screen, view);
     for (const { position, age } of this.bursts) {
-      screen.drawSpriteCentered(resources.burst[Math.floor(age / BURST_FRAME_TICKS)]!, position.x, position.y);
+      const { x, y } = view.camera.toScreen(position);
+      screen.drawSpriteCentered(view.sprites.burst[Math.floor(age / BURST_FRAME_TICKS)]!, x, y);
     }
   }
 
   private updateShots(): void {
     for (const shot of this.shots) {
       shot.update();
-      if (shot.hasHitDome) this.addBurst(shot.position);
+      if (shot.hasHitDome) this.hitDome(shot.position, SHOT_DAMAGE);
     }
     this.shots = this.shots.filter((shot) => !shot.hasHitDome);
   }
 
-  private updateFlyer(beam: Beam | null): void {
-    if (!this.flyer) {
-      this.spawnTicks--;
-      if (this.spawnTicks <= 0) this.flyer = new Flyer(this.random);
-      return;
+  private updateEnemies(beam: Beam | null, view: View): void {
+    for (const enemy of this.enemies) {
+      enemy.update(beam, view, this.attacks);
+      if (enemy.isDead) this.addBurst(enemy.position);
     }
+    this.enemies = this.enemies.filter((enemy) => !enemy.isDead);
+  }
 
-    const shotFrom = this.flyer.update(beam);
-    if (shotFrom) this.shots.push(new Shot(shotFrom));
-    if (this.flyer.isDead) {
-      this.addBurst(this.flyer.position);
-      this.flyer = null;
-      this.spawnTicks = RESPAWN_TICKS;
-    }
+  private hitDome(at: Point, damage: number): void {
+    this.base.damage(damage);
+    this.addBurst(at);
   }
 
   private addBurst(position: Point): void {

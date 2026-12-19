@@ -1,8 +1,9 @@
 import type { FrameBuffer, Point } from 'age';
-import type { Resources } from '../resources.ts';
 import { DOME_CENTER, DOME_RADIUS } from './dome.ts';
+import type { View } from './View.ts';
 
 const SPEED = 2;
+export const SHOT_DAMAGE = 5;
 
 /** Снаряд летуна: летит по прямой к центру купола и разбивается о его поверхность. */
 export class Shot {
@@ -31,8 +32,9 @@ export class Shot {
     this.distance = Math.max(DOME_RADIUS, this.distance - SPEED);
   }
 
-  draw(screen: FrameBuffer, { charge }: Resources): void {
-    const { x, y } = this.position;
+  draw(screen: FrameBuffer, view: View): void {
+    const { charge } = view.sprites;
+    const { x, y } = view.camera.toScreen(this.position);
     screen.drawSpriteCentered(charge[charge.length - 1]!, x, y);
   }
 }

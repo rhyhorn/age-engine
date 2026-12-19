@@ -1,6 +1,8 @@
 import { blink, type Color, type FrameBuffer, type Point } from 'age';
 import { LASER, LASER_CORE, LASER_GLOW } from '../palette.ts';
+import type { View } from './View.ts';
 
+// Толщины — при масштабе 1 и уроне 1: луч тем толще, чем больше урон.
 const GLOW_WIDTH = 6;
 const GLOW_WIDTH_PULSE = 8;
 const BODY_WIDTH = 4;
@@ -11,22 +13,26 @@ const PULSE_TICKS = 3;
 export interface Beam {
   readonly from: Point;
   readonly direction: Point;
+  /** Сколько здоровья снимает за тик. */
+  readonly damage: number;
 }
 
 /** Задевает ли луч круг с центром `center`. */
-export function beamHits({ from, direction }: Beam, center: Point, radius: number): boolean {
+export function beamHits({ from, direction, damage }: Beam, center: Point, radius: number): boolean {
   const dx = center.x - from.x;
   const dy = center.y - from.y;
   const along = dx * direction.x + dy * direction.y;
   const across = Math.abs(dx * direction.y - dy * direction.x);
-  return along > 0 && across <= radius + BODY_WIDTH / 2;
+  return along > 0 && across <= radius + (BODY_WIDTH * damage) / 2;
 }
 
-export function drawLaser(screen: FrameBuffer, { from, direction }: Beam, tick: number): void {
+export function drawLaser(screen: FrameBuffer, { from, direction, damage }: Beam, view: View, tick: number): void {
+  const start = view.camera.toScreen(from);
+  const thickness = damage * view.camera.scale;
   const glowWidth = blink(tick, PULSE_TICKS) ? GLOW_WIDTH : GLOW_WIDTH_PULSE;
-  drawRay(screen, from, direction, glowWidth, LASER_GLOW);
-  drawRay(screen, from, direction, BODY_WIDTH, LASER);
-  drawRay(screen, from, direction, CORE_WIDTH, LASER_CORE);
+  drawRay(screen, start, direction, glowWidth * thickness, LASER_GLOW);
+  drawRay(screen, start, direction, BODY_WIDTH * thickness, LASER);
+  drawRay(screen, start, direction, CORE_WIDTH * thickness, LASER_CORE);
 }
 
 /**
