@@ -30,6 +30,7 @@ export default function createGame(): Game {
 interface Game {
   readonly title: string;
   readonly loadingStyle?: LoadingStyle;
+  readonly saveVersion?: number;
   init?(ctx: GameContext): void | Promise<void>;
   update(ctx: GameContext): void;
   draw(screen: FrameBuffer, ctx: GameContext): void;
@@ -40,6 +41,7 @@ interface Game {
 |----------|----------|
 | `title`  | Название игры. В браузере попадает в заголовок вкладки; видно и на [экране загрузки](#экран-загрузки), поэтому только ASCII. |
 | `loadingStyle` | Необязательно. Цвета [экрана загрузки](#экран-загрузки). |
+| `saveVersion` | Необязательно. [Версия сохранения](save.md#версия), по умолчанию `1`. |
 | `init`   | Необязательно. Вызывается один раз до первого шага. Может быть `async`: цикл стартует, когда он завершится. Здесь [загружают ресурсы](assets.md#загрузка). |
 | `update` | Логика. Вызывается ровно `TICKS_PER_SECOND` раз в секунду, независимо от частоты экрана. |
 | `draw`   | Рисование кадра в `screen` ([`FrameBuffer`](graphics.md#framebuffer)). Вызывается раз за кадр дисплея. |
@@ -91,6 +93,7 @@ return {
 | `input` | [`Input`](input.md#input) | Состояние кнопок на текущем шаге. |
 | `tick`  | `number` | Номер шага логики с начала игры, начиная с 0. |
 | `assets` | [`Assets`](assets.md) | Загрузка и получение ресурсов игры. |
+| `save` | [`Save`](save.md) | Сохранение игры между запусками. |
 
 ## `TICKS_PER_SECOND`
 

@@ -15,6 +15,7 @@ struct JsHost {
     JSRuntime *rt;
     JSContext *ctx;
     const Cart *cart;
+    const char *save_path;
     JSValue step;
     bool has_step;
     BackendInput input;
@@ -150,6 +151,42 @@ static JSValue host_read_file(JSContext *ctx, JSValueConst this_val, int argc, J
     return result;
 }
 
+static JSValue host_read_save(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val; (void)argc; (void)argv;
+    const char *path = host_of(ctx)->save_path;
+    size_t length;
+    char *data = path ? read_file_atomic(path, &length) : NULL;
+    if (!data) return JS_NULL;
+    JSValue result = JS_NewStringLen(ctx, data, length);
+    free(data);
+    return result;
+}
+
+static JSValue host_write_save(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 1) return JS_ThrowTypeError(ctx, "writeSave: нужны данные или null");
+    const char *path = host_of(ctx)->save_path;
+    if (!path) return JS_UNDEFINED;
+
+    if (JS_IsNull(argv[0])) {
+        if (!remove_file_atomic(path)) fprintf(stderr, "Не удалось стереть сохранение %s\n", path);
+        return JS_UNDEFINED;
+    }
+    size_t length;
+    const char *data = JS_ToCStringLen(ctx, &length, argv[0]);
+    if (!data) return JS_EXCEPTION;
+    double start = backend_now_ms();
+    if (write_file_atomic(path, data, length)) {
+        /* Время видно в log.txt: запись на карту может задержать кадр. */
+        fprintf(stderr, "сохранение: %zu байт, %.1f мс\n", length, backend_now_ms() - start);
+    } else {
+        fprintf(stderr, "Не удалось записать сохранение %s\n", path);
+    }
+    fflush(stderr);
+    JS_FreeCString(ctx, data);
+    return JS_UNDEFINED;
+}
+
 static JSValue host_now(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)this_val; (void)argc; (void)argv;
     return JS_NewFloat64(ctx, backend_now_ms());
@@ -187,6 +224,8 @@ static void define_host_object(JsHost *host, bool debug, bool raster) {
     JS_SetPropertyStr(ctx, object, "buttons", JS_NewCFunction(ctx, host_buttons, "buttons", 0));
     JS_SetPropertyStr(ctx, object, "debugToggled", JS_NewCFunction(ctx, host_debug_toggled, "debugToggled", 0));
     JS_SetPropertyStr(ctx, object, "readFile", JS_NewCFunction(ctx, host_read_file, "readFile", 1));
+    JS_SetPropertyStr(ctx, object, "readSave", JS_NewCFunction(ctx, host_read_save, "readSave", 0));
+    JS_SetPropertyStr(ctx, object, "writeSave", JS_NewCFunction(ctx, host_write_save, "writeSave", 1));
     JS_SetPropertyStr(ctx, object, "now", JS_NewCFunction(ctx, host_now, "now", 0));
     JS_SetPropertyStr(ctx, object, "memoryUsage", JS_NewCFunction(ctx, host_memory_usage, "memoryUsage", 0));
     JS_SetPropertyStr(ctx, object, "run", JS_NewCFunction(ctx, host_run, "run", 1));
@@ -200,10 +239,11 @@ static void define_host_object(JsHost *host, bool debug, bool raster) {
 
 /* ---- жизненный цикл ---- */
 
-JsHost *js_host_create(const Cart *cart, bool debug, bool raster) {
+JsHost *js_host_create(const Cart *cart, bool debug, bool raster, const char *save_path) {
     JsHost *host = calloc(1, sizeof *host);
     if (!host) return NULL;
     host->cart = cart;
+    host->save_path = save_path;
 
     host->rt = JS_NewRuntime();
     host->ctx = host->rt ? JS_NewContext(host->rt) : NULL;

@@ -6,6 +6,7 @@ import { Input } from "../input/InputState.ts";
 import type { Platform } from "../platform/Platform.ts";
 import type { Game, GameContext } from "./Game.ts";
 import { LoadingScreen } from "./LoadingScreen.ts";
+import { Save } from "./Save.ts";
 
 export const TICKS_PER_SECOND = 60;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -22,7 +23,8 @@ export async function runGame(platform: Platform, game: Game, options: RunOption
   const screen = new FrameBuffer();
   const input = new Input();
   const assets = new Assets(platform);
-  const ctx: { input: Input; tick: number; assets: Assets } = { input, tick: 0, assets };
+  const save = new Save(platform, game.saveVersion);
+  const ctx: { input: Input; tick: number; assets: Assets; save: Save } = { input, tick: 0, assets, save };
   const view: GameContext = ctx;
 
   const loading = new LoadingScreen(platform, game.title, game.loadingStyle);

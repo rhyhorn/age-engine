@@ -12,8 +12,9 @@ typedef struct JsHost JsHost;
 
 /* Создаёт QuickJS и глобальный ageHost (контракт — README.md платформы).
    Картридж должен жить дольше хоста: readFile читает из него.
-   raster — дать ли картриджу циклы рисования на C (ageHost.raster). */
-JsHost *js_host_create(const Cart *cart, bool debug, bool raster);
+   raster — дать ли картриджу циклы рисования на C (ageHost.raster).
+   save_path — файл сохранения или NULL: тогда сохранений нет. Живёт дольше хоста. */
+JsHost *js_host_create(const Cart *cart, bool debug, bool raster, const char *save_path);
 void js_host_destroy(JsHost *host);
 
 /* Исполнить game.js и дождаться, пока картридж вызовет ageHost.run. */

@@ -1,7 +1,7 @@
 // Запуск игры в нативном хосте на ПК: npm run play:native <имя> [--debug]
 // Собирает картридж игры и хост, затем запускает.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const r = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -20,5 +20,7 @@ node("tools/build-carts.mjs", [name]);
 if (!existsSync(r("age/platforms/native/vendor"))) node("tools/fetch-native-deps.mjs", []);
 node("tools/build-host.mjs", ["windows"]);
 
-const result = spawnSync(r("dist/host/windows/age.exe"), [r(`dist/carts/${name}`), ...flags], { stdio: "inherit" });
+const saves = r("dist/saves");
+mkdirSync(saves, { recursive: true });
+const result = spawnSync(r("dist/host/windows/age.exe"), [r(`dist/carts/${name}`), "--save", `${saves}/${name}.sav`, ...flags], { stdio: "inherit" });
 process.exit(result.status ?? 1);

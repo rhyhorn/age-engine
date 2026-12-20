@@ -15,6 +15,7 @@ export class WebPlatform implements Platform {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly assetUrls: ReadonlyMap<string, string>,
+    private readonly saveKey: string,
   ) {
     canvas.width = SCREEN_WIDTH;
     canvas.height = SCREEN_HEIGHT;
@@ -48,6 +49,25 @@ export class WebPlatform implements Platform {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Не удалось загрузить "${path}": ${res.status}`);
     return new Uint8Array(await res.arrayBuffer());
+  }
+
+  // localStorage бывает запрещён или переполнен — тогда игра работает, но без сохранений.
+  readSave(): string | null {
+    try {
+      return localStorage.getItem(this.saveKey);
+    } catch (e) {
+      console.warn("Сохранение недоступно:", e);
+      return null;
+    }
+  }
+
+  writeSave(data: string | null): void {
+    try {
+      if (data === null) localStorage.removeItem(this.saveKey);
+      else localStorage.setItem(this.saveKey, data);
+    } catch (e) {
+      console.warn("Не удалось записать сохранение:", e);
+    }
   }
 
   now(): number {

@@ -70,7 +70,7 @@ export class PlayScene implements Scene {
 
 ## `SceneContext`
 
-Всё из [`GameContext`](game.md#gamecontext) (`input`, `tick`) плюс:
+Всё из [`GameContext`](game.md#gamecontext) (`input`, `tick`, `assets`, `save`) плюс:
 
 | Поле | Описание |
 |------|----------|

@@ -2,14 +2,15 @@
 // AGE становится отдельной «консолью» в разделе Games, как PICO-8 или TIC-80:
 //   dist/miyoo/Emu/AGE/   — config.json, launch.sh, хост age, иконка
 //   dist/miyoo/Roms/AGE/  — картриджи <Игра>.age
-//   dist/miyoo/Roms/AGE/Imgs/ — превью <Игра>.png в списке игр: кадр игры,
-//                            снятый в поддельном хосте (tools/cart-runner.mjs)
+//   dist/miyoo/Roms/AGE/Imgs/ — превью <Игра>.png в списке игр: скриншот
+//                            games/<игра>/screenshot.png
 // Содержимое dist/miyoo скопировать в корень SD-карты.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { runCart, SCREEN_HEIGHT, SCREEN_WIDTH } from "./cart-runner.mjs";
+import { decodePng } from "../age/src/assets/png.ts";
 import { CHAR_ADVANCE, GLYPH_COLUMNS, GLYPH_HEIGHT, GLYPH_WIDTH, glyphOffset } from "../age/src/graphics/font.ts";
 
 const SYSTEM = "AGE";
@@ -17,7 +18,7 @@ const SD = "/mnt/SDCARD";
 const CPUFREQ = "/sys/devices/system/cpu/cpu0/cpufreq";
 // Onion показывает превью в списке игр без масштабирования; ширина — до 250 px.
 const PREVIEW_WIDTH = 250;
-// Превью — кадр игры через 10 с без нажатий: каждая игра показывает свой первый экран.
+// Если у игры нет скриншота, превью — её кадр через 10 с без нажатий, то есть первый экран.
 // Start не жмём: в blocks он ставит паузу.
 const PREVIEW_FRAMES = 600;
 
@@ -27,13 +28,16 @@ const PREVIEW_FRAMES = 600;
 // и спит до следующего, поэтому частота может не подниматься до максимума.
 // performance — полная частота на время игры; после выхода Onion сам
 // возвращает ondemand (runtime.sh, launch_game_postprocess).
+// Сохранения — отдельно от картриджей, чтобы обновление игр их не задевало.
 const LAUNCH_SH = [
   "#!/bin/sh",
   'cd "$(dirname "$0")"',
   `echo performance > ${CPUFREQ}/scaling_governor`,
   `echo "картридж: $1" > log.txt`,
   `echo "процессор: $(cat ${CPUFREQ}/scaling_governor), $(cat ${CPUFREQ}/scaling_cur_freq) кГц" >> log.txt`,
-  './age "$1" --stats >> log.txt 2>&1',
+  `saves="${SD}/Saves/${SYSTEM}"`,
+  'mkdir -p "$saves"',
+  './age "$1" --save "$saves/$(basename "$1" .age).sav" --stats >> log.txt 2>&1',
   "",
 ].join("\n");
 
@@ -86,9 +90,7 @@ for (const name of built) {
   const label = name.charAt(0).toUpperCase() + name.slice(1);
   cpSync(r(`dist/carts/${name}.age`), `${roms}/${label}.age`);
   console.log(`dist/miyoo/Roms/${SYSTEM}/${label}.age`);
-  const frame = await runCart(name, { frames: PREVIEW_FRAMES, buttons: () => 0 });
-  const screen = { width: SCREEN_WIDTH, height: SCREEN_HEIGHT, pixels: frame };
-  writeFileSync(`${roms}/Imgs/${label}.png`, encodePng(downscale(screen, PREVIEW_WIDTH)));
+  writeFileSync(`${roms}/Imgs/${label}.png`, encodePng(downscale(await previewFrame(name), PREVIEW_WIDTH)));
   console.log(`dist/miyoo/Roms/${SYSTEM}/Imgs/${label}.png`);
 }
 
@@ -138,6 +140,13 @@ function drawIcon() {
 }
 
 // ---- превью: кадр 320×240, уменьшенный до ширины Onion ----
+
+async function previewFrame(name) {
+  const screenshot = r(`games/${name}/screenshot.png`);
+  if (existsSync(screenshot)) return decodePng(readFileSync(screenshot));
+  const pixels = await runCart(name, { frames: PREVIEW_FRAMES, buttons: () => 0 });
+  return { width: SCREEN_WIDTH, height: SCREEN_HEIGHT, pixels };
+}
 
 /**
  * Уменьшение с усреднением: каждый пиксель превью — среднее цветов исходных пикселей под

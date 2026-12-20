@@ -20,6 +20,13 @@ const assetUrls = import.meta.glob<string>("../../../games/*/assets/**/*", {
   eager: true,
 });
 
+// Кадр игры для списка; у новой игры его может ещё не быть.
+const screenshotUrls = import.meta.glob<string>("../../../games/*/screenshot.png", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
 function assetsOf(game: string): Map<string, string> {
   const prefix = `../../../games/${game}/assets/`;
   return new Map(
@@ -42,23 +49,39 @@ async function start(): Promise<void> {
   const canvas = document.createElement("canvas");
   document.body.replaceChildren(canvas);
   const debug = new URLSearchParams(location.search).get("debug") === "1";
-  await runGame(new WebPlatform(canvas, assetsOf(name)), game, { debug });
+  await runGame(new WebPlatform(canvas, assetsOf(name), `age:save:${name}`), game, { debug });
 }
 
 function showLauncher(): void {
   const list = document.createElement("ul");
   list.className = "launcher";
   for (const name of [...byName.keys()].sort()) {
-    const a = document.createElement("a");
-    a.href = `?game=${encodeURIComponent(name)}`;
-    a.textContent = name;
-    const li = document.createElement("li");
-    li.append(a);
-    list.append(li);
+    const title = document.createElement("span");
+    title.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    const link = document.createElement("a");
+    link.href = `?game=${encodeURIComponent(name)}`;
+    link.append(createScreenshot(name), title);
+    const item = document.createElement("li");
+    item.append(link);
+    list.append(item);
   }
-  const h = document.createElement("h1");
-  h.textContent = "AGE — игры";
-  document.body.replaceChildren(h, list);
+  const heading = document.createElement("h1");
+  heading.textContent = "AGE — игры";
+  const page = document.createElement("main");
+  page.append(heading, list);
+  document.body.replaceChildren(page);
+}
+
+function createScreenshot(game: string): HTMLElement {
+  const url = screenshotUrls[`../../../games/${game}/screenshot.png`];
+  const screenshot = document.createElement(url ? "img" : "div");
+  screenshot.className = "screenshot";
+  if (url && screenshot instanceof HTMLImageElement) {
+    screenshot.src = url;
+    // Название игры и так написано рядом.
+    screenshot.alt = "";
+  }
+  return screenshot;
 }
 
 function showError(message: string): void {

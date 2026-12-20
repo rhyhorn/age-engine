@@ -18,8 +18,9 @@ const r = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 /**
  * Прокрутить `frames` кадров. `buttons(frame)` — маска кнопок на кадр. Возвращает
  * последний показанный кадр: 320×240, RGBA по байтам (Uint32 в little-endian).
+ * `storage.save` — сохранение игры: строка или null; запись картриджа остаётся в нём же.
  */
-export async function runCart(name, { frames, buttons = pressStartPeriodically }) {
+export async function runCart(name, { frames, buttons = pressStartPeriodically, storage = { save: null } }) {
   const dir = r(`dist/carts/${name}`);
   const code = readFileSync(`${dir}/game.js`, "utf8");
   const context = vm.createContext({});
@@ -41,6 +42,10 @@ export async function runCart(name, { frames, buttons = pressStartPeriodically }
       const buffer = vm.runInContext(`new ArrayBuffer(${bytes.length})`, context);
       new Uint8Array(buffer).set(bytes);
       return buffer;
+    },
+    readSave: () => storage.save,
+    writeSave: (data) => {
+      storage.save = data;
     },
     now: () => time,
     memoryUsage: () => 0,

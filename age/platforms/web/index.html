@@ -15,14 +15,50 @@
       body {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
       }
+      /* Не justify-content: длинная страница, отцентрованная им, обрезается сверху. */
+      body > * { margin: auto; }
       canvas {
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
-      .launcher a { color: #8cf; font-size: 1.2rem; }
+      main {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 1040px;
+        padding: 24px 16px;
+      }
+      h1 { margin: 0 0 16px; font-size: 1.5rem; }
+      .launcher {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(240px, 45%), 1fr));
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .launcher a {
+        display: block;
+        border: 1px solid #333;
+        background: #111;
+        color: #eee;
+        font-size: 1.2rem;
+        text-align: center;
+        text-decoration: none;
+      }
+      .launcher a:hover, .launcher a:focus-visible {
+        border-color: #8cf;
+        outline: none;
+        background: #1a1f26;
+        color: #8cf;
+      }
+      .launcher span { display: block; padding: 8px; }
+      .screenshot {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        background: #222;
+      }
       .error { color: #f66; }
     </style>
   </head>

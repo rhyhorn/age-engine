@@ -1,7 +1,8 @@
 /*
  * Нативный хост AGE: исполняет картридж в QuickJS — файл <игра>.age или
  * папку dist/carts/<игра>/ (для разработки).
- *   age <картридж> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]
+ *   age <картридж> [--save файл] [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]
+ * --save — где хранить сохранение игры (папка должна существовать); без него сохранений нет.
  * --frames N — выйти после N кадров; --dump — записать последний кадр
  * (320×240, сырые байты RGBA) — для проверок без человека.
  * --stats — раз в 5 секунд печатать, на что уходит время кадра.
@@ -19,11 +20,12 @@
 #include "cart.h"
 #include "js_host.h"
 
-#define USAGE "Использование: age <картридж.age | папка> [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]\n"
+#define USAGE "Использование: age <картридж.age | папка> [--save файл] [--debug] [--stats] [--no-raster] [--frames N] [--dump файл]\n"
 #define STATS_INTERVAL_MS 5000.0
 
 typedef struct {
     const char *cart_path;
+    const char *save_path;
     bool debug;
     bool stats;
     bool no_raster;
@@ -47,6 +49,8 @@ static bool parse_options(int argc, char **argv, Options *options) {
             options->no_raster = true;
         } else if (strcmp(argv[i], "--stats") == 0) {
             options->stats = true;
+        } else if (strcmp(argv[i], "--save") == 0 && i + 1 < argc) {
+            options->save_path = argv[++i];
         } else if (strcmp(argv[i], "--frames") == 0 && i + 1 < argc) {
             options->frames = strtol(argv[++i], NULL, 10);
             if (options->frames <= 0) return false;
@@ -126,7 +130,7 @@ int main(int argc, char **argv) {
     }
 
     int status = 1;
-    JsHost *host = js_host_create(cart, options.debug, !options.no_raster);
+    JsHost *host = js_host_create(cart, options.debug, !options.no_raster, options.save_path);
     if (!host) {
         fprintf(stderr, "Не удалось создать QuickJS\n");
     } else if (js_host_start(host, source, length)) {

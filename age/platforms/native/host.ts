@@ -15,6 +15,10 @@ export interface AgeHost {
   debugToggled(): boolean;
   /** Прочитать файл картриджа (путь относительно папки картриджа). Нет файла — исключение. */
   readFile(path: string): ArrayBuffer;
+  /** Сохранение игры или null, если его нет или хост запущен без --save. */
+  readSave(): string | null;
+  /** Записать сохранение; null — стереть. О сбое хост пишет в stderr, исключения нет. */
+  writeSave(data: string | null): void;
   /** Монотонное время, мс. */
   now(): number;
   /** Занятая память QuickJS, байт. */

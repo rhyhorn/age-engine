@@ -2,17 +2,21 @@ import type { Assets } from '../assets/Assets.ts';
 import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
 import type { Input } from '../input/InputState.ts';
 import type { LoadingStyle } from './LoadingScreen.ts';
+import type { Save } from './Save.ts';
 
 export interface GameContext {
   readonly input: Input;
   readonly tick: number;
   readonly assets: Assets;
+  readonly save: Save;
 }
 
 export interface Game {
   readonly title: string;
   /** Цвета экрана загрузки; без них — `DEFAULT_LOADING_STYLE`. */
   readonly loadingStyle?: LoadingStyle;
+  /** Версия данных в `ctx.save`; без неё — 1. Новая версия не читает сохранения прежних. */
+  readonly saveVersion?: number;
 
   init?(ctx: GameContext): void | Promise<void>;
 

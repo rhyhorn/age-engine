@@ -31,6 +31,14 @@ export class NativePlatform implements Platform {
     }
   }
 
+  readSave(): string | null {
+    return this.host.readSave();
+  }
+
+  writeSave(data: string | null): void {
+    this.host.writeSave(data);
+  }
+
   now(): number {
     return this.host.now();
   }
