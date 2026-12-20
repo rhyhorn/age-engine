@@ -3,7 +3,7 @@ import { HILLS_FAR, HILLS_NEAR, LAMP, LAMP_DIM } from '../palette.ts';
 import { DayNightSprite, colorAt } from './daylight.ts';
 import { DOME_CENTER, DOME_RADIUS, GROUND_Y } from './dome.ts';
 import { drawDome, drawPlinth } from './domeImage.ts';
-import { HEAP_HEIGHT, drawGround } from './ground.ts';
+import { GROUND_RISE, drawGround } from './ground.ts';
 import { Sky } from './Sky.ts';
 import type { View } from './View.ts';
 
@@ -34,28 +34,34 @@ const LAMP_TICKS = 20;
  */
 export class Background {
   private readonly view: View;
+  private readonly sideScroll: number;
   private readonly sky: Sky;
   private readonly hills: DayNightSprite;
   private readonly dome: Sprite;
   private readonly ground: DayNightSprite;
 
-  constructor(view: View) {
+  /** `sideScroll` — на сколько пикселей камера может уйти вбок: настолько холмы и земля шире экрана. */
+  constructor(view: View, sideScroll: number) {
     this.view = view;
+    this.sideScroll = sideScroll;
+    const leftmost = view.movedBy(-sideScroll, 0);
+    const width = SCREEN_WIDTH + sideScroll * 2;
     this.sky = new Sky(new Random(SKY_SEED), view.groundY);
-    this.hills = new DayNightSprite((night) => createHills(view, night));
+    this.hills = new DayNightSprite((night) => createHills(leftmost, width, night));
     this.dome = createDome(view);
-    this.ground = new DayNightSprite((night) => createGround(view, night));
+    this.ground = new DayNightSprite((night) => createGround(leftmost, width, night));
   }
 
-  /** `view` — вид фона, возможно опущенный вслед за игроком; `night` — время суток от 0 (день) до 1 (ночь). */
+  /** `view` — вид фона, возможно сдвинутый вслед за игроком; `night` — время суток от 0 (день) до 1 (ночь). */
   draw(screen: FrameBuffer, view: View, tick: number, night: number): void {
     const { groundY } = view;
     this.sky.draw(screen, groundY - this.view.groundY, tick, night);
+    const left = (this.view.camera.x - view.camera.x) * view.camera.scale - this.sideScroll;
     const hills = this.hills.at(night);
-    screen.drawSprite(hills, 0, groundY - hills.height);
+    screen.drawSprite(hills, left, groundY - hills.height);
     const center = view.camera.toScreen(DOME_CENTER);
     screen.drawSprite(this.dome, center.x - this.dome.width / 2, center.y - DOME_RADIUS * view.camera.scale);
-    screen.drawSprite(this.ground.at(night), 0, groundY - HEAP_HEIGHT);
+    screen.drawSprite(this.ground.at(night), left, groundY - GROUND_RISE);
     drawLamps(screen, view, tick);
   }
 }
@@ -63,11 +69,11 @@ export class Background {
 // Картинки ниже — полосы экрана, а не весь экран: вид для них сдвигается так,
 // чтобы верх полосы пришёлся на верх картинки.
 
-function createHills(view: View, night: number): Sprite {
+function createHills(view: View, width: number, night: number): Sprite {
   const height = HILLS_FAR_HEIGHT.max * view.camera.scale;
-  const image = new FrameBuffer(SCREEN_WIDTH, height);
+  const image = new FrameBuffer(width, height);
   const random = new Random(HILLS_SEED);
-  const local = view.scrolledDown(view.groundY - height);
+  const local = view.movedBy(0, view.groundY - height);
   drawHills(image, random, local, HILLS_FAR_HEIGHT, colorAt(HILLS_FAR, night));
   drawHills(image, random, local, HILLS_NEAR_HEIGHT, colorAt(HILLS_NEAR, night));
   return new Sprite(image);
@@ -78,15 +84,15 @@ function createDome(view: View): Sprite {
   const center = view.camera.toScreen(DOME_CENTER);
   const radius = DOME_RADIUS * scale;
   const image = new FrameBuffer(SCREEN_WIDTH, view.groundY - center.y + radius);
-  const local = view.scrolledDown(center.y - radius);
+  const local = view.movedBy(0, center.y - radius);
   drawDome(image, local);
   drawPlinth(image, local);
   return new Sprite(image).crop(center.x - radius, 0, radius * 2, image.height);
 }
 
-function createGround(view: View, night: number): Sprite {
-  const image = new FrameBuffer(SCREEN_WIDTH, HEAP_HEIGHT + GROUND_HEIGHT);
-  drawGround(image, view.scrolledDown(view.groundY - HEAP_HEIGHT), night);
+function createGround(view: View, width: number, night: number): Sprite {
+  const image = new FrameBuffer(width, GROUND_RISE + GROUND_HEIGHT);
+  drawGround(image, view.movedBy(0, view.groundY - GROUND_RISE), night);
   return new Sprite(image);
 }
 
@@ -95,7 +101,7 @@ function drawHills(image: FrameBuffer, random: Random, view: View, { min, max }:
   const heights: number[] = [];
   for (let x = HILLS_LEFT; x <= HILLS_RIGHT; x += HILL_STEP) heights.push(random.int(min, max));
 
-  for (let x = 0; x < SCREEN_WIDTH; x++) {
+  for (let x = 0; x < image.width; x++) {
     const position = (view.camera.x + x / view.camera.scale - HILLS_LEFT) / HILL_STEP;
     const index = Math.floor(position);
     const height = Math.round(lerp(heights[index]!, heights[index + 1]!, position - index) * view.camera.scale);

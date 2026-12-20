@@ -125,7 +125,7 @@ export async function loadResources(assets: Assets): Promise<Resources> {
       back: rich('{@l} BACK'),
       tryAgain: rich('{@a} TRY AGAIN'),
       playAgain: rich('{@a} PLAY AGAIN'),
-      cannon: rich('{@b} EXIT  {@l} UPGRADES'),
+      cannon: rich('{@y} ZOOM  {@b} EXIT  {@l} UPGRADES'),
     },
     dirt: spriteSheet(dirt, dirt.width, TILE_SIZE * DIRT_LIGHT_LEVELS).map((rock) =>
       Array.from({ length: DIRT_LIGHT_LEVELS }, (_, level) => cropTiles(rock, level)),

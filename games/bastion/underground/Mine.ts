@@ -1,10 +1,10 @@
 import { Random, clamp } from 'age';
 import type { ResourceKind } from './Inventory.ts';
-import { ARTIFACT_SIZE, CLEARING, MINE_COLUMNS, MINE_ROWS } from './layout.ts';
+import { ARTIFACT_SIZE, BEDROCK_SPREAD, CLEARING, MINE_COLUMNS, MINE_ROWS } from './layout.ts';
 
 /** Прочность целого куба каждой породы, от верхней к глубокой. */
 const ROCK_HEALTH = [4, 8, 12];
-/** Номер породы у непробиваемого камня вокруг сетки — после всех обычных. */
+/** Номер породы у непробиваемого камня по краям — после всех обычных. */
 const BEDROCK = ROCK_HEALTH.length;
 const ROWS_PER_ROCK = MINE_ROWS / ROCK_HEALTH.length;
 /** На сколько рядов порода может зайти за свою границу, чтобы та не была ровной линией. */
@@ -12,12 +12,13 @@ const ROCK_BORDER_SPREAD = 1;
 
 const SEED = 11;
 const ROCK_SEED = 23;
+const BEDROCK_SEED = 31;
 /** Доля кубов с золотом. */
 const GOLD_CHANCE = 0.08;
 /** В каких рядах может быть верх артефакта: не у самого входа и целиком в верхней породе. */
 const ARTIFACT_ROWS = { first: 5, last: 10 };
 
-interface Cell {
+export interface Cell {
   readonly column: number;
   readonly row: number;
 }
@@ -26,19 +27,20 @@ interface Cell {
 export class Mine {
   /** Номера пород по строкам. */
   private readonly rocks: readonly number[] = createRocks();
-  /** Прочность кубов по строкам; 0 — куба нет. */
-  private readonly health: number[] = this.rocks.map((rock) => ROCK_HEALTH[rock]!);
+  /** Прочность кубов по строкам; 0 — куба нет или это камень. */
+  private readonly health: number[] = this.rocks.map((rock) => ROCK_HEALTH[rock] ?? 0);
   /** Ресурсы внутри кубов по строкам. */
   private readonly ores: readonly (ResourceKind | null)[];
   /** Левый верхний куб артефакта. */
   readonly artifact: Cell;
-  private changes = 0;
+  /** Клетки всех ударов по порядку. */
+  private readonly changes: Cell[] = [];
 
   /** От `seed` зависит место артефакта. */
   constructor(seed: number) {
     const artifactRandom = new Random(seed);
     this.artifact = {
-      column: artifactRandom.int(0, MINE_COLUMNS - ARTIFACT_SIZE),
+      column: artifactRandom.int(BEDROCK_SPREAD, MINE_COLUMNS - BEDROCK_SPREAD - ARTIFACT_SIZE),
       row: artifactRandom.int(ARTIFACT_ROWS.first, ARTIFACT_ROWS.last),
     };
     for (let column = CLEARING.firstColumn; column <= CLEARING.lastColumn; column++) {
@@ -53,7 +55,12 @@ export class Mine {
 
   /** Растёт при каждом изменении: по нему видно, что картинку пора перерисовать. */
   get version(): number {
-    return this.changes;
+    return this.changes.length;
+  }
+
+  /** Клетки, которые изменились с версии `version`. */
+  changedSince(version: number): readonly Cell[] {
+    return this.changes.slice(version);
   }
 
   healthAt(column: number, row: number): number {
@@ -67,7 +74,7 @@ export class Mine {
 
   /** Какая доля прочности куба сбита: от 0 до 1. */
   damageAt(column: number, row: number): number {
-    if (!isInside(column, row)) return 0;
+    if (this.isBedrock(column, row)) return 0;
     return 1 - this.healthAt(column, row) / ROCK_HEALTH[this.rockAt(column, row)]!;
   }
 
@@ -95,7 +102,11 @@ export class Mine {
 
   /** Нельзя ли войти в клетку: там земля или непробиваемый камень. */
   isSolid(column: number, row: number): boolean {
-    return !isInside(column, row) || this.healthAt(column, row) > 0;
+    return this.isBedrock(column, row) || this.healthAt(column, row) > 0;
+  }
+
+  private isBedrock(column: number, row: number): boolean {
+    return this.rockAt(column, row) === BEDROCK;
   }
 
   /** Видна ли клетка: она открыта или хотя бы углом касается открытой. */
@@ -110,25 +121,39 @@ export class Mine {
 
   /**
    * Ударить куб; когда прочность кончилась, он исчезает. Возвращает ресурс,
-   * который из него выпал. Камень вокруг сетки неразрушим.
+   * который из него выпал. Камень неразрушим.
    */
   dig(column: number, row: number, damage: number): ResourceKind | null {
     const health = this.healthAt(column, row);
     if (health === 0) return null;
     const ore = this.oreAt(column, row);
     this.health[indexOf(column, row)] = Math.max(0, health - damage);
-    this.changes++;
+    this.changes.push({ column, row });
     return health <= damage ? ore : null;
   }
 }
 
-/** Породы слоями по глубине, с неровными границами. */
+/** Породы слоями по глубине, с неровными границами, а по краям сетки — камень, местами толще, местами тоньше. */
 function createRocks(): number[] {
   const random = new Random(ROCK_SEED);
+  const bedrockRandom = new Random(BEDROCK_SEED);
+  const left = createBedrockEdge(bedrockRandom, MINE_ROWS);
+  const right = createBedrockEdge(bedrockRandom, MINE_ROWS);
+  const bottom = createBedrockEdge(bedrockRandom, MINE_COLUMNS);
   return Array.from({ length: MINE_COLUMNS * MINE_ROWS }, (_, index) => {
-    const row = Math.floor(index / MINE_COLUMNS) + random.int(-ROCK_BORDER_SPREAD, ROCK_BORDER_SPREAD);
-    return clamp(Math.floor(row / ROWS_PER_ROCK), 0, ROCK_HEALTH.length - 1);
+    const column = index % MINE_COLUMNS;
+    const row = Math.floor(index / MINE_COLUMNS);
+    const isInsideEdges =
+      column >= left[row]! && column < MINE_COLUMNS - right[row]! && row < MINE_ROWS - bottom[column]!;
+    if (!isInsideEdges) return BEDROCK;
+    const shiftedRow = row + random.int(-ROCK_BORDER_SPREAD, ROCK_BORDER_SPREAD);
+    return clamp(Math.floor(shiftedRow / ROWS_PER_ROCK), 0, ROCK_HEALTH.length - 1);
   });
+}
+
+/** На сколько кубов камень заходит в сетку в каждом ряду (или столбце). */
+function createBedrockEdge(random: Random, length: number): number[] {
+  return Array.from({ length }, () => random.int(0, BEDROCK_SPREAD));
 }
 
 function isInside(column: number, row: number): boolean {

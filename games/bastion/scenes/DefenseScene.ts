@@ -8,7 +8,7 @@ import { drawBaseHealth, drawPanelHint, drawResourcePanel, drawWaveCleared, draw
 import { View, domeCamera } from '../defense/View.ts';
 import { Waves } from '../defense/Waves.ts';
 import { FAR_SCALE, type Resources } from '../resources.ts';
-import { followPlayer } from '../underground/camera.ts';
+import { SIDE_SCROLL, followPlayer } from '../underground/camera.ts';
 import { Artifact } from '../underground/Artifact.ts';
 import { Cargo } from '../underground/Cargo.ts';
 import { Drops } from '../underground/Drops.ts';
@@ -49,6 +49,8 @@ export class DefenseScene implements Scene {
   private readonly base = new BaseHealth();
   private readonly enemies = new Enemies(this.base);
   private readonly waves = new Waves();
+  /** Показан ли бой издалека. Включается с началом волны, выключается с концом, а между ними его меняет Y. */
+  private isZoomedOut = false;
   /** Своё время игры: на паузе стоит, поэтому анимации после неё продолжаются с того же места. */
   private ticks = 0;
 
@@ -58,7 +60,7 @@ export class DefenseScene implements Scene {
     const { near, far } = resources;
     this.near = createSceneView(new View(domeCamera(1), near));
     this.far = createSceneView(new View(domeCamera(FAR_SCALE), far));
-    this.underground = createSceneView(new View(domeCamera(1, UNDERGROUND_VIEW_GROUND_Y), near));
+    this.underground = createSceneView(new View(domeCamera(1, UNDERGROUND_VIEW_GROUND_Y), near), SIDE_SCROLL);
   }
 
   enter(): void {
@@ -86,7 +88,9 @@ export class DefenseScene implements Scene {
       return;
     }
 
+    const wasWaveActive = this.waves.isWaveActive;
     const kind = this.waves.update(this.enemies.aliveCount);
+    if (this.waves.isWaveActive !== wasWaveActive) this.isZoomedOut = this.waves.isWaveActive;
     // Поле боя — всегда дальний вид: враги не зависят от того, где игрок.
     const { view } = this.far;
     if (kind !== null) this.enemies.spawn(kind, view);
@@ -99,7 +103,7 @@ export class DefenseScene implements Scene {
   draw(screen: FrameBuffer, { scenes }: SceneContext): void {
     const tick = this.ticks;
     const { view: stillView, background, domeDamage } = this.currentView;
-    const view = this.player ? followPlayer(stillView, this.player.depth) : stillView;
+    const view = this.player ? followPlayer(stillView, this.player.position) : stillView;
     background.draw(screen, view, tick, this.waves.night);
     domeDamage.draw(screen, view, this.base.fraction);
     this.cannon.draw(screen, view, tick);
@@ -125,7 +129,7 @@ export class DefenseScene implements Scene {
 
   private get currentView(): SceneView {
     if (this.player) return this.underground;
-    return this.waves.isWaveActive ? this.far : this.near;
+    return this.isZoomedOut ? this.far : this.near;
   }
 
   /** Кнопки управляют либо пушкой, либо игроком. */
@@ -140,10 +144,11 @@ export class DefenseScene implements Scene {
       this.player = new Player(this.mine, this.drops, this.cargo, this.upgrades, this.artifact);
       return;
     }
+    if (input.isPressed(Button.Y)) this.isZoomedOut = !this.isZoomedOut;
     this.cannon.update(input);
   }
 }
 
-function createSceneView(view: View): SceneView {
-  return { view, background: new Background(view), domeDamage: new DomeDamage(view.camera.scale) };
+function createSceneView(view: View, sideScroll = 0): SceneView {
+  return { view, background: new Background(view, sideScroll), domeDamage: new DomeDamage(view.camera.scale) };
 }

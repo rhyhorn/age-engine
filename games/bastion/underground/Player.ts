@@ -55,9 +55,9 @@ export class Player {
     this.artifact = artifact;
   }
 
-  /** Глубина от верха сетки кубов, в пикселях. */
-  get depth(): number {
-    return this.y;
+  /** Точка внутри сетки кубов. */
+  get position(): Point {
+    return { x: this.x, y: this.y };
   }
 
   /** Поднялся ли игрок по лестнице обратно за пушку. */
@@ -68,10 +68,6 @@ export class Player {
   /** Горит ли сейчас лестница: у входа она мигает. */
   isLadderLit(tick: number): boolean {
     return this.isAtEntry && blink(tick, LADDER_BLINK_TICKS);
-  }
-
-  private get position(): Point {
-    return { x: this.x, y: this.y };
   }
 
   /** Достаточно ли близко ко входу на базу. */

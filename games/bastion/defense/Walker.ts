@@ -2,6 +2,7 @@ import { pingPong, type FrameBuffer, type Point, type Random } from 'age';
 import { DOME_CENTER, DOME_RADIUS, GROUND_Y, domePoint } from './dome.ts';
 import type { Attacks, Enemy } from './Enemy.ts';
 import { beamHits, type Beam } from './laser.ts';
+import { terrainAngle, terrainHeight } from './terrain.ts';
 import type { View } from './View.ts';
 
 const WALK_SPEED = 0.5;
@@ -23,7 +24,7 @@ const STRIKE_ANGLE = 88;
 
 /** Луч без улучшений снимает 1 за тик. */
 const HEALTH = 60;
-const HIT_RADIUS = 10;
+const HIT_RADIUS = 8;
 
 type Phase = 'walk' | 'windup' | 'strike' | 'rest';
 
@@ -50,7 +51,8 @@ export class Walker implements Enemy {
 
   get position(): Point {
     const lunge = this.phase === 'strike' ? pingPong(this.phaseTicks, STRIKE_TICKS) * LUNGE : 0;
-    return { x: DOME_CENTER.x + this.side * (this.distance - lunge), y: GROUND_Y - BODY_HEIGHT };
+    const x = DOME_CENTER.x + this.side * (this.distance - lunge);
+    return { x, y: GROUND_Y - terrainHeight(x) - BODY_HEIGHT };
   }
 
   update(beam: Beam | null, _view: View, attacks: Attacks): void {
@@ -84,9 +86,15 @@ export class Walker implements Enemy {
     const { walk, windup } = this.underBeam ? view.sprites.walkerHit : view.sprites.walker;
     const step = this.phase === 'walk' ? Math.floor(this.phaseTicks / STEP_TICKS) % walk.length : 0;
     const frame = this.phase === 'windup' ? windup : walk[step]!;
-    const { x, y } = view.camera.toScreen(this.position);
-    // Спрайт смотрит вправо, а монстр справа идёт влево.
-    screen.drawSpriteTransformed(frame, Math.round(x), y, { flipX: this.side > 0, anchorX: 0.5, anchorY: 0.5 });
+    const { position } = this;
+    const { x, y } = view.camera.toScreen(position);
+    screen.drawSpriteTransformed(frame, Math.round(x), Math.round(y), {
+      angle: terrainAngle(position.x),
+      // Спрайт смотрит вправо, а монстр справа идёт влево.
+      flipX: this.side > 0,
+      anchorX: 0.5,
+      anchorY: 0.5,
+    });
   }
 
   private enter(phase: Phase): void {

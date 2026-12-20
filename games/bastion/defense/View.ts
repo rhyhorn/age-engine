@@ -21,9 +21,9 @@ export class View {
     return this.camera.toScreen({ x: 0, y: GROUND_Y }).y;
   }
 
-  /** Тот же вид, сдвинутый вниз на `distance` пикселей экрана. */
-  scrolledDown(distance: number): View {
-    return new View(this.camera.movedBy(0, distance), this.sprites);
+  /** Тот же вид, сдвинутый на (dx, dy) пикселей экрана. */
+  movedBy(dx: number, dy: number): View {
+    return new View(this.camera.movedBy(dx, dy), this.sprites);
   }
 }
 

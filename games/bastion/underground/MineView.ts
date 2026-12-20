@@ -1,11 +1,11 @@
-import { FrameBuffer, Random, SCREEN_WIDTH, Sprite } from 'age';
+import { FrameBuffer, Random, Sprite } from 'age';
 import { CEILING_HEIGHT, createCeilingEdge } from '../defense/ground.ts';
 import type { View } from '../defense/View.ts';
 import { DARKNESS, GROUND_DEEP, LADDER_HIGHLIGHT, PLINTH, ROCK_RIMS, TUNNEL, TUNNEL_SHADE } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 import type { ResourceKind } from './Inventory.ts';
 import { ARTIFACT_SIZE, BEDROCK_SIZE, MINE_COLUMNS, MINE_LEFT, MINE_ROWS, MINE_TOP, SHAFT, TILE_SIZE } from './layout.ts';
-import type { Mine } from './Mine.ts';
+import type { Cell, Mine } from './Mine.ts';
 import { SHAFT_MARGIN, createShaft, type Shaft } from './shaft.ts';
 
 const SEED = 3;
@@ -43,10 +43,10 @@ export class MineView {
   private readonly mine: Mine;
   private readonly resources: Resources;
   private readonly image = new FrameBuffer(IMAGE_COLUMNS * TILE_SIZE, IMAGE_ROWS * TILE_SIZE);
-  /** Неровный нижний край грунта над шахтой, по столбцам экрана. */
-  private readonly ceilingEdge = createCeilingEdge();
-  /** Полоса между краем грунта и сеткой кубов: зависит от того, какие кубы под ней. */
-  private ceiling = new Sprite(new FrameBuffer(SCREEN_WIDTH, CEILING_HEIGHT));
+  /** Неровный нижний край грунта над шахтой, по столбцам картинки. */
+  private readonly ceilingEdge = createCeilingEdge(this.image.width);
+  /** Полоса между краем грунта и сеткой кубов, по кускам шириной в куб: каждый зависит от куба под ним. */
+  private readonly ceiling: Sprite[] = [];
   private readonly shaft = createShaft(PLINTH);
   private readonly litShaft = createShaft(LADDER_HIGHLIGHT);
   /** Какой рисунок земли у каждого куба. */
@@ -58,10 +58,8 @@ export class MineView {
   /** Обломки артефакта в его нераскопанных кубах: `artifactBlocks[яркость][блок]`. */
   private readonly artifactBlocks: readonly (readonly Sprite[])[];
   /** Номера видимых кубов с жилой: блеск рисуется поверх картинки на каждом кадре. */
-  private visibleOres: readonly number[] = [];
-  private drawnVersion = -1;
-  /** Прочность кубов, с которой они сейчас нарисованы; −1 — ещё не рисовали. */
-  private readonly drawnHealth: number[] = new Array<number>(TILE_COUNT).fill(-1);
+  private readonly visibleOres = new Set<number>();
+  private drawnVersion: number;
 
   constructor(mine: Mine, resources: Resources) {
     this.mine = mine;
@@ -71,19 +69,25 @@ export class MineView {
     this.artifactBlocks = resources.artifact.shards.map(cutBlocks);
     const random = new Random(SEED);
     this.variants = Array.from({ length: TILE_COUNT }, () => pickVariant(random));
+
+    this.image.fillRect(0, 0, this.image.width, this.image.height, DARKNESS);
+    for (let column = -BEDROCK_SIZE; column < MINE_COLUMNS + BEDROCK_SIZE; column++) this.updateCeiling(column);
+    this.redrawAround(openCells(mine));
+    this.drawnVersion = mine.version;
   }
 
   draw(screen: FrameBuffer, view: View, tick: number, isLadderLit: boolean): void {
-    if (this.drawnVersion !== this.mine.version) this.redraw();
+    if (this.drawnVersion !== this.mine.version) {
+      this.redrawAround(this.mine.changedSince(this.drawnVersion));
+      this.drawnVersion = this.mine.version;
+    }
     const { x, y } = view.camera.toScreen({ x: MINE_LEFT - BEDROCK_SIZE * TILE_SIZE, y: MINE_TOP });
-    // Поля по бокам: сетка с каймой чуть уже экрана.
-    screen.fillRect(0, y, screen.width, screen.height - y, DARKNESS);
     screen.blit(this.image, x, y);
     for (const index of this.visibleOres) this.drawGlint(screen, x, y, index, tick);
     const shaft = view.camera.toScreen({ x: SHAFT.left, y: SHAFT.top });
     screen.drawSprite(this.shaftImage(isLadderLit).back, shaft.x - SHAFT_MARGIN, shaft.y);
     // После проёма: закрывает низ его кромок, торчащий из-под грунта.
-    screen.drawSprite(this.ceiling, 0, y - CEILING_HEIGHT);
+    this.ceiling.forEach((piece, i) => screen.drawSprite(piece, x + i * TILE_SIZE, y - CEILING_HEIGHT));
   }
 
   /** Часть цоколя, за которой скрываются игрок и груз: рисуется после них. */
@@ -107,53 +111,42 @@ export class MineView {
     screen.drawSprite(this.resources.oreGlints[ore][frame]!, x + imageX(column), y + row * TILE_SIZE);
   }
 
-  private redraw(): void {
-    this.drawnVersion = this.mine.version;
-    for (const index of this.outdatedTiles()) {
-      this.drawTile(columnOf(index), rowOf(index));
-    }
-    this.ceiling = this.createCeiling();
-    this.visibleOres = this.drawnHealth.flatMap((_, index) => {
-      const column = columnOf(index);
-      const row = rowOf(index);
-      return this.mine.oreAt(column, row) !== null && this.mine.isRevealed(column, row) ? [index] : [];
-    });
-  }
-
-  /** Кубы верхнего ряда продолжаются до края грунта своим отражением, тёмные и открытые — своим цветом. */
-  private createCeiling(): Sprite {
-    const strip = new FrameBuffer(SCREEN_WIDTH, CEILING_HEIGHT);
-    const imageLeft = MINE_LEFT - BEDROCK_SIZE * TILE_SIZE;
-    this.ceilingEdge.forEach((edge, x) => {
-      if (x >= SHAFT.left && x < SHAFT.right) return;
-      const column = x - imageLeft;
-      const isInside = column >= 0 && column < this.image.width;
-      for (let y = edge; y < CEILING_HEIGHT; y++) {
-        const mirrored = (CEILING_HEIGHT - 1 - y) * this.image.width + column;
-        strip.setPixel(x, y, isInside ? this.image.pixels[mirrored]! : DARKNESS);
-      }
-      strip.fillRect(x, edge - 1, 1, 1, GROUND_DEEP);
-      strip.fillRect(x, edge, 1, CEILING_EDGE_SHADOW, TUNNEL_SHADE);
-    });
-    return new Sprite(strip);
-  }
-
-  /** Изменённые кубы и их соседи: у тех могла появиться кромка, или они вышли из темноты. */
-  private outdatedTiles(): Set<number> {
+  /** Перерисовать клетки и их соседей: у тех могла появиться кромка, или они вышли из темноты. */
+  private redrawAround(cells: readonly Cell[]): void {
     const outdated = new Set<number>();
-    this.drawnHealth.forEach((drawn, index) => {
-      const column = columnOf(index);
-      const row = rowOf(index);
-      const health = this.mine.healthAt(column, row);
-      if (drawn === health) return;
-      this.drawnHealth[index] = health;
+    for (const { column, row } of cells) {
       for (let y = Math.max(0, row - 1); y <= Math.min(IMAGE_ROWS - 1, row + 1); y++) {
         for (let x = Math.max(-BEDROCK_SIZE, column - 1); x <= Math.min(MINE_COLUMNS, column + 1); x++) {
           outdated.add(indexOf(x, y));
         }
       }
-    });
-    return outdated;
+    }
+    for (const index of outdated) {
+      const column = columnOf(index);
+      const row = rowOf(index);
+      this.drawTile(column, row);
+      if (row === 0) this.updateCeiling(column);
+      if (this.mine.oreAt(column, row) !== null && this.mine.isRevealed(column, row)) this.visibleOres.add(index);
+      else this.visibleOres.delete(index);
+    }
+  }
+
+  /** Куб верхнего ряда продолжается до края грунта своим отражением, тёмный и открытый — своим цветом. */
+  private updateCeiling(column: number): void {
+    const piece = new FrameBuffer(TILE_SIZE, CEILING_HEIGHT);
+    const left = imageX(column);
+    for (let x = 0; x < TILE_SIZE; x++) {
+      const worldX = MINE_LEFT + column * TILE_SIZE + x;
+      if (worldX >= SHAFT.left && worldX < SHAFT.right) continue;
+      const edge = this.ceilingEdge[left + x]!;
+      for (let y = edge; y < CEILING_HEIGHT; y++) {
+        const mirrored = (CEILING_HEIGHT - 1 - y) * this.image.width + left + x;
+        piece.setPixel(x, y, this.image.pixels[mirrored]!);
+      }
+      piece.fillRect(x, edge - 1, 1, 1, GROUND_DEEP);
+      piece.fillRect(x, edge, 1, CEILING_EDGE_SHADOW, TUNNEL_SHADE);
+    }
+    this.ceiling[column + BEDROCK_SIZE] = new Sprite(piece);
   }
 
   private drawDirt(column: number, row: number): void {
@@ -227,6 +220,16 @@ export class MineView {
     if (!this.mine.isSolid(column, row - 1)) this.image.fillRect(x, y, TILE_SIZE, 1, rim);
     if (!this.mine.isSolid(column, row + 1)) this.image.fillRect(x, y + end, TILE_SIZE, 1, rim);
   }
+}
+
+function openCells(mine: Mine): Cell[] {
+  const cells: Cell[] = [];
+  for (let row = 0; row < MINE_ROWS; row++) {
+    for (let column = 0; column < MINE_COLUMNS; column++) {
+      if (!mine.isSolid(column, row)) cells.push({ column, row });
+    }
+  }
+  return cells;
 }
 
 function indexOf(column: number, row: number): number {
