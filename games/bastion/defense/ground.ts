@@ -1,6 +1,5 @@
 import { FrameBuffer, Random, SCREEN_HEIGHT, SCREEN_WIDTH, clamp, lerp } from 'age';
 import { GROUND, GROUND_DEEP, GROUND_EDGE, GROUND_LIGHT, GROUND_SHADE, STONE, STONE_LIGHT } from '../palette.ts';
-import { colorAt } from './daylight.ts';
 import { DOME_CENTER, DOME_RADIUS } from './dome.ts';
 import { TERRAIN_MAX_HEIGHT, terrainHeight } from './terrain.ts';
 import type { View } from './View.ts';
@@ -36,11 +35,12 @@ const CEILING_MIN = 2;
 
 const PATTERN = createPattern();
 
-/** Земля перед цоколем: рисуется после него и присыпает его низ. */
-export function drawGround(image: FrameBuffer, view: View, night: number): void {
-  const soil = colorAt(GROUND, night);
-  const edge = colorAt(GROUND_EDGE, night);
-  const light = colorAt(GROUND_LIGHT, night);
+/** Цвета земли, которые меняются со временем суток. */
+export const GROUND_COLORS = [GROUND, GROUND_EDGE, GROUND_LIGHT];
+
+/** Земля перед цоколем, дневными цветами: рисуется после него и присыпает его низ. */
+export function drawGround(image: FrameBuffer, view: View): void {
+  const soil = GROUND.day;
   const { groundY } = view;
   const { scale } = view.camera;
   const { bumps, shades, deeps, stones } = PATTERN;
@@ -62,8 +62,8 @@ export function drawGround(image: FrameBuffer, view: View, night: number): void 
     image.fillRect(x, shadeTop, 1, deepTop - shadeTop, GROUND_SHADE);
     image.fillRect(x, deepTop, 1, SCREEN_HEIGHT - deepTop, GROUND_DEEP);
     // Под самым цоколем земля в его тени.
-    image.fillRect(x, top, 1, 1, toWall < 0 ? GROUND_SHADE : light);
-    image.fillRect(x, top + 1, 1, 1, toWall < 0 ? soil : edge);
+    image.fillRect(x, top, 1, 1, toWall < 0 ? GROUND_SHADE : GROUND_LIGHT.day);
+    image.fillRect(x, top + 1, 1, 1, toWall < 0 ? soil : GROUND_EDGE.day);
   }
   for (const stone of stones) {
     const x = left + stone.x;
@@ -72,7 +72,7 @@ export function drawGround(image: FrameBuffer, view: View, night: number): void 
   }
 }
 
-/** Случайная часть рисунка. Она одна на все виды и оттенки, поэтому создаётся один раз: земля рисуется во время игры. */
+/** Случайная часть рисунка. Она одна на все виды, поэтому создаётся один раз. */
 function createPattern() {
   const random = new Random(GROUND_SEED);
   return {

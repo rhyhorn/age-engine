@@ -45,6 +45,20 @@ export interface Rasterizer {
   ): void;
 
   /**
+   * Линия толщиной `size`. При steep = 0 это столбцы [from, to), при 1 —
+   * строки; поперёк неё столбец (строка) занимает size пикселей начиная с
+   * floor(position / 65536). `position` — для `from`, с каждым шагом растёт
+   * на `step`. Поперечный край обрезает растеризатор: у каждого столбца он свой.
+   */
+  line(
+    dst: Uint32Array, dstWidth: number, dstHeight: number,
+    steep: number, from: number, to: number, position: number, step: number, size: number, color: number,
+  ): void;
+
+  /** Скопировать src в dst того же размера, заменив цвета: fromColors[i] → toColors[i]. Остальные — как есть. */
+  recolor(dst: Uint32Array, src: Uint32Array, fromColors: Uint32Array, toColors: Uint32Array): void;
+
+  /**
    * Глиф шрифта: столбцы — columns[offset + col], бит row — пиксель строки.
    * Рисуются столбцы [colFrom, colTo) и строки [rowFrom, rowTo), угол глифа в (x, y).
    */

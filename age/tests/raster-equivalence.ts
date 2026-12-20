@@ -46,7 +46,26 @@ function randomImage(maxWidth: number, maxHeight: number, transparent: boolean):
   return { width, height, pixels };
 }
 
+function randomLine(): Op {
+  const [x0, y0] = [coord(), coord() - 80];
+  // Прямые, под 45° и нулевой длины — отдельные случаи в коде линии.
+  const [dx, dy] = random() < 0.3 ? pick([[0, 0], [0, 90], [-70, 0], [50, 50], [60, -60]]) : [coord() * 2 - 160, coord() - 160];
+  const [width, color] = [pick([0, 0.5, 1, 2, 3.5, 6, 14]), anyColor()];
+  return (fb) => fb.drawLine(x0, y0, x0 + dx!, y0 + dy!, width, color);
+}
+
+function randomRecolor(): Op {
+  const palette = Array.from({ length: 6 }, anyColor);
+  const image = new FrameBuffer();
+  for (let i = 0; i < image.pixels.length; i++) image.pixels[i] = random() < 0.7 && i > 0 ? image.pixels[i - 1]! : pick(palette);
+  // Новый цвет может совпасть с другим заменяемым: замены не должны идти цепочкой.
+  const colors = new Map(palette.slice(0, int(0, 6)).map((color) => [color, random() < 0.3 ? pick(palette) : anyColor()]));
+  return (fb) => fb.copyRecolored(image, colors);
+}
+
 function randomOp(): Op {
+  if (random() < 0.2) return randomLine();
+  if (random() < 0.03) return randomRecolor();
   const kind = random();
   if (kind < 0.15) {
     const [x, y, w, h, color] = [coord(), coord() - 80, int(-10, 200), int(-10, 150), anyColor()];

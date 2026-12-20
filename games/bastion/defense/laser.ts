@@ -1,4 +1,4 @@
-import { blink, type Color, type FrameBuffer, type Point } from 'age';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, blink, type Color, type FrameBuffer, type Point } from 'age';
 import { LASER, LASER_CORE, LASER_GLOW } from '../palette.ts';
 import type { View } from './View.ts';
 
@@ -8,6 +8,8 @@ const GLOW_WIDTH_PULSE = 8;
 const BODY_WIDTH = 4;
 const CORE_WIDTH = 2;
 const PULSE_TICKS = 3;
+/** Заведомо дальше края экрана, в его пикселях. */
+const RAY_LENGTH = SCREEN_WIDTH + SCREEN_HEIGHT;
 
 /** Луч от точки `from` по единичному вектору `direction` до края экрана. */
 export interface Beam {
@@ -35,29 +37,6 @@ export function drawLaser(screen: FrameBuffer, { from, direction, damage }: Beam
   drawRay(screen, start, direction, CORE_WIDTH * thickness, LASER_CORE);
 }
 
-/**
- * Полоса толщиной `width`. Крутой луч рисуется построчно, пологий — по
- * столбцам: так в нём нет разрывов при любом наклоне.
- */
 function drawRay(screen: FrameBuffer, from: Point, direction: Point, width: number, color: Color): void {
-  if (Math.abs(direction.y) >= Math.abs(direction.x)) {
-    const rowWidth = Math.round(width / Math.abs(direction.y));
-    const slope = direction.x / direction.y;
-    const start = Math.floor(from.y);
-    const step = Math.sign(direction.y);
-    for (let y = start; y >= 0 && y < screen.height; y += step) {
-      const center = from.x + (y + 0.5 - from.y) * slope;
-      screen.fillRect(Math.round(center - rowWidth / 2), y, rowWidth, 1, color);
-    }
-    return;
-  }
-
-  const columnHeight = Math.round(width / Math.abs(direction.x));
-  const slope = direction.y / direction.x;
-  const start = Math.floor(from.x);
-  const step = Math.sign(direction.x);
-  for (let x = start; x >= 0 && x < screen.width; x += step) {
-    const center = from.y + (x + 0.5 - from.x) * slope;
-    screen.fillRect(x, Math.round(center - columnHeight / 2), 1, columnHeight, color);
-  }
+  screen.drawLine(from.x, from.y, from.x + direction.x * RAY_LENGTH, from.y + direction.y * RAY_LENGTH, width, color);
 }

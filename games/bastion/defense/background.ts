@@ -1,9 +1,9 @@
 import { FrameBuffer, Random, SCREEN_HEIGHT, SCREEN_WIDTH, Sprite, lerp, type Color } from 'age';
 import { HILLS_FAR, HILLS_NEAR, LAMP, LAMP_DIM } from '../palette.ts';
-import { DayNightSprite, colorAt } from './daylight.ts';
+import { DayNightSprite } from './daylight.ts';
 import { DOME_CENTER, DOME_RADIUS, GROUND_Y } from './dome.ts';
 import { drawDome, drawPlinth } from './domeImage.ts';
-import { GROUND_RISE, drawGround } from './ground.ts';
+import { GROUND_COLORS, GROUND_RISE, drawGround } from './ground.ts';
 import { Sky } from './Sky.ts';
 import type { View } from './View.ts';
 
@@ -47,9 +47,9 @@ export class Background {
     const leftmost = view.movedBy(-sideScroll, 0);
     const width = SCREEN_WIDTH + sideScroll * 2;
     this.sky = new Sky(new Random(SKY_SEED), view.groundY);
-    this.hills = new DayNightSprite((night) => createHills(leftmost, width, night));
+    this.hills = new DayNightSprite(createHills(leftmost, width), [HILLS_FAR, HILLS_NEAR]);
     this.dome = createDome(view);
-    this.ground = new DayNightSprite((night) => createGround(leftmost, width, night));
+    this.ground = new DayNightSprite(createGround(leftmost, width), GROUND_COLORS);
   }
 
   /** `view` — вид фона, возможно сдвинутый вслед за игроком; `night` — время суток от 0 (день) до 1 (ночь). */
@@ -69,14 +69,14 @@ export class Background {
 // Картинки ниже — полосы экрана, а не весь экран: вид для них сдвигается так,
 // чтобы верх полосы пришёлся на верх картинки.
 
-function createHills(view: View, width: number, night: number): Sprite {
+function createHills(view: View, width: number): FrameBuffer {
   const height = HILLS_FAR_HEIGHT.max * view.camera.scale;
   const image = new FrameBuffer(width, height);
   const random = new Random(HILLS_SEED);
   const local = view.movedBy(0, view.groundY - height);
-  drawHills(image, random, local, HILLS_FAR_HEIGHT, colorAt(HILLS_FAR, night));
-  drawHills(image, random, local, HILLS_NEAR_HEIGHT, colorAt(HILLS_NEAR, night));
-  return new Sprite(image);
+  drawHills(image, random, local, HILLS_FAR_HEIGHT, HILLS_FAR.day);
+  drawHills(image, random, local, HILLS_NEAR_HEIGHT, HILLS_NEAR.day);
+  return image;
 }
 
 function createDome(view: View): Sprite {
@@ -90,10 +90,10 @@ function createDome(view: View): Sprite {
   return new Sprite(image).crop(center.x - radius, 0, radius * 2, image.height);
 }
 
-function createGround(view: View, width: number, night: number): Sprite {
+function createGround(view: View, width: number): FrameBuffer {
   const image = new FrameBuffer(width, GROUND_RISE + GROUND_HEIGHT);
-  drawGround(image, view.movedBy(0, view.groundY - GROUND_RISE), night);
-  return new Sprite(image);
+  drawGround(image, view.movedBy(0, view.groundY - GROUND_RISE));
+  return image;
 }
 
 /** Гряда: ломаная по случайным высотам над землёй, закрашенная до земли. */

@@ -11,6 +11,7 @@ import type { Mine } from './Mine.ts';
 /** Длина троса ближнего предмета; у каждого следующего он длиннее, чтобы предметы не слипались. */
 const ROPE_LENGTH = 12;
 const ROPE_LENGTH_STEP = 8;
+const ROPE_WIDTH = 1;
 /** Больше, чем скорость улучшенного игрока и TAUT_FALL_SPEED вместе, иначе трос растягивался бы. */
 const PULL_SPEED = 4;
 /** Быстрее груз на натянутом тросе не падает. */
@@ -182,12 +183,7 @@ function pathLength(start: Point, path: readonly Point[]): number {
 function drawRope(screen: FrameBuffer, view: View, from: Point, to: Point): void {
   const start = toScreen(view, from);
   const end = toScreen(view, to);
-  const steps = Math.ceil(Math.max(Math.abs(end.x - start.x), Math.abs(end.y - start.y)));
-  for (let i = 0; i < steps; i++) {
-    const x = start.x + ((end.x - start.x) * i) / steps;
-    const y = start.y + ((end.y - start.y) * i) / steps;
-    screen.fillRect(Math.round(x), Math.round(y), 1, 1, ROPE);
-  }
+  screen.drawLine(start.x, start.y, end.x, end.y, ROPE_WIDTH, ROPE);
 }
 
 function toScreen(view: View, { x, y }: Point): Point {

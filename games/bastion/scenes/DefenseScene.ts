@@ -1,4 +1,4 @@
-import { Button, randomSeed, type FrameBuffer, type Input, type Scene, type SceneContext } from 'age';
+import { Button, FrameBuffer, randomSeed, type Input, type Scene, type SceneContext } from 'age';
 import { Background } from '../defense/background.ts';
 import { BaseHealth } from '../defense/BaseHealth.ts';
 import { Cannon } from '../defense/Cannon.ts';
@@ -150,5 +150,8 @@ export class DefenseScene implements Scene {
 }
 
 function createSceneView(view: View, sideScroll = 0): SceneView {
-  return { view, background: new Background(view, sideScroll), domeDamage: new DomeDamage(view.camera.scale) };
+  const background = new Background(view, sideScroll);
+  // Первый раз спрайт рисуется намного дольше. Пусть это будет до боя, а не при первой смене вида.
+  background.draw(new FrameBuffer(), view, 0, 0);
+  return { view, background, domeDamage: new DomeDamage(view.camera.scale) };
 }

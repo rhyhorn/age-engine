@@ -6,6 +6,9 @@ import { OPAQUE_ALPHA_THRESHOLD, opaqueSpans } from "./spans.ts";
 import type { Sprite } from "./Sprite.ts";
 import { AFFINE_ONE, affineSpan, normalizeAngle, pivotPixel, type SpriteTransform } from "./transform.ts";
 
+/** Точность положения линии: доли пикселя целым числом, чтобы JS и C считали одинаково. */
+const LINE_ONE = 65536;
+
 /** Программный кадровый буфер. Всё рисование идёт сюда, платформа лишь выводит его. */
 export class FrameBuffer implements Bitmap {
   readonly width: number;
@@ -87,6 +90,33 @@ export class FrameBuffer implements Bitmap {
       while ((half + 1) * (half + 1) + dy * dy <= limit) half++;
       while (half * half + dy * dy > limit) half--;
       this.fillRect(cx - half, cy + dy, half * 2 + 1, 1, color);
+    }
+  }
+
+  /** Линия толщиной `width` от (x0, y0) до (x1, y1); координаты можно дробные. Концы срезаны по вертикали или горизонтали. */
+  drawLine(x0: number, y0: number, x1: number, y1: number, width: number, color: Color): void {
+    const steep = Math.abs(y1 - y0) >= Math.abs(x1 - x0);
+    // Вдоль линии — ось, по которой она длиннее: так в ней нет разрывов.
+    const [fromAlong, fromAcross, toAlong, toAcross] = steep ? [y0, x0, y1, x1] : [x0, y0, x1, y1];
+    const slope = toAlong === fromAlong ? 0 : (toAcross - fromAcross) / (toAlong - fromAlong);
+    const size = Math.max(1, Math.round(width * Math.sqrt(1 + slope * slope)));
+
+    const first = Math.max(0, Math.floor(Math.min(fromAlong, toAlong)));
+    const end = Math.min(steep ? this.height : this.width, Math.floor(Math.max(fromAlong, toAlong)) + 1);
+    if (first >= end) return;
+    const center = fromAcross + (first + 0.5 - fromAlong) * slope;
+    const position = Math.round((center - size / 2 + 0.5) * LINE_ONE);
+    const step = Math.round(slope * LINE_ONE);
+
+    const native = rasterizer();
+    if (native) {
+      native.line(this.pixels, this.width, this.height, steep ? 1 : 0, first, end, position, step, size, color);
+      return;
+    }
+    for (let along = first; along < end; along++) {
+      const across = Math.floor((position + (along - first) * step) / LINE_ONE);
+      if (steep) this.fillRect(across, along, size, 1, color);
+      else this.fillRect(along, across, 1, size, color);
     }
   }
 
@@ -177,6 +207,25 @@ export class FrameBuffer implements Bitmap {
         const color = src[(sprite.y + row) * srcWidth + sprite.x + srcCol]!;
         if (alphaOf(color) >= OPAQUE_ALPHA_THRESHOLD) this.pixels[dstRow + xx] = color;
       }
+    }
+  }
+
+  /**
+   * Заполнить буфер картинкой того же размера, заменив в ней цвета:
+   * ключ `colors` — цвет в `src`, значение — новый. Остальные цвета не меняются.
+   */
+  copyRecolored(src: Bitmap, colors: ReadonlyMap<Color, Color>): void {
+    if (src.width !== this.width || src.height !== this.height) {
+      throw new Error(`copyRecolored: картинка ${src.width}×${src.height}, а буфер ${this.width}×${this.height}`);
+    }
+    const native = rasterizer();
+    if (native) {
+      native.recolor(this.pixels, src.pixels, Uint32Array.from(colors.keys()), Uint32Array.from(colors.values()));
+      return;
+    }
+    for (let i = 0; i < src.pixels.length; i++) {
+      const color = src.pixels[i]!;
+      this.pixels[i] = colors.get(color) ?? color;
     }
   }
 

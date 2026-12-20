@@ -14,6 +14,8 @@
 /* Единица координат в спрайте у affine: 1/131072 пикселя (AFFINE_ONE в transform.ts). */
 #define AFFINE_SHIFT 17
 #define OPAQUE_ALPHA 128
+/* Единица положения линии у line: 1/65536 пикселя (LINE_ONE в FrameBuffer.ts). */
+#define LINE_SHIFT 16
 
 /* Данные типизированного массива с элементами нужного размера; NULL — исключение уже брошено. */
 static void *typed_array(JSContext *ctx, JSValueConst value, size_t element_size, int64_t *count) {
@@ -217,12 +219,79 @@ static JSValue raster_glyph(JSContext *ctx, JSValueConst this_val, int argc, JSV
     return JS_UNDEFINED;
 }
 
+/* line(dst, dstWidth, dstHeight, steep, from, to, position, step, size, color) */
+static JSValue raster_line(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 10) return JS_ThrowTypeError(ctx, "raster.line: мало аргументов");
+    int64_t count, position, step;
+    uint32_t *dst = typed_array(ctx, argv[0], 4, &count);
+    int32_t a[5], b[2];
+    if (!dst || !int_args(ctx, argv, 1, 5, a) || JS_ToInt64(ctx, &position, argv[6]) != 0 ||
+        JS_ToInt64(ctx, &step, argv[7]) != 0 || !int_args(ctx, argv, 8, 2, b)) {
+        return JS_EXCEPTION;
+    }
+    int32_t width = a[0], height = a[1], steep = a[2], from = a[3], to = a[4], size = b[0];
+    uint32_t color = (uint32_t)b[1];
+    if (!rect_inside(0, 0, width, height, width, count) || from < 0 || from > to || to > (steep ? height : width)) {
+        return out_of_bounds(ctx, "line");
+    }
+
+    int64_t limit = steep ? width : height;
+    for (int32_t along = from; along < to; along++, position += step) {
+        // Сдвиг отрицательного числа вправо округляет вниз, как Math.floor в JS.
+        int64_t start = position >> LINE_SHIFT;
+        int64_t end = start + size;
+        if (start < 0) start = 0;
+        if (end > limit) end = limit;
+        if (steep) {
+            uint32_t *row = dst + (int64_t)along * width;
+            for (int64_t x = start; x < end; x++) row[x] = color;
+        } else {
+            for (int64_t y = start; y < end; y++) dst[y * width + along] = color;
+        }
+    }
+    return JS_UNDEFINED;
+}
+
+/* recolor(dst, src, fromColors, toColors) */
+static JSValue raster_recolor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 4) return JS_ThrowTypeError(ctx, "raster.recolor: мало аргументов");
+    uint32_t *arrays[4];
+    int64_t counts[4];
+    for (int i = 0; i < 4; i++) {
+        arrays[i] = typed_array(ctx, argv[i], 4, &counts[i]);
+        if (!arrays[i]) return JS_EXCEPTION;
+    }
+    if (counts[0] != counts[1] || counts[2] != counts[3]) return out_of_bounds(ctx, "recolor");
+    uint32_t *dst = arrays[0];
+    const uint32_t *src = arrays[1], *from = arrays[2], *to = arrays[3];
+
+    // Соседние пиксели чаще одного цвета: для них замена уже найдена.
+    uint32_t last = 0, replaced = 0;
+    for (int64_t i = 0; i < counts[0]; i++) {
+        if (i == 0 || src[i] != last) {
+            last = replaced = src[i];
+            for (int64_t k = 0; k < counts[2]; k++) {
+                if (from[k] == last) {
+                    replaced = to[k];
+                    break;
+                }
+            }
+        }
+        dst[i] = replaced;
+    }
+    return JS_UNDEFINED;
+}
+
 void raster_define(JSContext *ctx, JSValueConst host_object) {
     JSValue raster = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, raster, "fill", JS_NewCFunction(ctx, raster_fill, "fill", 7));
     JS_SetPropertyStr(ctx, raster, "copy", JS_NewCFunction(ctx, raster_copy, "copy", 10));
     JS_SetPropertyStr(ctx, raster, "copySpans", JS_NewCFunction(ctx, raster_copy_spans, "copySpans", 14));
     JS_SetPropertyStr(ctx, raster, "affine", JS_NewCFunction(ctx, raster_affine, "affine", 19));
+    JS_SetPropertyStr(ctx, raster, "line", JS_NewCFunction(ctx, raster_line, "line", 10));
+    JS_SetPropertyStr(ctx, raster, "recolor", JS_NewCFunction(ctx, raster_recolor, "recolor", 4));
     JS_SetPropertyStr(ctx, raster, "glyph", JS_NewCFunction(ctx, raster_glyph, "glyph", 11));
     JS_SetPropertyStr(ctx, host_object, "raster", raster);
 }

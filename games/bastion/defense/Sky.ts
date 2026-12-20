@@ -1,4 +1,4 @@
-import { FrameBuffer, Random, SCREEN_WIDTH, Sprite, clamp, mixColor, type Color } from 'age';
+import { FrameBuffer, Random, SCREEN_WIDTH, clamp, mixColor, type Color } from 'age';
 import { CLOUD, CLOUD_EDGE, SKY_BOTTOM, SKY_TOP, STAR, STAR_DIM } from '../palette.ts';
 import { DayNightSprite, colorAt } from './daylight.ts';
 import { GROUND_Y } from './dome.ts';
@@ -133,7 +133,7 @@ function drawMeteor(screen: FrameBuffer, offsetY: number, tick: number): void {
 function createClouds(skyHeight: number): Cloud[] {
   const random = new Random(CLOUD_SEED);
   return Array.from({ length: CLOUD_COUNT }, (_, i) => {
-    const sprites = new DayNightSprite((night) => createCloud(new Random(CLOUD_SEED + i), night));
+    const sprites = new DayNightSprite(createCloud(new Random(CLOUD_SEED + i)), [CLOUD, CLOUD_EDGE]);
     // Высоты разложены по порядку, чтобы облака не слипались в одну полосу.
     const height = 24 + i * 17 + random.int(0, 8);
     return {
@@ -146,9 +146,7 @@ function createClouds(skyHeight: number): Cloud[] {
 }
 
 /** Облако: плоское снизу, сверху — бугры разной высоты со светлой кромкой. */
-function createCloud(random: Random, night: number): Sprite {
-  const body = colorAt(CLOUD, night);
-  const rim = colorAt(CLOUD_EDGE, night);
+function createCloud(random: Random): FrameBuffer {
   const width = random.int(44, 76);
   const height = 11;
   const puffs = Array.from({ length: 4 }, (_, i) => ({
@@ -166,8 +164,8 @@ function createCloud(random: Random, night: number): Sprite {
       if (Math.abs(distance) < 1) top = Math.max(top, Math.round(2 + puff.height * Math.sqrt(1 - distance * distance)));
     }
     const bottom = edge < 6 ? 0 : 1;
-    image.fillRect(x, height - 2 - top, 1, top + bottom + 1, body);
-    image.setPixel(x, height - 2 - top, rim);
+    image.fillRect(x, height - 2 - top, 1, top + bottom + 1, CLOUD.day);
+    image.setPixel(x, height - 2 - top, CLOUD_EDGE.day);
   }
-  return new Sprite(image);
+  return image;
 }
