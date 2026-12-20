@@ -90,40 +90,45 @@ function concat(chunks: Uint8Array[]): Uint8Array {
 }
 
 // Каждая строка в PNG начинается с байта фильтра; восстанавливаем исходные байты.
-function unfilter(raw: Uint8Array, stride: number, height: number, unit: number): Uint8Array {
+// Свой цикл на каждый фильтр: выбор фильтра внутри одного цикла замедляет
+// загрузку фона 320×240 в QuickJS в несколько раз.
+function unfilter(raw: Uint8Array, stride: number, height: number, unit: number): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(stride * height);
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    const rowStart = y * stride;
-    const prevStart = rowStart - stride;
+    const source = y * (stride + 1);
+    const start = y * stride;
+    const end = start + stride;
+    // Запись в Uint8Array сама отбрасывает лишнее: сумма берётся по модулю 256.
+    out.set(raw.subarray(source + 1, source + 1 + stride), start);
 
-    for (let i = 0; i < stride; i++) {
-      const left = i >= unit ? out[rowStart + i - unit]! : 0;
-      const up = y > 0 ? out[prevStart + i]! : 0;
-      const upLeft = y > 0 && i >= unit ? out[prevStart + i - unit]! : 0;
-
-      let predictor: number;
-      switch (filter) {
-        case 0:
-          predictor = 0;
-          break;
-        case 1:
-          predictor = left;
-          break;
-        case 2:
-          predictor = up;
-          break;
-        case 3:
-          predictor = Math.floor((left + up) / 2);
-          break;
-        case 4:
-          predictor = paeth(left, up, upLeft);
-          break;
-        default:
-          throw new Error(`PNG: неизвестный фильтр строки ${filter}`);
-      }
-      out[rowStart + i] = (src[i]! + predictor) % 256;
+    const filter = raw[source];
+    switch (filter) {
+      case 0:
+        break;
+      case 1:
+        for (let i = start + unit; i < end; i++) out[i] = out[i]! + out[i - unit]!;
+        break;
+      case 2:
+        // Над первой строкой — нули.
+        if (y > 0) for (let i = start; i < end; i++) out[i] = out[i]! + out[i - stride]!;
+        break;
+      case 3:
+        for (let i = start; i < end; i++) {
+          const left = i >= start + unit ? out[i - unit]! : 0;
+          const up = y > 0 ? out[i - stride]! : 0;
+          out[i] = out[i]! + Math.floor((left + up) / 2);
+        }
+        break;
+      case 4:
+        for (let i = start; i < end; i++) {
+          const left = i >= start + unit ? out[i - unit]! : 0;
+          const up = y > 0 ? out[i - stride]! : 0;
+          const upLeft = y > 0 && i >= start + unit ? out[i - stride - unit]! : 0;
+          out[i] = out[i]! + paeth(left, up, upLeft);
+        }
+        break;
+      default:
+        throw new Error(`PNG: неизвестный фильтр строки ${filter}`);
     }
   }
   return out;
@@ -140,13 +145,16 @@ function paeth(a: number, b: number, c: number): number {
 }
 
 function toBitmap(
-  rows: Uint8Array,
+  rows: Uint8Array<ArrayBuffer>,
   stride: number,
   { width, height, bitDepth, colorType }: Header,
   channels: number,
   palette: Uint8Array | null,
   transparency: Uint8Array | null,
 ): Bitmap {
+  // Байты R, G, B, A уже лежат как в Color (см. graphics/color.ts).
+  if (colorType === ColorType.Rgba && bitDepth === 8) return { width, height, pixels: new Uint32Array(rows.buffer) };
+
   const pixels = new Uint32Array(width * height);
   const maxValue = 2 ** bitDepth - 1;
   const to8 = (v: number) => Math.round((v * 255) / maxValue);

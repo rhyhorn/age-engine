@@ -2,7 +2,12 @@ import type { Bitmap } from '../graphics/Bitmap.ts';
 import type { Platform } from '../platform/Platform.ts';
 import { decodePng } from './png.ts';
 
+/** `loaded` из `total` запрошенных картинок готовы. */
+export type LoadingListener = (loaded: number, total: number) => void;
+
 export class Assets {
+  /** Вызывается после каждой загруженной картинки. */
+  onProgress: LoadingListener | null = null;
   private readonly platform: Platform;
   private readonly loading = new Map<string, Promise<Bitmap>>();
   private readonly images = new Map<string, Bitmap>();
@@ -17,6 +22,7 @@ export class Assets {
       promise = this.platform.loadAsset(path).then((bytes) => {
         const image = decodePng(bytes);
         this.images.set(path, image);
+        this.onProgress?.(this.images.size, this.loading.size);
         return image;
       });
       promise.catch(() => this.loading.delete(path));

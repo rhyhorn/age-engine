@@ -5,6 +5,7 @@ import { setRasterizer } from "../graphics/Rasterizer.ts";
 import { Input } from "../input/InputState.ts";
 import type { Platform } from "../platform/Platform.ts";
 import type { Game, GameContext } from "./Game.ts";
+import { LoadingScreen } from "./LoadingScreen.ts";
 
 export const TICKS_PER_SECOND = 60;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
@@ -24,7 +25,11 @@ export async function runGame(platform: Platform, game: Game, options: RunOption
   const ctx: { input: Input; tick: number; assets: Assets } = { input, tick: 0, assets };
   const view: GameContext = ctx;
 
+  const loading = new LoadingScreen(platform, game.title, game.loadingStyle);
+  assets.onProgress = (loaded, total) => loading.update(loaded, total);
   await game.init?.(view);
+  // Картинки, которые игра догружает на ходу, экран не перекрывают.
+  assets.onProgress = null;
 
   const debug = new DebugOverlay(platform, assets, options.debug ?? false);
   let last = platform.now();
