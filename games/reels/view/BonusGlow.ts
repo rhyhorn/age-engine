@@ -1,7 +1,7 @@
 import { easeInQuad, mixColor, Tween, type Color, type FrameBuffer } from 'age';
 import type { CellPosition } from '../machine/SlotMachine.ts';
 import { BONUS_GLOW, REEL } from '../palette.ts';
-import { CELL_HEIGHT, CELL_WIDTH, FIELD_Y, reelX } from './layout.ts';
+import { CELL_HEIGHT, CELL_WIDTH, FIELD_Y, REEL_GAP, reelX } from './layout.ts';
 
 const GLOW_TICKS = 44;
 
@@ -33,6 +33,7 @@ export class BonusGlow {
   }
 }
 
+// Ряды стоят вплотную: без отступа соседние вспышки слились бы. Зазор — как между барабанами.
 function fillCell(screen: FrameBuffer, { reel, row }: CellPosition, color: Color): void {
-  screen.fillRect(reelX(reel), FIELD_Y + row * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT, color);
+  screen.fillRect(reelX(reel), FIELD_Y + row * CELL_HEIGHT + REEL_GAP / 2, CELL_WIDTH, CELL_HEIGHT - REEL_GAP, color);
 }

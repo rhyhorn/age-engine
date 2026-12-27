@@ -9,41 +9,131 @@ import {
   type CornersStyle,
   type FrameBuffer,
   type PanelStyle,
+  type RichText,
 } from 'age';
-import { SYMBOLS, type SymbolId } from '../machine/symbols.ts';
-import { COINS_GAIN, CURSOR, OUTLINE, REEL_BORDER, TOOLTIP, TOOLTIP_TEXT } from '../palette.ts';
+import { RARE_SYMBOLS, SYMBOL_IDS, SYMBOLS, symbolTags, type SymbolBonus, type SymbolId, type SymbolInfo, type SymbolRules, type SymbolTag } from '../machine/symbols.ts';
+import { CURSOR, HINT, OUTLINE, REEL_BORDER, TOOLTIP } from '../palette.ts';
 import { CELL_HEIGHT, CELL_WIDTH, FIELD_HEIGHT, FIELD_WIDTH, FIELD_X, FIELD_Y } from './layout.ts';
+import { markup } from './markup.ts';
+import { BADGE_HEIGHT, badgesWidth, drawTagBadges } from './tagBadge.ts';
 
 const PADDING = 6;
 const GAP = 2;
 const TOOLTIP_STYLE: PanelStyle = { borders: [OUTLINE, REEL_BORDER], fill: TOOLTIP };
 const CURSOR_STYLE: CornersStyle = { color: CURSOR, length: 7, thickness: 2 };
 const CURSOR_PULSE_TICKS = 24;
+/** Отступ плашки тега от описания. */
+const BADGE_GAP = 1;
 
-/**
- * Курсор на клетке с символом и подсказка о нём. (x, y) — левый верхний угол клетки.
- * Уголки курсора то прижаты к клетке, то отодвинуты на пиксель; сама клетка неподвижна.
- */
-export function drawSelectedSymbol(screen: FrameBuffer, x: number, y: number, symbol: SymbolId, tick: number): void {
-  const offset = blink(tick, CURSOR_PULSE_TICKS) ? 0 : 1;
-  drawCorners(screen, x - offset, y - offset, CELL_WIDTH + offset * 2, CELL_HEIGHT + offset * 2, CURSOR_STYLE);
-  drawTooltip(screen, x, y, symbol);
+export interface SymbolDescription {
+  readonly lines: readonly RichText[];
+  readonly tags: readonly SymbolTag[];
 }
 
-/** Строки подсказки о том, что приносит символ. */
-function describeEffects(symbol: SymbolId): string[] {
-  const { payout, bonus } = SYMBOLS[symbol];
-  const lines = [`+${payout} when counted`];
-  if (bonus) lines.push(`+${bonus.amount} per adjacent ${SYMBOLS[bonus.neighbour].name}`);
+/**
+ * Курсор на клетке с символом и подсказка о нём (`describeSymbol`). (x, y) — левый верхний угол клетки.
+ * Уголки курсора то прижаты к клетке, то отодвинуты на пиксель; сама клетка неподвижна.
+ */
+export function drawSelectedSymbol(
+  screen: FrameBuffer,
+  x: number,
+  y: number,
+  description: SymbolDescription,
+  tick: number,
+): void {
+  const offset = blink(tick, CURSOR_PULSE_TICKS) ? 0 : 1;
+  drawCorners(screen, x - offset, y - offset, CELL_WIDTH + offset * 2, CELL_HEIGHT + offset * 2, CURSOR_STYLE);
+  drawTooltip(screen, x, y, description);
+}
+
+/** Название и строки о том, что приносит символ в этой партии. Готовится заранее, а не на каждом кадре. */
+export function describeSymbol(symbol: SymbolId, rules: SymbolRules): SymbolDescription {
+  const pulled = SYMBOL_IDS.filter((id) => rules[id].sinksBeside === symbol);
+  const pulls = pulled.map((id) => `Pulls adjacent ${nameOf(id)} down`);
+  const lines = [nameOf(symbol), ...describeEffects(rules[symbol]), ...pulls].map(markup);
+  return { lines, tags: symbolTags(rules[symbol]) };
+}
+
+function nameOf(symbol: SymbolId): string {
+  const color = RARE_SYMBOLS.includes(symbol) ? 'rare' : 'symbol';
+  return `{${color}:${SYMBOLS[symbol].name}}`;
+}
+
+function describeEffects({ payout, bonus, burning, buried, leaves, places, burnsNeighbour, sinksBeside, converts }: SymbolInfo): string[] {
+  const lines = payout > 0 ? [`{coins:+${payout}} when counted`] : [];
+  if (bonus) lines.push(...describeBonus(bonus));
+  if (leaves) lines.push('Then {loss:leaves} for good');
+  if (sinksBeside) lines.push(`{gain:Sinks} there next to ${nameOf(sinksBeside)}`);
+  if (places) {
+    lines.push(`{gain:Adds} an adjacent ${nameOf(places.symbol)} for good`);
+    lines.push(`in an empty cell or over a ${nameOf(places.replaces)}`);
+  }
+  if (converts) {
+    const { into, amount, limit, onlyInWater } = converts;
+    lines.push(`{loss:Turns} ${limit === 1 ? 'one ' : ''}adjacent {living:LIVING}${onlyInWater ? ' in water' : ''}`);
+    lines.push(`into ${nameOf(into)}${amount > 0 ? ` for {coins:+${amount}}` : ''}`);
+  }
+  if (burnsNeighbour) {
+    lines.push(`{loss:Burns} adjacent ${nameOf(burnsNeighbour.symbol)} for {coins:+${burnsNeighbour.amount}}`);
+  }
+  if (buried) {
+    lines.push(`${nameOf('digger')} digs up`, `{coins:+${buried.coins}} or a ${nameOf(buried.symbol)}`);
+  }
+  if (burning) {
+    const { spinsLeft, everySpins } = burning;
+    if (everySpins) return [...lines, `{loss:Burns down} every {spins:${everySpins}nd spin}`];
+    lines.push(`{loss:Burns out} after {spins:${spinsLeft} ${spinsLeft === 1 ? 'spin' : 'spins'}}`);
+  }
   return lines;
 }
 
+function describeBonus(bonus: SymbolBonus): string[] {
+  const gain = `{coins:+${bonus.amount}}`;
+  switch (bonus.kind) {
+    case 'bottomRow':
+      return [`${gain} ${describeRows(bonus.rows)}`];
+    case 'topRow':
+      return [`${gain} in the top row`];
+    case 'bottomRowShifts':
+      return [`{gain:+${bonus.amount} ${bonus.amount === 1 ? 'shift' : 'shifts'}} ${describeRows(bonus.rows)}`];
+    case 'perShiftedReel':
+      return [`${gain} per reel you turned`];
+    case 'perRemoved':
+      return [`${gain} per symbol gone for good`, 'in this count'];
+    case 'perArrived':
+      return [`${gain} per symbol added`, 'since the last count'];
+    case 'withoutLiving': {
+      const line = `${gain} if no adjacent {living:LIVING}`;
+      return bonus.ignoresOwnKind ? [line, `except ${nameOf('raven')}`] : [line];
+    }
+    case 'perOnField': {
+      const names = bonus.symbols.map(nameOf);
+      // Три названия в одну строку с остальным не помещаются.
+      if (names.length > 2) return [`${gain} per ${names.slice(0, -1).join(', ')}`, `or ${names.at(-1)} on reels`];
+      const lines = [`${gain} per ${names.join(' or ')} on reels`];
+      if (bonus.topRowAmount !== undefined) lines.push(`{coins:+${bonus.topRowAmount}} each in the top row`);
+      return lines;
+    }
+    case 'perNeighbour': {
+      if (bonus.neighbour === 'any') return [`${gain} per adjacent symbol`];
+      const name = nameOf(bonus.neighbour);
+      const lines = [bonus.diagonal ? `${gain} per ${name} all around` : `${gain} per adjacent ${name}`];
+      if (bonus.consumes) lines.push(`{loss:Buries} ${name}, digs up ${nameOf('grave')}`);
+      return lines;
+    }
+  }
+}
+
+function describeRows(rows = 1): string {
+  return rows === 1 ? 'in the bottom row' : `in ${rows} bottom rows`;
+}
+
 /** Подсказка под клеткой, а если снизу не помещается в поле — над ней. */
-function drawTooltip(screen: FrameBuffer, x: number, y: number, symbol: SymbolId): void {
-  const { name } = SYMBOLS[symbol];
-  const effects = describeEffects(symbol);
-  const width = Math.max(...[name, ...effects].map((line) => measureText(line).width)) + PADDING * 2;
-  const height = LINE_HEIGHT * (1 + effects.length) + PADDING * 2;
+function drawTooltip(screen: FrameBuffer, x: number, y: number, { lines, tags }: SymbolDescription): void {
+  const textHeight = LINE_HEIGHT * lines.length;
+  const hasTags = tags.length > 0;
+  const width = Math.max(...lines.map((line) => measureText(line).width), badgesWidth(tags)) + PADDING * 2;
+  const height = textHeight + (hasTags ? BADGE_GAP + BADGE_HEIGHT : 0) + PADDING * 2;
 
   const below = y + CELL_HEIGHT + GAP;
   const fitsBelow = below + height <= FIELD_Y + FIELD_HEIGHT;
@@ -52,8 +142,8 @@ function drawTooltip(screen: FrameBuffer, x: number, y: number, symbol: SymbolId
   const left = clamp(centered, FIELD_X + 2, FIELD_X + FIELD_WIDTH - width - 2);
 
   drawPanel(screen, left, top, width, height, TOOLTIP_STYLE);
-  drawText(screen, left + PADDING, top + PADDING, name, COINS_GAIN);
-  effects.forEach((line, index) => {
-    drawText(screen, left + PADDING, top + PADDING + LINE_HEIGHT * (index + 1), line, TOOLTIP_TEXT);
+  lines.forEach((line, index) => {
+    drawText(screen, left + PADDING, top + PADDING + LINE_HEIGHT * index, line, HINT);
   });
+  if (hasTags) drawTagBadges(screen, left + PADDING, top + PADDING + textHeight + BADGE_GAP, tags);
 }

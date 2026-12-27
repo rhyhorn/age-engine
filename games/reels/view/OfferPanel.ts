@@ -1,22 +1,28 @@
-import { Button, clamp, drawTextCentered, GridLayout, type FrameBuffer, type Input, type Point, type Sprite } from 'age';
-import type { SymbolId } from '../machine/symbols.ts';
+import { Button, clamp, drawTextCentered, GridLayout, type FrameBuffer, type Input, type Point, type TextContent } from 'age';
+import type { SymbolId, SymbolRules } from '../machine/symbols.ts';
 import { COINS, REEL, REEL_SLOT } from '../palette.ts';
+import type { Resources } from '../resources.ts';
 import { CELL_HEIGHT, CELL_WIDTH, FIELD_HEIGHT, FIELD_WIDTH, FIELD_X, FIELD_Y } from './layout.ts';
-import { drawSelectedSymbol } from './tooltip.ts';
+import { describeSymbol, drawSelectedSymbol, type SymbolDescription } from './tooltip.ts';
 
-const TITLE_Y = FIELD_Y + 18;
-const CHOICES_Y = FIELD_Y + 46;
+const TITLE_Y = FIELD_Y + 12;
+/** Под выбором должна помещаться подсказка в четыре строки с тегом, а ниже — «пропустить». */
+const CHOICES_Y = FIELD_Y + 35;
 const CHOICE_GAP = 24;
 
 /** Выбор нового символа поверх поля. Выбранный символ забирает сцена. */
 export class OfferPanel {
+  private readonly title: TextContent;
   private readonly choices: readonly SymbolId[];
+  private readonly descriptions: readonly SymbolDescription[];
   private readonly grid: GridLayout;
   private readonly gridX: number;
   private index = 0;
 
-  constructor(choices: readonly SymbolId[]) {
+  constructor(title: TextContent, choices: readonly SymbolId[], rules: SymbolRules) {
+    this.title = title;
     this.choices = choices;
+    this.descriptions = choices.map((symbol) => describeSymbol(symbol, rules));
     this.grid = new GridLayout({
       count: choices.length,
       cellWidth: CELL_WIDTH,
@@ -40,15 +46,15 @@ export class OfferPanel {
     this.index = clamp(this.index + step, 0, this.choices.length - 1);
   }
 
-  draw(screen: FrameBuffer, symbols: Readonly<Record<SymbolId, Sprite>>, tick: number): void {
+  draw(screen: FrameBuffer, { symbols }: Resources, tick: number): void {
     screen.fillRect(FIELD_X, FIELD_Y, FIELD_WIDTH, FIELD_HEIGHT, REEL);
-    drawTextCentered(screen, TITLE_Y, 'ADD A SYMBOL', COINS);
+    drawTextCentered(screen, TITLE_Y, this.title, COINS);
     this.choices.forEach((symbol, index) => {
       const x = this.choiceX(index);
       screen.fillRect(x, CHOICES_Y, CELL_WIDTH, CELL_HEIGHT, REEL_SLOT);
-      screen.drawSpriteCentered(symbols[symbol], x + CELL_WIDTH / 2, CHOICES_Y + CELL_HEIGHT / 2);
+      screen.drawSpriteCentered(symbols.still[symbol], x + CELL_WIDTH / 2, CHOICES_Y + CELL_HEIGHT / 2);
     });
-    drawSelectedSymbol(screen, this.choiceX(this.index), CHOICES_Y, this.selected, tick);
+    drawSelectedSymbol(screen, this.choiceX(this.index), CHOICES_Y, this.descriptions[this.index]!, tick);
   }
 
   private choiceX(index: number): number {

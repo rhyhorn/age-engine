@@ -28,12 +28,10 @@ export class ReelSpin {
   /** Какая строка ленты сейчас в верхнем ряду поля. */
   private readonly topRow: Tween;
 
-  constructor(reel: number, from: ReelStop, to: ReelStop) {
+  /** `from` — клетки, видимые до пуска (с учётом проворотов), `to` — где барабан встанет. */
+  constructor(reel: number, from: readonly Cell[], to: ReelStop) {
     const rows = FIRST_REEL_ROWS + reel * EXTRA_ROWS_PER_REEL;
-    this.tape = [
-      ...Array.from({ length: rows }, (_, row) => cellAt(to, row)),
-      ...visibleCells(from),
-    ];
+    this.tape = [...Array.from({ length: rows }, (_, row) => cellAt(to, row)), ...from];
     this.topRow = new Tween(rows, 0, rows * TICKS_PER_ROW, spinEasing);
   }
 
@@ -48,10 +46,6 @@ export class ReelSpin {
   draw(screen: FrameBuffer, x: number, symbols: Readonly<Record<SymbolId, Sprite>>): void {
     drawCells(screen, x, this.tape, this.topRow.value, (symbol) => symbols[symbol]);
   }
-}
-
-export function visibleCells(stop: ReelStop): Cell[] {
-  return Array.from({ length: ROW_COUNT }, (_, row) => cellAt(stop, row));
 }
 
 /**
@@ -73,6 +67,10 @@ export function drawCells(
     const centerY = FIELD_Y + Math.round((row - topRow + 0.5) * CELL_HEIGHT);
     const cell = cells[row];
     if (cell) screen.drawSpriteCentered(spriteOf(cell, row), centerX, centerY);
-    else screen.fillRect(centerX - 3, centerY - 1, 6, 2, EMPTY_MARK);
+    else drawEmptyMark(screen, centerX, centerY);
   }
+}
+
+export function drawEmptyMark(screen: FrameBuffer, centerX: number, centerY: number): void {
+  screen.fillRect(centerX - 3, centerY - 1, 6, 2, EMPTY_MARK);
 }

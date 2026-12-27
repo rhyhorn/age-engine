@@ -70,6 +70,7 @@ new Menu(items: readonly MenuItem[], style?: Partial<MenuStyle>)
 | `barWidth` | `'auto'` | Ширина полосы, px. `'auto'` — по самому длинному пункту плюс `barPaddingX` с каждой стороны. |
 | `barPaddingX` | `8` | Отступ полосы от текста по горизонтали (только для `'auto'`). |
 | `barPaddingY` | `2` | Отступ полосы от текста сверху и снизу. |
+| `selectedWave` | `null` | [Волна](graphics.md#волна-по-тексту-drawtextwave) по буквам выбранного пункта: `Partial<TextWave>`, `{}` — волна по умолчанию. `null` — текст неподвижен. |
 
 ```ts
 const menu = new Menu(items, {
@@ -78,6 +79,12 @@ const menu = new Menu(items, {
   barColor: ACCENT,
   barWidth: 80,
 });
+```
+
+Выделение без полосы — только цветом и волной:
+
+```ts
+const menu = new Menu(items, { selectedTextColor: CYAN, barWidth: 0, selectedWave: {} });
 ```
 
 ## `drawPanel`

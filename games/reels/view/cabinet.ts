@@ -14,6 +14,7 @@ import {
   REEL,
   REEL_BORDER,
 } from '../palette.ts';
+import type { Resources } from '../resources.ts';
 import {
   BUTTON_HEIGHT,
   BUTTON_WIDTH,
@@ -31,6 +32,12 @@ const BUTTON_READY: PanelStyle = { borders: [OUTLINE], fill: BUTTON, highlight: 
 const BUTTON_PRESSED: PanelStyle = { borders: [OUTLINE], fill: BUTTON_OFF, highlight: BUTTON_OFF_LIGHT };
 const BUTTON_TRAVEL = 3;
 
+/** На сколько основание колонн ниже поля. */
+const COLUMN_DROP = 3;
+/** Середина левой колонны; правая — зеркально. */
+const COLUMN_X = FIELD_X / 2 - 1;
+const FLAME_TICKS = 8;
+
 export function drawReelBackgrounds(screen: FrameBuffer): void {
   screen.clear(CABINET);
   for (let reel = 0; reel < REEL_COUNT; reel++) {
@@ -44,9 +51,24 @@ export function drawCabinet(screen: FrameBuffer): void {
   screen.fillRect(0, 0, SCREEN_WIDTH, FIELD_Y, CABINET);
   screen.fillRect(0, fieldBottom, SCREEN_WIDTH, SCREEN_HEIGHT - fieldBottom, CABINET);
   screen.fillRect(0, 0, SCREEN_WIDTH, 1, CABINET_LIGHT);
+  drawFieldFrame(screen);
+}
+
+/** Рамка вокруг поля — и вокруг меню, которое его закрывает. */
+export function drawFieldFrame(screen: FrameBuffer): void {
   [OUTLINE, REEL_BORDER, OUTLINE].forEach((color, index) => {
     const margin = index + 1;
     screen.strokeRect(FIELD_X - margin, FIELD_Y - margin, FIELD_WIDTH + margin * 2, FIELD_HEIGHT + margin * 2, color);
+  });
+}
+
+/** Колонны с огнём в полях по бокам автомата; огонь слева и справа — вразнобой. */
+export function drawColumns(screen: FrameBuffer, { column, flame }: Resources['columns'], tick: number): void {
+  [COLUMN_X, SCREEN_WIDTH - COLUMN_X].forEach((x, side) => {
+    const frame = flame[(Math.floor(tick / FLAME_TICKS) + side * 2) % flame.length]!;
+    const top = FIELD_Y + FIELD_HEIGHT + COLUMN_DROP - column.height;
+    screen.drawSprite(column, x - column.width / 2, top);
+    screen.drawSprite(frame, x - frame.width / 2, top - frame.height + 1);
   });
 }
 

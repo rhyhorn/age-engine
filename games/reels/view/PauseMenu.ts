@@ -1,5 +1,10 @@
 import { Button, drawTextCentered, Menu, type FrameBuffer, type Input, type MenuItem } from 'age';
+import { ARTIFACT_IDS } from '../machine/artifacts.ts';
+import type { Run } from '../machine/Run.ts';
+import { OFFERED_SYMBOLS, RARE_SYMBOLS } from '../machine/symbols.ts';
 import { COINS, REEL, TOOLTIP_TEXT } from '../palette.ts';
+import type { Resources } from '../resources.ts';
+import { InventoryPanel } from './InventoryPanel.ts';
 import { FIELD_HEIGHT, FIELD_WIDTH, FIELD_X, FIELD_Y } from './layout.ts';
 
 const TITLE_Y = FIELD_Y + 36;
@@ -17,17 +22,26 @@ export interface PauseActions {
   readonly onNewGame: () => void;
 }
 
-/** Меню поверх поля. Новая игра стирает сохранение, поэтому её нужно подтвердить. */
+/** Меню поверх поля: продолжить, справочник символов, новая игра. Новая игра стирает сохранение, поэтому её нужно подтвердить. */
 export class PauseMenu {
   private readonly main: Page;
   private readonly confirm: Page;
   private readonly onContinue: () => void;
   private page: Page;
+  /** Открытый справочник: все символы и артефакты игры, по правилам этой партии. */
+  private glossary: InventoryPanel | null = null;
 
-  constructor({ onContinue, onNewGame }: PauseActions) {
+  constructor({ rules }: Run, { onContinue, onNewGame }: PauseActions) {
     this.onContinue = onContinue;
     this.main = createPage('PAUSE', '', [
       { label: 'CONTINUE', onSelect: onContinue },
+      {
+        label: 'ALL SYMBOLS',
+        onSelect: () => {
+          const inventory = [...OFFERED_SYMBOLS, 'ghost', ...RARE_SYMBOLS] as const;
+          this.glossary = new InventoryPanel({ inventory, artifacts: ARTIFACT_IDS, rules }, 'glossary');
+        },
+      },
       { label: 'NEW GAME', onSelect: () => this.open(this.confirm) },
     ]);
     this.confirm = createPage('NEW GAME?', 'Your progress will be lost', [
@@ -38,6 +52,11 @@ export class PauseMenu {
   }
 
   update(input: Input): void {
+    if (this.glossary) {
+      if (input.isPressed(Button.B)) this.glossary = null;
+      else this.glossary.update(input);
+      return;
+    }
     if (!input.isPressed(Button.B)) {
       this.page.menu.update(input);
     } else if (this.page === this.confirm) {
@@ -47,7 +66,11 @@ export class PauseMenu {
     }
   }
 
-  draw(screen: FrameBuffer): void {
+  draw(screen: FrameBuffer, resources: Resources, tick: number): void {
+    if (this.glossary) {
+      this.glossary.draw(screen, resources, tick);
+      return;
+    }
     const { title, note, menu } = this.page;
     screen.fillRect(FIELD_X, FIELD_Y, FIELD_WIDTH, FIELD_HEIGHT, REEL);
     drawTextCentered(screen, TITLE_Y, title, COINS);

@@ -2,6 +2,7 @@ import { rgb, type Color } from '../graphics/color.ts';
 import { GLYPH_HEIGHT } from '../graphics/font.ts';
 import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
 import { drawTextCentered, measureText } from '../graphics/text.ts';
+import { drawTextWave, type TextWave } from '../graphics/textWave.ts';
 import { Button, type Input } from '../input/InputState.ts';
 import { wrap } from '../math/wrap.ts';
 
@@ -18,6 +19,8 @@ export interface MenuStyle {
   readonly barWidth: number | 'auto';
   readonly barPaddingX: number;
   readonly barPaddingY: number;
+  /** Волна по буквам выбранного пункта; null — текст неподвижен. */
+  readonly selectedWave: Partial<TextWave> | null;
 }
 
 export const DEFAULT_MENU_STYLE: MenuStyle = {
@@ -28,12 +31,14 @@ export const DEFAULT_MENU_STYLE: MenuStyle = {
   barWidth: 'auto',
   barPaddingX: 8,
   barPaddingY: 2,
+  selectedWave: null,
 };
 
 export class Menu {
   readonly items: readonly MenuItem[];
   readonly style: MenuStyle;
   private selectedIndex = 0;
+  private ticks = 0;
 
   constructor(items: readonly MenuItem[], style: Partial<MenuStyle> = {}) {
     if (items.length === 0) throw new Error('Menu: нужен хотя бы один пункт');
@@ -54,13 +59,14 @@ export class Menu {
   }
 
   update(input: Input): void {
+    this.ticks++;
     if (input.isRepeated(Button.Down)) this.selected++;
     if (input.isRepeated(Button.Up)) this.selected--;
     if (input.isPressed(Button.A) || input.isPressed(Button.Start)) this.selectedItem.onSelect?.();
   }
 
   draw(screen: FrameBuffer, top: number): void {
-    const { textColor, selectedTextColor, barColor, itemSpacing, barPaddingY } = this.style;
+    const { textColor, selectedTextColor, barColor, itemSpacing, barPaddingY, selectedWave } = this.style;
     const barWidth = this.resolveBarWidth();
     const barX = Math.floor((screen.width - barWidth) / 2);
 
@@ -70,7 +76,12 @@ export class Menu {
       if (isSelected) {
         screen.fillRect(barX, y - barPaddingY, barWidth, GLYPH_HEIGHT + barPaddingY * 2, barColor);
       }
-      drawTextCentered(screen, y, item.label, isSelected ? selectedTextColor : textColor);
+      if (isSelected && selectedWave) {
+        const x = Math.floor((screen.width - measureText(item.label).width) / 2);
+        drawTextWave(screen, x, y, item.label, selectedTextColor, this.ticks, selectedWave);
+      } else {
+        drawTextCentered(screen, y, item.label, isSelected ? selectedTextColor : textColor);
+      }
     });
   }
 

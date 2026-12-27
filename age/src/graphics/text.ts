@@ -22,11 +22,35 @@ export type TextContent = string | RichText;
  * Для RichText `color` — цвет кусков, у которых нет своего.
  */
 export function drawText(fb: FrameBuffer, x: number, y: number, text: TextContent, color: Color): void {
-  if (typeof text === "string") drawPlainText(fb, x, y, text, color);
-  else drawRichText(fb, x, y, text, color);
+  drawTextShifted(fb, x, y, text, color, noShift);
 }
 
-function drawPlainText(fb: FrameBuffer, x: number, y: number, text: string, color: Color): void {
+/** Сдвиг символа или спрайта по вертикали; `advance` — его расстояние от начала строки, px. */
+type VerticalShift = (advance: number) => number;
+
+const noShift: VerticalShift = () => 0;
+
+/** drawText, в котором каждый символ сдвинут по вертикали на целое число пикселей. */
+export function drawTextShifted(
+  fb: FrameBuffer,
+  x: number,
+  y: number,
+  text: TextContent,
+  color: Color,
+  shift: VerticalShift,
+): void {
+  if (typeof text === "string") drawPlainText(fb, x, y, text, color, shift);
+  else drawRichText(fb, x, y, text, color, shift);
+}
+
+function drawPlainText(
+  fb: FrameBuffer,
+  x: number,
+  y: number,
+  text: string,
+  color: Color,
+  shift: VerticalShift,
+): void {
   const left = Math.floor(x);
   let cx = left;
   let cy = Math.floor(y);
@@ -37,13 +61,20 @@ function drawPlainText(fb: FrameBuffer, x: number, y: number, text: string, colo
       cy += LINE_HEIGHT;
       continue;
     }
-    drawGlyph(fb, glyphOrQuestion(code), cx, cy, color);
+    drawGlyph(fb, glyphOrQuestion(code), cx, cy + shift(cx - left), color);
     cx += CHAR_ADVANCE;
   }
 }
 
 // Строка с высоким спрайтом выше обычной; глифы и спрайты центрируются по высоте своей строки.
-function drawRichText(fb: FrameBuffer, x: number, y: number, text: RichText, color: Color): void {
+function drawRichText(
+  fb: FrameBuffer,
+  x: number,
+  y: number,
+  text: RichText,
+  color: Color,
+  shift: VerticalShift,
+): void {
   const { heights } = layoutLines(text);
   const left = Math.floor(x);
   let cx = left;
@@ -52,7 +83,8 @@ function drawRichText(fb: FrameBuffer, x: number, y: number, text: RichText, col
   for (const span of text) {
     if ("sprite" in span) {
       const { sprite } = span;
-      fb.drawSprite(sprite, cx, top + Math.floor((heights[line]! - sprite.height) / 2));
+      const spriteY = top + Math.floor((heights[line]! - sprite.height) / 2);
+      fb.drawSprite(sprite, cx, spriteY + shift(cx - left));
       cx += sprite.width + SPRITE_GAP;
       continue;
     }
@@ -67,7 +99,7 @@ function drawRichText(fb: FrameBuffer, x: number, y: number, text: RichText, col
       }
       // Вверх, а не вниз: нижняя строка глифа пустая у всех заглавных, и так они по центру иконки.
       const glyphY = top + Math.ceil((heights[line]! - GLYPH_HEIGHT) / 2);
-      drawGlyph(fb, glyphOrQuestion(code), cx, glyphY, spanColor);
+      drawGlyph(fb, glyphOrQuestion(code), cx, glyphY + shift(cx - left), spanColor);
       cx += CHAR_ADVANCE;
     }
   }

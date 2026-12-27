@@ -47,7 +47,7 @@ export interface AffineSpan {
   readonly dvY: number;
 }
 
-const FIXED_ONE = 65536;
+export const FIXED_ONE = 65536;
 // Координаты считаются в половинах пикселя, чтобы центр пикселя был целым числом.
 export const AFFINE_ONE = 2 * FIXED_ONE;
 
@@ -68,7 +68,8 @@ export function normalizeAngle(angle: number): number {
   return ((Math.round(angle) % 360) + 360) % 360;
 }
 
-function fixedSin(degrees: number): number {
+/** Синус целого угла 0..359 в единицах 1/FIXED_ONE. */
+export function fixedSin(degrees: number): number {
   if (degrees <= 90) return QUARTER_SINE[degrees]!;
   if (degrees <= 180) return QUARTER_SINE[180 - degrees]!;
   if (degrees <= 270) return -QUARTER_SINE[degrees - 180]!;

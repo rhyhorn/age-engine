@@ -321,6 +321,42 @@ drawTextRight(screen, SCREEN_WIDTH - 2, 2, 'RIGHT', rgb(255, 255, 255));
 drawTextCentered(screen, 50, 'OK', rgb(255, 255, 255), 100, 60);
 ```
 
+### Волна по тексту (`drawTextWave`)
+
+```ts
+function drawTextWave(
+  screen: FrameBuffer, x: number, y: number, text: TextContent, color: Color,
+  ticks: number, wave?: Partial<TextWave>,
+): void;
+```
+
+Как `drawText`, но по буквам слева направо бежит волна: каждая плавно ходит
+вверх и вниз. Так выделяют выбранный пункт или важную надпись. Спрайты в
+`RichText` качаются вместе с буквами.
+
+`ticks` — любой счётчик тиков: `ctx.tick` игры или свой счётчик сцены.
+
+`TextWave` передаётся частично, недостающие поля — из `DEFAULT_TEXT_WAVE`:
+
+| Поле | По умолчанию | Описание |
+|------|--------------|----------|
+| `amplitude` | `1` | На сколько пикселей буква отходит от строки вверх и вниз. |
+| `period` | `64` | За сколько тиков буква проходит вверх, вниз и обратно. Больше 0; меньше — быстрее. |
+| `length` | `120` | Расстояние между соседними гребнями, px (120 — это 20 букв). Больше 0; меньше — волна круче, в слове видно несколько гребней. |
+
+```ts
+// спокойное покачивание по центру экрана
+const x = Math.floor((SCREEN_WIDTH - measureText('CONTINUE').width) / 2);
+drawTextWave(screen, x, 100, 'CONTINUE', CYAN, ctx.tick);
+
+// весёлая крутая волна
+drawTextWave(screen, 40, 60, 'YOU WIN!', GOLD, ctx.tick, { amplitude: 3, length: 48 });
+```
+
+Место под текст оставляйте с запасом `amplitude` сверху и снизу:
+`measureText` волну не учитывает. В [`Menu`](ui.md#menustyle) волна
+включается полем `selectedWave`.
+
 ### Мелкий шрифт (`SmallFont`)
 
 Шрифт 3×5 для мест, куда не помещается встроенный: в ту же ширину входит в

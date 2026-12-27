@@ -23,7 +23,7 @@ export class TitleScene implements Scene {
   enter({ scenes }: SceneContext): void {
     this.menu = new Menu(
       [{ label: 'START', onSelect: () => scenes.switchTo(new PlayScene(this.resources), slideLeft()) }, { label: 'EXIT' }],
-      { textColor: FG, selectedTextColor: BG, barColor: ACCENT, barWidth: 80 },
+      { textColor: FG, selectedTextColor: BG, barColor: ACCENT, barWidth: 80, selectedWave: {} },
     );
   }
 
