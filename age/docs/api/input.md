@@ -1,77 +1,78 @@
-# Ввод
+# Input
 
-У консоли один контроллер: крестовина и десять кнопок. Игра получает состояние
-кнопок через `ctx.input` в `update`.
+The console has one controller: a D-pad and ten more buttons. The game gets the
+button state through `ctx.input` in `update`.
 
-Игра не знает, чем управляет игрок: клавиатурой или геймпадом. Платформа
-сводит всё к кнопкам консоли, и код игры для них один и тот же.
+The game does not know whether the player uses a keyboard or a gamepad. The
+platform reduces everything to console buttons, and the game code is the same
+for both.
 
 ## `Button`
 
-| Кнопка          | Клавиатура   | Геймпад |
+| Button          | Keyboard     | Gamepad |
 |-----------------|--------------|---------|
-| `Button.Up`     | ↑ или W      | крестовина вверх или левый стик вверх |
-| `Button.Down`   | ↓ или S      | крестовина вниз или левый стик вниз |
-| `Button.Left`   | ← или A      | крестовина влево или левый стик влево |
-| `Button.Right`  | → или D      | крестовина вправо или левый стик вправо |
-| `Button.A`      | Z или пробел | нижняя кнопка (Xbox **A**, PlayStation **✕**) |
-| `Button.B`      | X            | правая кнопка (Xbox **B**, PlayStation **○**) |
+| `Button.Up`     | ↑ or W       | D-pad up or left stick up |
+| `Button.Down`   | ↓ or S       | D-pad down or left stick down |
+| `Button.Left`   | ← or A       | D-pad left or left stick left |
+| `Button.Right`  | → or D       | D-pad right or left stick right |
+| `Button.A`      | Z or Space   | bottom button (Xbox **A**, PlayStation **✕**) |
+| `Button.B`      | X            | right button (Xbox **B**, PlayStation **○**) |
 | `Button.Start`  | Enter        | Start / Menu / Options |
-| `Button.Select` | правый Shift | Back / View / Share |
-| `Button.L`      | Q            | левый бампер или триггер (Xbox **LB**, **LT**, PlayStation **L1**, **L2**) |
-| `Button.R`      | E            | правый бампер или триггер (Xbox **RB**, **RT**, PlayStation **R1**, **R2**) |
-| `Button.X`      | C            | левая кнопка (Xbox **X**, PlayStation **□**) |
-| `Button.Y`      | V или Y      | верхняя кнопка (Xbox **Y**, PlayStation **△**) |
+| `Button.Select` | right Shift  | Back / View / Share |
+| `Button.L`      | Q            | left bumper or trigger (Xbox **LB**, **LT**, PlayStation **L1**, **L2**) |
+| `Button.R`      | E            | right bumper or trigger (Xbox **RB**, **RT**, PlayStation **R1**, **R2**) |
+| `Button.X`      | C            | left button (Xbox **X**, PlayStation **□**) |
+| `Button.Y`      | V or Y       | top button (Xbox **Y**, PlayStation **△**) |
 
-Клавиатура и геймпад работают одновременно; кнопка считается нажатой, если
-нажата любая из её клавиш или кнопок геймпада — например, A остаётся
-нажатой, пока держат Z или пробел. Подключённых геймпадов может быть несколько —
-все управляют одним контроллером консоли.
+The keyboard and the gamepad work at the same time; a button counts as pressed
+if any of its keys or gamepad buttons is pressed. For example, A stays pressed
+while Z or Space is held. Several gamepads can be connected; they all control
+the single console controller.
 
-Стик срабатывает при наклоне больше чем наполовину. Геймпад становится
-виден браузеру после первого нажатия любой его кнопки на странице — это
-требование браузеров.
+The stick triggers when tilted more than halfway. A gamepad becomes visible to
+the browser after any of its buttons is first pressed on the page; browsers
+require this.
 
 ## `DPAD`
 
-Четыре направления крестовины одной таблицей — чтобы не писать в каждой
-игре свой список «кнопка → шаг»:
+The four D-pad directions in one table, so that each game does not have to
+write its own "button → step" list:
 
 ```ts
 type DpadDirection = 'up' | 'down' | 'left' | 'right';
 
 interface DpadEntry {
   button: ButtonMask;        // Button.Up, Button.Down, ...
-  direction: DpadDirection;  // имя направления
-  dx: number;                // шаг по сетке: -1, 0 или 1
-  dy: number;                // y растёт вниз: вверх — -1
+  direction: DpadDirection;  // direction name
+  dx: number;                // grid step: -1, 0 or 1
+  dy: number;                // y grows downwards: up is -1
 }
 
-const DPAD: readonly DpadEntry[]; // вверх, вниз, влево, вправо
+const DPAD: readonly DpadEntry[]; // up, down, left, right
 ```
 
 ```ts
 import { DPAD } from 'age';
 
-// курсор по сетке, с повтором при удержании
+// a grid cursor that repeats while held
 for (const { button, dx, dy } of DPAD) {
   if (input.isRepeated(button)) cursor = { x: cursor.x + dx, y: cursor.y + dy };
 }
 
-// первое нажатое направление (при нескольких сразу — первое по списку)
+// the first pressed direction (if several at once, the first in the list)
 const pressed = DPAD.find(({ button }) => input.isPressed(button));
 if (pressed) face(pressed.direction);
 ```
 
 ## `Input`
 
-| Метод | Описание |
-|-------|----------|
-| `isDown(button)` | Кнопка удерживается на этом шаге. Для плавного движения, стрельбы очередью. |
-| `axis(negative, positive)` | Направление по паре кнопок: `-1` — удерживается первая, `1` — вторая, `0` — ни одной или обе сразу. Для [свободного движения](#свободное-движение). |
-| `isPressed(button)` | Кнопку нажали именно на этом шаге (на предыдущем она была отпущена). Для одиночных действий: подтверждение, прыжок. |
-| `heldTicks(button)` | Сколько шагов подряд кнопка удерживается, включая текущий: `1` в шаге нажатия, `0` — отпущена. Чтобы отличить короткое нажатие от удержания. Для действия, которое срабатывает, когда кнопку додержали, — [`ButtonHold`](#buttonhold). |
-| `isRepeated(button, delay?, interval?)` | Как у клавиатуры при удержании: срабатывает в момент нажатия, затем, если кнопку держат дольше `delay` шагов, — каждые `interval` шагов. Для движения по клеткам и листания меню. |
+| Method | Description |
+|--------|-------------|
+| `isDown(button)` | The button is held at this step. For smooth movement, continuous fire. |
+| `axis(negative, positive)` | Direction from a pair of buttons: `-1` if the first is held, `1` if the second, `0` if neither or both. For [free movement](#free-movement). |
+| `isPressed(button)` | The button was pressed at exactly this step (it was up at the previous one). For single actions: confirm, jump. |
+| `heldTicks(button)` | How many steps in a row the button has been held, including the current one: `1` at the step of the press, `0` when released. For telling a short press from a hold. For an action that triggers once the button has been held long enough, use [`ButtonHold`](#buttonhold). |
+| `isRepeated(button, delay?, interval?)` | Like a held keyboard key: triggers at the moment of the press, then, if the button is held longer than `delay` steps, every `interval` steps. For moving by cells and scrolling through menus. |
 
 ```ts
 update({ input }) {
@@ -80,10 +81,10 @@ update({ input }) {
 }
 ```
 
-### Свободное движение
+### Free movement
 
-`DIAGONAL` — множитель скорости по каждой оси при движении наискосок (1/√2).
-Без него по диагонали игрок двигался бы в 1,4 раза быстрее, чем по прямой.
+`DIAGONAL` is the speed multiplier for each axis when moving diagonally (1/√2).
+Without it the player would move 1.4 times faster diagonally than straight.
 
 ```ts
 import { Button, DIAGONAL } from 'age';
@@ -95,63 +96,64 @@ player.x += dx * speed;
 player.y += dy * speed;
 ```
 
-### Повтор при удержании
+### Repeat while held
 
-По умолчанию `delay` = `REPEAT_DELAY` (15 шагов, ¼ секунды), `interval` =
-`REPEAT_INTERVAL` (6 шагов, 10 срабатываний в секунду):
+By default `delay` = `REPEAT_DELAY` (15 steps, ¼ second) and `interval` =
+`REPEAT_INTERVAL` (6 steps, 10 triggers per second):
 
 ```
-шаг:      1 ... 16 ... 22 ... 28 ...
+step:     1 ... 16 ... 22 ... 28 ...
           ↑     ↑      ↑      ↑
-       нажатие  повторы каждые 6 шагов
+        press   repeats every 6 steps
 ```
 
 ```ts
-// по клетке за нажатие, при удержании — идёт сам
+// one cell per press; keeps going while held
 if (input.isRepeated(Button.Right)) player.col++;
 
-// медленнее: повтор через полсекунды, 5 раз в секунду
+// slower: repeat after half a second, 5 times per second
 if (input.isRepeated(Button.Down, 30, 12)) list.next();
 ```
 
-`isRepeated` принимает одну кнопку, не комбинацию.
+`isRepeated` takes a single button, not a combination.
 
-[`Menu`](ui.md) листает пункты именно так — при удержании ↑/↓ выделение
-бежит само.
+[`Menu`](ui.md#menu) moves through its items exactly this way: while ↑/↓ is
+held, the selection runs by itself.
 
-### Прочее
+### Other details
 
-Короткое нажатие, которое началось и закончилось между двумя шагами, не
-теряется: на ближайшем шаге кнопка будет считаться нажатой.
+A short press that began and ended between two steps is not lost: at the next
+step the button counts as pressed.
 
-Читать `input` имеет смысл только в `update`: в `draw` состояние то же, что
-на последнем шаге.
+Reading `input` only makes sense in `update`: in `draw` the state is the same as
+at the last step.
 
 ## `ButtonHold`
 
-Действие по удержанию кнопки — то, что не должно случиться от случайного
-нажатия: конец хода, сброс руки. Отпустил раньше срока — всё сначала.
+An action triggered by holding a button, for things that must not happen from an
+accidental press: ending a turn, discarding a hand. Release too early, and it
+starts over.
 
 ```ts
 import { Button, ButtonHold, drawGauge } from 'age';
 
 const endTurn = new ButtonHold(Button.X);
 
-// в update:
+// in update:
 if (endTurn.update(input, isPlayerTurn)) finishTurn();
 
-// в draw: шкала заполняется, пока кнопку держат
+// in draw: the gauge fills while the button is held
 drawGauge(screen, 130, 224, 60, 8, endTurn.progress, GAUGE);
 ```
 
-| Член | Описание |
-|------|----------|
-| `new ButtonHold(button, duration?)` | `duration` — сколько шагов держать, по умолчанию `DEFAULT_HOLD_TICKS` (45, то есть 0,75 секунды). Меньше 1 — ошибка. |
-| `update(input, isAllowed?)` | Вызывать каждый шаг. Возвращает `true` в том шаге, когда кнопку додержали. `isAllowed: false` — действие сейчас недоступно: удержание не идёт, а начатое сбрасывается. |
-| `progress` | Какую долю срока уже держат, от 0 до 1 — для [шкалы](ui.md#drawgauge). |
-| `isHolding` | Идёт ли удержание сейчас. |
-| `button`, `duration` | Параметры из конструктора. |
+| Member | Description |
+|--------|-------------|
+| `new ButtonHold(button, duration?)` | `duration` is how many steps to hold, `DEFAULT_HOLD_TICKS` by default (45, i.e. 0.75 seconds). Less than 1 is an error. |
+| `update(input, isAllowed?)` | Call every step. Returns `true` at the step when the button has been held long enough. `isAllowed: false` means the action is currently unavailable: holding does not count, and a hold in progress is reset. |
+| `progress` | What share of the required time has been held, from 0 to 1; for a [gauge](ui.md#drawgauge). |
+| `isHolding` | Whether a hold is in progress now. |
+| `button`, `duration` | The constructor parameters. |
 
-Отсчёт начинается только с нового нажатия. После срабатывания кнопку надо
-отпустить, а кнопка, которую зажали, пока действие было недоступно, не
-считается.
+Counting starts only from a new press. After it triggers, the button must be
+released; a button that was pressed down while the action was unavailable does
+not count.

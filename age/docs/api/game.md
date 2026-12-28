@@ -1,10 +1,10 @@
-# Игра и игровой цикл
+# Game and game loop
 
 ## `GameFactory`
 
-Модуль игры (`games/<имя>/main.ts`) по умолчанию экспортирует **функцию**,
-которая создаёт объект `Game` (`type GameFactory = () => Game`). Движок
-вызывает её на каждый запуск игры.
+The default export of a game module (`games/<name>/main.ts`) is a **function**
+that creates a `Game` object (`type GameFactory = () => Game`). The engine
+calls it every time the game is launched.
 
 ```ts
 import { type Game } from 'age';
@@ -19,10 +19,10 @@ export default function createGame(): Game {
 }
 ```
 
-Всё состояние игры создаётся внутри фабрики, а не на верхнем уровне модуля.
-Переменные модуля живут, пока загружен модуль, и пережили бы перезапуск игры
-(например, следующий прогон в тестах). На верхнем уровне держат только
-константы.
+All game state is created inside the factory, not at the top level of the
+module. Module variables live as long as the module is loaded and would survive
+a game restart (for example, the next run in tests). Keep only constants at the
+top level.
 
 ## `Game`
 
@@ -37,38 +37,38 @@ interface Game {
 }
 ```
 
-| Поле     | Описание |
-|----------|----------|
-| `title`  | Название игры. В браузере попадает в заголовок вкладки; видно и на [экране загрузки](#экран-загрузки), поэтому только ASCII. |
-| `loadingStyle` | Необязательно. Цвета [экрана загрузки](#экран-загрузки). |
-| `saveVersion` | Необязательно. [Версия сохранения](save.md#версия), по умолчанию `1`. |
-| `init`   | Необязательно. Вызывается один раз до первого шага. Может быть `async`: цикл стартует, когда он завершится. Здесь [загружают ресурсы](assets.md#загрузка). |
-| `update` | Логика. Вызывается ровно `TICKS_PER_SECOND` раз в секунду, независимо от частоты экрана. |
-| `draw`   | Рисование кадра в `screen` ([`FrameBuffer`](graphics.md#framebuffer)). Вызывается раз за кадр дисплея. |
+| Field    | Description |
+|----------|-------------|
+| `title`  | The game title. In the browser it becomes the tab title; it is also shown on the [loading screen](#loading-screen), so ASCII only. |
+| `loadingStyle` | Optional. Colors of the [loading screen](#loading-screen). |
+| `saveVersion` | Optional. The [save version](save.md#version), `1` by default. |
+| `init`   | Optional. Called once before the first step. May be `async`: the loop starts when it completes. This is where [assets are loaded](assets.md#loading). |
+| `update` | Logic. Called exactly `TICKS_PER_SECOND` times per second, regardless of the display refresh rate. |
+| `draw`   | Draws a frame into `screen` ([`FrameBuffer`](graphics.md#framebuffer)). Called once per display frame. |
 
-Состояние игры хранится в переменных фабрики или полях объекта `Game` —
-движок его не трогает.
+Game state is kept in factory variables or in fields of the `Game` object; the
+engine does not touch it.
 
-Если в игре несколько экранов (меню, уровень, Game Over), удобнее разбить
-её на [сцены](scenes.md).
+If the game has several screens (menu, level, Game Over), it is more convenient
+to split it into [scenes](scenes.md).
 
-`draw` не должен менять состояние игры: на быстром мониторе он вызывается
-чаще, чем `update`, на медленном — реже. Буфер между кадрами не очищается
-автоматически, обычно `draw` начинают с `screen.clear(...)`.
+`draw` must not change the game state: on a fast monitor it is called more
+often than `update`, on a slow one less often. The buffer is not cleared
+automatically between frames, so `draw` usually starts with
+`screen.clear(...)`.
 
-### Экран загрузки
+### Loading screen
 
-Пока выполняется `init`, движок сам показывает название игры и полосу
-загрузки — делать для этого ничего не нужно. Полоса — доля готовых картинок
-из запрошенных через [`assets`](assets.md), поэтому запрашивайте их сразу
-все (`Promise.all` или `loadImages`), а не по одной.
+While `init` is running, the engine itself shows the game title and a loading
+bar; you do not have to do anything for this. The bar is the share of images
+that are ready out of those requested through [`assets`](assets.md), so request
+them all at once (`Promise.all` or `loadImages`) rather than one by one.
 
-Экран появляется, только если загрузка идёт дольше 0,3 с, и обновляется,
-когда готова очередная картинка. Картинки, загруженные после `init`, его не
-вызывают.
+The screen appears only if loading takes longer than 0.3 s, and is updated when
+the next image is ready. Images loaded after `init` do not bring it up.
 
-Свои цвета — поле `loadingStyle`; лишь часть — на основе
-`DEFAULT_LOADING_STYLE`:
+To set your own colors, use the `loadingStyle` field; to change only some of
+them, start from `DEFAULT_LOADING_STYLE`:
 
 ```ts
 return {
@@ -78,39 +78,40 @@ return {
 };
 ```
 
-| Поле `LoadingStyle` | Описание |
-|---------------------|----------|
-| `background` | Фон. |
-| `title` | Цвет названия. |
-| `gauge` | Вид полосы — [`GaugeStyle`](ui.md). |
+| `LoadingStyle` field | Description |
+|----------------------|-------------|
+| `background` | Background. |
+| `title` | Title color. |
+| `gauge` | Look of the bar: a [`GaugeStyle`](ui.md#drawgauge). |
 
 ## `GameContext`
 
-Передаётся в `init`, `update` и `draw`.
+Passed to `init`, `update` and `draw`.
 
-| Поле    | Тип      | Описание |
-|---------|----------|----------|
-| `input` | [`Input`](input.md#input) | Состояние кнопок на текущем шаге. |
-| `tick`  | `number` | Номер шага логики с начала игры, начиная с 0. |
-| `assets` | [`Assets`](assets.md) | Загрузка и получение ресурсов игры. |
-| `save` | [`Save`](save.md) | Сохранение игры между запусками. |
+| Field   | Type     | Description |
+|---------|----------|-------------|
+| `input` | [`Input`](input.md#input-1) | Button state at the current step. |
+| `tick`  | `number` | Logic step number since the start of the game, from 0. |
+| `assets` | [`Assets`](assets.md) | Loading and getting game assets. |
+| `save` | [`Save`](save.md) | Keeps game data between launches. |
+| `audio` | [`SoundPlayer`](audio.md#ctxaudio) | Game sounds. |
 
 ## `TICKS_PER_SECOND`
 
-Частота логики — `60`. Перевести секунды в шаги:
+The logic rate, `60`. To convert seconds to steps:
 `seconds * TICKS_PER_SECOND`.
 
 ```ts
 const blinkOn = Math.floor(tick / (TICKS_PER_SECOND / 2)) % 2 === 0;
 ```
 
-## Как работает цикл
+## How the loop works
 
-Цикл крутит платформа (в браузере — `requestAnimationFrame`). На каждом
-кадре дисплея движок:
+The platform runs the loop (in the browser, `requestAnimationFrame`). On every
+display frame the engine:
 
-1. Выполняет столько шагов `update`, сколько накопилось времени (по 1/60 с).
-   Если отставание больше 5 шагов (например, вкладка была скрыта), лишние
-   шаги пропускаются.
-2. Перед каждым шагом обновляет `input`.
-3. Вызывает `draw` и отдаёт буфер платформе.
+1. Runs as many `update` steps as the accumulated time requires (1/60 s each).
+   If it is more than 5 steps behind (for example, the tab was hidden), the
+   extra steps are skipped.
+2. Updates `input` before each step.
+3. Calls `draw` and hands the buffer to the platform.

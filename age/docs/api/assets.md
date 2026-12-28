@@ -1,24 +1,25 @@
-# Ресурсы
+# Assets
 
-Ресурсы игры (картинки, а позже звуки, карты, шрифты) лежат в папке
-`assets/` внутри папки игры. Игра обращается к ним по пути относительно
-этой папки: `games/my-game/assets/sprites/hero.png` → `'sprites/hero.png'`.
+Game assets (images, and later maps and fonts; the game builds its
+[sounds](audio.md) itself) live in the `assets/` folder inside the game folder.
+The game refers to them by path relative to that folder:
+`games/my-game/assets/sprites/hero.png` → `'sprites/hero.png'`.
 
-Регистрировать файлы не нужно: всё, что лежит в `assets/`, доступно игре.
-Ресурсы других игр недоступны.
+Files do not need to be registered: everything in `assets/` is available to the
+game. Assets of other games are not available.
 
-## Загрузка
+## Loading
 
-Загрузка асинхронная, а `update` и `draw` синхронные. Поэтому ресурсы
-загружают заранее — в `init` игры: движок дождётся окончания `init` и только
-потом запустит цикл. Если это долго, игрок видит
-[экран загрузки](game.md#экран-загрузки).
+Loading is asynchronous, while `update` and `draw` are synchronous. So assets
+are loaded in advance, in the game's `init`: the engine waits for `init` to
+finish and only then starts the loop. If that takes long, the player sees the
+[loading screen](game.md#loading-screen).
 
-### Рекомендуемый способ: объект `Resources`
+### Recommended: a `Resources` object
 
-Загрузите всё в `init` и сразу превратите картинки в то, что нужно игре:
-спрайты, нарезанные листы кадров, анимации. Получится один типизированный
-объект, который сцены принимают в конструкторе:
+Load everything in `init` and immediately turn the images into what the game
+needs: sprites, sliced sprite sheets, animations. The result is a single typed
+object that scenes take in their constructor:
 
 ```ts
 // games/my-game/resources.ts
@@ -74,54 +75,53 @@ export class TitleScene implements Scene {
 }
 ```
 
-Что это даёт:
+What this gives you:
 
-- пути к файлам записаны в одном месте — в `resources.ts`;
-- опечатку в имени поля находит проверка типов, а не запуск игры;
-- листы кадров нарезаются один раз, а не при каждом входе в сцену;
-- сцене не нужен `enter`, чтобы достать картинки, и её поля могут быть
+- file paths are written in one place, `resources.ts`;
+- a typo in a field name is caught by the type check, not by running the game;
+- sprite sheets are sliced once, not every time a scene is entered;
+- a scene does not need `enter` to get its images, and its fields can be
   `readonly`.
 
-### Доступ по пути
+### Access by path
 
-Загруженную картинку можно взять и синхронно, по пути: `assets.image(path)`.
-Это удобно, если ресурсов много и заводить поле под каждый неудобно:
+A loaded image can also be taken synchronously, by path: `assets.image(path)`.
+This is handy when there are many assets and a field for each would be
+inconvenient:
 
 ```ts
 await assets.loadImages(['sprites/hero.png', 'sprites/enemies.png']);
-// позже, где угодно:
+// later, anywhere:
 const hero = new Sprite(assets.image('sprites/hero.png'));
 ```
 
 ## `Assets`
 
-Доступен как `ctx.assets` в `init`, `update`, `draw` игры и во всех методах
-сцен.
+Available as `ctx.assets` in the game's `init`, `update` and `draw`, and in all
+scene methods.
 
-| Метод | Описание |
-|-------|----------|
-| `loadImage(path)` | Загрузить PNG. Возвращает `Promise<Bitmap>`. Повторный вызов с тем же путём не загружает файл заново. |
-| `loadImages(paths)` | Загрузить несколько картинок параллельно. |
-| `image(path)` | Уже загруженная картинка ([`Bitmap`](graphics.md#bitmap)). Если она не загружена — ошибка с именем файла. |
-| `isLoaded(path)` | Загружена ли картинка. |
-| `onProgress` | Занято движком: через него во время `init` обновляется экран загрузки. |
-| `bytesUsed` | Сколько байт занимают загруженные картинки (4 байта на пиксель). Это же значение показывает [режим отладки](../debug.md). |
+| Method | Description |
+|--------|-------------|
+| `loadImage(path)` | Load a PNG. Returns `Promise<Bitmap>`. Calling it again with the same path does not load the file again. |
+| `loadImages(paths)` | Load several images in parallel. |
+| `image(path)` | An already loaded image ([`Bitmap`](graphics.md#bitmap)). If it is not loaded, throws an error with the file name. |
+| `isLoaded(path)` | Whether the image is loaded. |
+| `onProgress` | Reserved by the engine: it uses this during `init` to update the loading screen. |
+| `bytesUsed` | How many bytes the loaded images take (4 bytes per pixel). [Debug mode](../debug.md) shows the same value. |
 
-Если файла нет в `assets/` или он повреждён, `loadImage` завершается
-ошибкой, и игра не запустится — сообщение видно на странице.
+If the file is missing from `assets/` or corrupted, `loadImage` fails and the
+game does not start; the message is shown on the page.
 
-## Картинки
+## Images
 
-Поддерживается PNG:
+PNG is supported:
 
-- все типы цвета: RGBA, RGB, оттенки серого (с альфой и без), палитра;
-- глубина 1, 2, 4, 8 и 16 бит (16 бит округляется до 8);
-- прозрачность через альфа-канал и через `tRNS` (прозрачные цвета палитры,
-  цветовой ключ);
-- быстрее всего загружается RGBA с глубиной 8 бит: на приставке разница в
-  несколько раз;
-- **не поддерживается** interlaced PNG (чересстрочный) — сохраняйте без
-  этой опции.
+- all color types: RGBA, RGB, grayscale (with and without alpha), palette;
+- bit depths 1, 2, 4, 8 and 16 (16 bits are rounded to 8);
+- transparency through the alpha channel and through `tRNS` (transparent
+  palette colors, color key);
+- 8-bit RGBA loads the fastest: on a handheld the difference is severalfold;
+- interlaced PNG is **not supported**; save without this option.
 
-Как пиксели с полупрозрачностью рисуются на экране — см.
-[спрайты](graphics.md#спрайты).
+For how semi-transparent pixels are drawn on the screen, see
+[sprites](graphics.md#sprites).

@@ -1,16 +1,16 @@
-# Графика
+# Graphics
 
-Игра рисует в программный кадровый буфер 320×240. Платформа выводит его на
-экран и масштабирует целым множителем без сглаживания.
+A game draws into a 320×240 software frame buffer. The platform shows it on the
+screen, scaling it by an integer factor without smoothing.
 
-## Размер экрана
+## Screen size
 
-| Константа       | Значение |
-|-----------------|----------|
-| `SCREEN_WIDTH`  | `320`    |
-| `SCREEN_HEIGHT` | `240`    |
+| Constant        | Value |
+|-----------------|-------|
+| `SCREEN_WIDTH`  | `320` |
+| `SCREEN_HEIGHT` | `240` |
 
-## Цвета
+## Colors
 
 ```ts
 type Color = number;
@@ -18,12 +18,12 @@ function rgb(r: number, g: number, b: number): Color;
 function rgba(r: number, g: number, b: number, a: number): Color;
 ```
 
-Компоненты — от 0 до 255. Цвет — 32-битное число, внутреннюю раскладку
-знать не нужно: создавайте цвета только через `rgb`/`rgba`.
+Components range from 0 to 255. A color is a 32-bit number; you do not need to
+know its internal layout: create colors only through `rgb`/`rgba`.
 
-Смешивания цветов нет: `fillRect`, `setPixel`, `clear` и `blit` просто
-заменяют пиксели, а у спрайтов альфа работает как «рисовать / не рисовать»
-(см. [спрайты](#спрайты)).
+There is no color blending: `fillRect`, `setPixel`, `clear` and `blit` simply
+replace pixels, and for sprites alpha works as "draw / do not draw" (see
+[sprites](#sprites)).
 
 ```ts
 const SKY = rgb(16, 24, 48);
@@ -35,54 +35,54 @@ const SKY = rgb(16, 24, 48);
 function mixColor(from: Color, to: Color, t: number): Color;
 ```
 
-Цвет между `from` и `to`: при `t = 0` — `from`, при `t = 1` — `to`, между
-ними — каждая компонента (и альфа) по прямой, с округлением. Так делаются
-плавные переходы — вспышка, затухание, пульсация — без смешивания при
-рисовании: игра сама выбирает промежуточный цвет и рисует им как обычным.
-`t` за пределами 0…1 не ограничивается — передавайте значение из этого
-отрезка (например, результат функции сглаживания).
+A color between `from` and `to`: `from` at `t = 0`, `to` at `t = 1`, and in
+between each component (including alpha) is interpolated linearly, with rounding.
+This is how smooth changes (a flash, a fade, a pulse) are made without blending
+while drawing: the game itself picks the intermediate color and draws with it as
+with any other. `t` outside 0…1 is not clamped; pass a value from that range
+(for example, the result of an easing function).
 
 ```ts
 import { easeInOutQuad, mixColor } from 'age';
 
-// деление полосы плавно гаснет до цвета фона и загорается снова
-const glow = easeInOutQuad(pulse); // pulse — от 0 до 1
+// a bar segment smoothly fades to the background color and lights up again
+const glow = easeInOutQuad(pulse); // pulse is from 0 to 1
 screen.fillRect(x, y, w, h, mixColor(BACKGROUND, FILL, glow));
 ```
 
 ## `FrameBuffer`
 
-Буфер, который получает `draw`. Все координаты округляются вниз до целых.
-Рисование за пределами экрана безопасно — лишнее обрезается.
+The buffer that `draw` receives. All coordinates are rounded down to integers.
+Drawing outside the screen is safe: the excess is clipped.
 
-| Член | Описание |
-|------|----------|
-| `width`, `height` | Размер буфера (320×240). |
-| `clear(color)` | Залить весь буфер цветом. |
-| `darken(color, amount)` | [Затемнить](#затемнение) весь буфер: сместить все пиксели к `color`; `amount` — от 0 (как есть) до 1 (сплошной `color`). Дорого, не для каждого кадра. |
-| `setPixel(x, y, color)` | Закрасить один пиксель. |
-| `fillRect(x, y, w, h, color)` | Залить прямоугольник. `(x, y)` — левый верхний угол. |
-| `fillCircle(x, y, radius, color)` | Закрашенный круг. `(x, y)` — центральный пиксель, поэтому диаметр — `radius * 2 + 1`. `radius` тоже округляется вниз. |
-| `drawLine(x0, y0, x1, y1, width, color)` | Отрезок толщиной `width`, под любым углом. Координаты можно дробные, толщина не меньше 1 px. Концы срезаны по горизонтали или вертикали, а не поперёк отрезка. Быстрее, чем рисовать линию по точкам. |
-| `strokeRect(x, y, w, h, color)` | Рамка толщиной 1 px по краю того же прямоугольника, что у `fillRect`; внутри ничего не меняется. |
-| `drawSprite(sprite, x, y)` | Нарисовать [спрайт](#спрайты) левым верхним углом в `(x, y)`, с прозрачностью. |
-| `drawSpriteCentered(sprite, x, y)` | То же, но в `(x, y)` встаёт центр спрайта. Координаты можно дробные: положение округляется до ближайшего пикселя. |
-| `drawSpriteTransformed(sprite, x, y, transform)` | Нарисовать спрайт с [поворотом и отражением](#поворот-и-отражение): точка опоры спрайта встаёт в `(x, y)`. |
-| `blit(src, x, y)` | Скопировать [`Bitmap`](#bitmap) (картинку или другой буфер) так, чтобы его левый верхний угол оказался в `(x, y)`. Пиксели заменяются как есть, без прозрачности. Части за краями обрезаются. |
-| `copyRecolored(src, colors)` | [Скопировать с заменой цветов](#замена-цветов): `src` — картинка того же размера, `colors` — `Map` «цвет в картинке → новый цвет». |
-| `new FrameBuffer(width?, height?)` | Создать свой буфер (по умолчанию 320×240) — например, чтобы нарисовать что-то заранее и потом копировать через `blit`. |
-| `pixels` | Сырые пиксели (`Uint32Array`, построчно). Для быстрого рисования; обычно не нужен. |
+| Member | Description |
+|--------|-------------|
+| `width`, `height` | Buffer size (320×240). |
+| `clear(color)` | Fill the whole buffer with a color. |
+| `darken(color, amount)` | [Darken](#darkening) the whole buffer: shift all pixels towards `color`; `amount` is from 0 (unchanged) to 1 (solid `color`). Expensive, not for every frame. |
+| `setPixel(x, y, color)` | Set one pixel. |
+| `fillRect(x, y, w, h, color)` | Fill a rectangle. `(x, y)` is the top-left corner. |
+| `fillCircle(x, y, radius, color)` | A filled circle. `(x, y)` is the center pixel, so the diameter is `radius * 2 + 1`. `radius` is rounded down too. |
+| `drawLine(x0, y0, x1, y1, width, color)` | A line segment `width` thick, at any angle. Coordinates may be fractional; the thickness is at least 1 px. The ends are cut horizontally or vertically, not across the segment. Faster than drawing a line point by point. |
+| `strokeRect(x, y, w, h, color)` | A 1 px frame along the edge of the same rectangle as `fillRect`; the inside is unchanged. |
+| `drawSprite(sprite, x, y)` | Draw a [sprite](#sprites) with its top-left corner at `(x, y)`, with transparency. |
+| `drawSpriteCentered(sprite, x, y)` | The same, but the sprite's center goes to `(x, y)`. Coordinates may be fractional: the position is rounded to the nearest pixel. |
+| `drawSpriteTransformed(sprite, x, y, transform)` | Draw a sprite with [rotation and flipping](#rotation-and-flipping): the sprite's pivot point goes to `(x, y)`. |
+| `blit(src, x, y)` | Copy a [`Bitmap`](#bitmap) (an image or another buffer) so that its top-left corner is at `(x, y)`. Pixels are replaced as is, without transparency. Parts past the edges are clipped. |
+| `copyRecolored(src, colors)` | [Copy with color replacement](#color-replacement): `src` is an image of the same size, `colors` is a `Map` "color in the image → new color". |
+| `new FrameBuffer(width?, height?)` | Create your own buffer (320×240 by default), for example to draw something in advance and then copy it with `blit`. |
+| `pixels` | Raw pixels (`Uint32Array`, row by row). For fast drawing; usually not needed. |
 
 ```ts
 screen.clear(SKY);
 screen.fillRect(10, 200, 300, 40, rgb(40, 120, 40));
 ```
 
-### Замена цветов
+### Color replacement
 
-`copyRecolored` перекрашивает готовую картинку: например, день сменяется
-ночью или враг белеет от удара. Это намного дешевле, чем рисовать картинку
-заново. Цвета, которых нет в `colors`, остаются прежними.
+`copyRecolored` recolors a finished image: for example, day turns to night, or
+an enemy flashes white when hit. This is much cheaper than drawing the image
+again. Colors that are not in `colors` stay the same.
 
 ```ts
 const image = new FrameBuffer(original.width, original.height);
@@ -90,16 +90,16 @@ const sprite = new Sprite(image);
 image.copyRecolored(original, new Map([[DAY_GRASS, NIGHT_GRASS]]));
 ```
 
-Один и тот же `sprite` можно рисовать и после новой перекраски, если
-прозрачные места остались прозрачными, а непрозрачные — непрозрачными:
-форма спрайта запоминается при первом рисовании.
+The same `sprite` can still be drawn after another recoloring if transparent
+areas stayed transparent and opaque ones opaque: the sprite's shape is
+remembered the first time it is drawn.
 
-### Затемнение
+### Darkening
 
-`darken` нужен, чтобы приглушить игру под меню. Полупрозрачных заливок в
-движке нет, поэтому он пересчитывает сами пиксели — это намного дольше
-обычного рисования. Затемняйте кадр один раз, когда меню открылось, и
-дальше копируйте готовую картинку. Это подходит, если игра под меню стоит.
+`darken` is for dimming the game under a menu. The engine has no semi-transparent
+fills, so it recalculates the pixels themselves, which takes much longer than
+ordinary drawing. Darken the frame once, when the menu opens, and then copy the
+finished picture. This works if the game under the menu is paused.
 
 ```ts
 if (!this.backdrop) {
@@ -109,19 +109,19 @@ if (!this.backdrop) {
 }
 screen.blit(this.backdrop, 0, 0);
 this.menu.draw(screen, 100);
-// При закрытии меню: this.backdrop = null.
+// When the menu closes: this.backdrop = null.
 ```
 
 ## `Bitmap`
 
-Любая прямоугольная картинка: `width`, `height` и `pixels`. Картинки из
-[`assets.image()`](assets.md) — это `Bitmap`; `FrameBuffer` — тоже `Bitmap`,
-поэтому его можно использовать как источник для `blit` и спрайтов.
+Any rectangular image: `width`, `height` and `pixels`. Images from
+[`assets.image()`](assets.md) are `Bitmap`s; `FrameBuffer` is a `Bitmap` too, so
+it can be used as a source for `blit` and sprites.
 
-## Спрайты
+## Sprites
 
-Спрайт — прямоугольная область картинки, которую можно рисовать на экране.
-Позицию спрайт не хранит: где его рисовать, решает игра.
+A sprite is a rectangular area of an image that can be drawn on the screen. A
+sprite does not store a position: the game decides where to draw it.
 
 ```ts
 const hero = new Sprite(assets.image('sprites/hero.png'));
@@ -130,26 +130,26 @@ screen.drawSprite(hero, x, y);
 
 ### `new Sprite(image, region?)`
 
-| Параметр | Описание |
-|----------|----------|
-| `image` | Картинка (`Bitmap`). |
-| `region` | Необязательно. `{ x, y, width, height }` — часть картинки. По умолчанию вся картинка. Если область выходит за картинку — ошибка. |
+| Parameter | Description |
+|-----------|-------------|
+| `image` | The image (`Bitmap`). |
+| `region` | Optional. `{ x, y, width, height }`: a part of the image. The whole image by default. If the area extends past the image, it is an error. |
 
-Поля спрайта: `image`, `x`, `y`, `width`, `height`.
+Sprite fields: `image`, `x`, `y`, `width`, `height`.
 
 ### `sprite.crop(x, y, width, height)`
 
-Новый спрайт — часть этого. Координаты отсчитываются от левого верхнего
-угла спрайта, а не картинки. Если область выходит за спрайт или пустая —
-ошибка.
+A new sprite that is a part of this one. Coordinates are counted from the
+top-left corner of the sprite, not of the image. If the area extends past the
+sprite or is empty, it is an error.
 
-Создавайте обрезанные спрайты заранее (в `resources.ts`) и не создавайте
-их на каждом кадре. Первое рисование спрайта медленнее остальных: движок
-запоминает, где у него прозрачные пиксели. У нового спрайта эта работа
-повторяется заново. Если вариантов немного, нарежьте их все сразу:
+Create cropped sprites in advance (in `resources.ts`), not on every frame. The
+first drawing of a sprite is slower than the rest: the engine remembers where
+its transparent pixels are. For a new sprite this work is done all over again.
+If there are few variants, slice them all at once:
 
 ```ts
-// draining[n] — сердечко без n верхних строк
+// draining[n] is the heart without its top n rows
 const draining = [];
 for (let n = 0; n < heart.height; n++) {
   draining.push(heart.crop(0, n, heart.width, heart.height - n));
@@ -158,136 +158,138 @@ for (let n = 0; n < heart.height; n++) {
 
 ### `spriteSheet(image, frameWidth, frameHeight)`
 
-Нарезает картинку-лист на кадры одинакового размера — слева направо,
-сверху вниз. Возвращает массив спрайтов. Неполные кадры у правого и нижнего
-края отбрасываются.
+Slices a sheet image into frames of equal size, left to right, top to bottom.
+Returns an array of sprites. Incomplete frames at the right and bottom edges are
+dropped.
 
 ```ts
-// enemies.png — 4 кадра 16×16 в ряд
+// enemies.png is 4 frames of 16×16 in a row
 const frames = spriteSheet(assets.image('sprites/enemies.png'), 16, 16);
 screen.drawSprite(frames[Math.floor(tick / 8) % frames.length]!, x, y);
 ```
 
 ### `namedSprites(frames, names)`
 
-Спрайты по именам вместо номеров: `names[i]` — имя кадра `frames[i]`. Для
-листов, где в каждом кадре своя картинка: иконки, портреты, предметы. Если
-кадров меньше, чем имён, — ошибка при загрузке; лишние кадры не мешают.
+Sprites by name instead of by number: `names[i]` is the name of frame
+`frames[i]`. For sheets where every frame is a different picture: icons,
+portraits, items. If there are fewer frames than names, it is an error at load
+time; extra frames do no harm.
 
 ```ts
-// icons.png — сердце, монета, ключ
+// icons.png is a heart, a coin, a key
 const icons = namedSprites(spriteSheet(assets.image('sprites/icons.png'), 7, 7), ['heart', 'coin', 'key']);
 screen.drawSprite(icons.coin, x, y);
 ```
 
-Для анимации по именам кадров — [`frameSequence`](animation.md#framesequence).
+For animation by frame names, see [`frameSequence`](animation.md#framesequence).
 
-### Прозрачность
+### Transparency
 
-Смешивания цветов нет, поэтому прозрачность у спрайтов двоичная:
+There is no color blending, so sprite transparency is binary:
 
-- пиксель с альфой **128 и больше** рисуется полностью непрозрачным;
-- пиксель с альфой **меньше 128** не рисуется.
+- a pixel with alpha **128 or more** is drawn fully opaque;
+- a pixel with alpha **less than 128** is not drawn.
 
-Какие пиксели спрайта прозрачны, движок запоминает при первом рисовании
-этого спрайта — так `drawSprite` копирует непрозрачные куски целиком и
-работает быстро. Поэтому картинку спрайта после первого рисования менять не
-нужно: если рисуете в свой `FrameBuffer` и потом показываете его спрайтом,
-после изменения буфера создайте новый `Sprite` (или выводите буфер через
-`blit`, если прозрачность не нужна).
+The engine remembers which pixels of a sprite are transparent the first time it
+draws that sprite; this lets `drawSprite` copy opaque runs whole and work fast.
+So do not change a sprite's image after it was first drawn: if you draw into your
+own `FrameBuffer` and then show it as a sprite, create a new `Sprite` after
+changing the buffer (or output the buffer with `blit` if you do not need
+transparency).
 
-Полупрозрачные края, которые добавляют графические редакторы при
-сглаживании, превращаются в чёткие. Для пиксель-арта лучше рисовать без
-сглаживания и с полностью прозрачным фоном.
+Semi-transparent edges that graphics editors add when anti-aliasing become hard
+edges. For pixel art it is better to draw without anti-aliasing and with a fully
+transparent background.
 
-### Поворот и отражение
+### Rotation and flipping
 
 ```ts
-// По каждой оси задаётся что-то одно: pivot или anchor.
+// For each axis, set one of the two: pivot or anchor.
 interface SpriteTransform {
-  angle?: number;   // градусы по часовой стрелке, по умолчанию 0
-  pivotX?: number;  // точка опоры в пикселях спрайта, по умолчанию (0, 0)
+  angle?: number;   // degrees clockwise, 0 by default
+  pivotX?: number;  // pivot point in sprite pixels, (0, 0) by default
   pivotY?: number;
-  anchorX?: number; // или в долях его размера: 0.5 — середина, 1 — край
+  anchorX?: number; // or as a fraction of its size: 0.5 is the middle, 1 the edge
   anchorY?: number;
-  flipX?: boolean;  // отразить по горизонтали
+  flipX?: boolean;  // flip horizontally
 }
 screen.drawSpriteTransformed(sprite, x, y, transform);
 ```
 
-- **Точка опоры** — пиксель спрайта, вокруг которого идёт поворот; на экране
-  она встаёт в `(x, y)`. По каждой оси её задают одним из двух способов;
-  оба сразу — ошибка компиляции. Дробный результат округляется вниз.
-  - `pivotX`, `pivotY` — в пикселях: для конкретной точки рисунка.
-  - `anchorX`, `anchorY` — в долях ширины и высоты: `(0, 0)` — левый
-    верхний угол, `(0.5, 0.5)` — центр, `(0.5, 1)` — середина нижнего края.
-    Значения вне 0–1 тоже можно: точка окажется за краем спрайта.
-- **Угол** — в градусах по часовой стрелке, округляется до целого; можно
-  отрицательный или больше 360. Пиксели берутся без сглаживания, как и весь
-  пиксель-арт: при 90°, 180° и 270° картинка поворачивается точно, при
-  остальных углах края становятся «ступеньками».
-- **`flipX`** отражает спрайт внутри его прямоугольника, затем применяется
-  поворот. Точка опоры задаётся в координатах уже отражённого спрайта.
-- Прозрачность — как у `drawSprite`: альфа 128 и больше рисуется.
-- Без поворота и отражения вызов совпадает с
-  `drawSprite(sprite, x - pivotX, y - pivotY)`; с `anchor` вместо `pivot`
-  берётся посчитанный из него пиксель.
+- **The pivot point** is the sprite pixel the rotation goes around; on the
+  screen it goes to `(x, y)`. For each axis it is set in one of two ways; using
+  both at once is a compile error. A fractional result is rounded down.
+  - `pivotX`, `pivotY`: in pixels, for a specific point of the drawing.
+  - `anchorX`, `anchorY`: in fractions of the width and height. `(0, 0)` is the
+    top-left corner, `(0.5, 0.5)` the center, `(0.5, 1)` the middle of the
+    bottom edge. Values outside 0–1 are allowed too: the point is then past the
+    edge of the sprite.
+- **The angle** is in degrees clockwise and is rounded to an integer; it can be
+  negative or greater than 360. Pixels are sampled without smoothing, like all
+  pixel art: at 90°, 180° and 270° the picture is rotated exactly, at other
+  angles the edges become jagged.
+- **`flipX`** flips the sprite inside its rectangle, then the rotation is
+  applied. The pivot point is given in the coordinates of the already flipped
+  sprite.
+- Transparency is the same as for `drawSprite`: alpha 128 and more is drawn.
+- Without rotation and flipping the call is equivalent to
+  `drawSprite(sprite, x - pivotX, y - pivotY)`; with `anchor` instead of
+  `pivot`, the pixel calculated from it is used.
 
-Картинка одинакова на всех платформах до пикселя: углы считаются в целых
-числах по таблице, без `Math.sin`.
+The picture is pixel-for-pixel identical on all platforms: angles are calculated
+in integers from a table, without `Math.sin`.
 
 ```ts
-// Боец падает на спину: поворот на 90° вокруг пятки (12, 35).
+// A fighter falls on their back: a 90° rotation around the heel (12, 35).
 screen.drawSpriteTransformed(fighter, heelX, groundY, { angle: -90, pivotX: 12, pivotY: 35 });
 
-// Монета качается вокруг своего центра.
+// A coin swings around its center.
 screen.drawSpriteTransformed(coin, x, y, { angle, anchorX: 0.5, anchorY: 0.5 });
 
-// Один кадр на обе стороны взгляда: отражение вместо второго кадра в листе.
+// One frame for both facing directions: flipping instead of a second frame in the sheet.
 screen.drawSpriteTransformed(walk, x, y, { flipX: facing < 0 });
 ```
 
 ## `Camera`
 
-Нужна игре, мир которой больше экрана или показан в другом масштабе. Логика
-считает в координатах мира, а камера при рисовании переводит их в пиксели
-экрана. Игре на один экран камера не нужна.
+For a game whose world is larger than the screen or shown at a different scale.
+The logic works in world coordinates, and the camera converts them to screen
+pixels when drawing. A single-screen game does not need a camera.
 
-Камера не меняется: `movedBy` возвращает новую.
+A camera does not change: `movedBy` returns a new one.
 
-| Член | Описание |
-|------|----------|
-| `new Camera({ x?, y?, scale? })` | `(x, y)` — точка мира в левом верхнем углу экрана, по умолчанию `(0, 0)`. `scale` — сколько пикселей экрана в единице мира, по умолчанию 1; `0.5` показывает вдвое больше мира. Масштаб должен быть больше нуля, иначе ошибка. |
-| `x`, `y`, `scale` | То же, что в конструкторе. |
-| `toScreen(point)` | Где на экране точка мира. Результат может быть дробным. |
-| `visible` | Видимая часть мира: `left`, `right`, `top`, `bottom` (`WorldRect`). |
-| `movedBy(dx, dy)` | Новая камера, сдвинутая на столько **пикселей экрана**. Камера едет вправо и вниз — картинка влево и вверх. |
-| `fillRect(screen, rect, color)` | Залить прямоугольник мира (`WorldRect`). |
+| Member | Description |
+|--------|-------------|
+| `new Camera({ x?, y?, scale? })` | `(x, y)` is the world point at the top-left corner of the screen, `(0, 0)` by default. `scale` is how many screen pixels are in a world unit, 1 by default; `0.5` shows twice as much of the world. The scale must be greater than zero, otherwise it is an error. |
+| `x`, `y`, `scale` | The same as in the constructor. |
+| `toScreen(point)` | Where a world point is on the screen. The result may be fractional. |
+| `visible` | The visible part of the world: `left`, `right`, `top`, `bottom` (`WorldRect`). |
+| `movedBy(dx, dy)` | A new camera moved by that many **screen pixels**. When the camera moves right and down, the picture moves left and up. |
+| `fillRect(screen, rect, color)` | Fill a world rectangle (`WorldRect`). |
 
 ```ts
-// Камера следует за игроком по вертикали и не выходит за края уровня.
+// The camera follows the player vertically and stays within the level.
 const y = clamp(player.y - SCREEN_HEIGHT / 2, 0, LEVEL_HEIGHT - SCREEN_HEIGHT);
 const camera = new Camera({ y: Math.round(y) });
 
 const { x: heroX, y: heroY } = camera.toScreen(player);
 screen.drawSpriteCentered(hero, heroX, heroY);
 
-// Враг появляется сразу за правым краем экрана.
+// An enemy appears just past the right edge of the screen.
 enemy.x = camera.visible.right + 16;
 ```
 
-- Сдвигайте камеру на целые пиксели экрана. При дробном сдвиге предметы с
-  разными координатами округляются по-разному и дрожат друг относительно
-  друга.
-- Камера переводит только координаты: спрайты она не уменьшает. Для другого
-  масштаба нужны отдельно нарисованные спрайты.
-- Слежения за игроком в движке нет: оно зависит от игры и пишется как в
-  примере.
+- Move the camera by whole screen pixels. With a fractional offset, objects with
+  different coordinates round differently and jitter relative to each other.
+- The camera converts only coordinates: it does not shrink sprites. A different
+  scale needs separately drawn sprites.
+- The engine has no player following: it depends on the game and is written as
+  in the example.
 
-## Текст
+## Text
 
-Встроенный растровый шрифт: глиф 5×8 пикселей, только ASCII. Символы вне
-ASCII (в том числе кириллица) рисуются как `?`.
+The built-in bitmap font: a glyph is 5×8 pixels, ASCII only. Characters outside
+ASCII (including Cyrillic) are drawn as `?`.
 
 ```ts
 type TextContent = string | RichText;
@@ -298,30 +300,30 @@ function drawTextRight(screen: FrameBuffer, right: number, y: number, text: Text
 function measureText(text: TextContent): { width: number; height: number };
 ```
 
-| Функция | Описание |
-|---------|----------|
-| `drawText` | Текст с левым верхним углом в `(x, y)`. `\n` переводит строку. |
-| `drawTextCentered` | Текст по центру полосы `x … x + width` по горизонтали (без них — по центру экрана). Если остаток нечётный, лишний пиксель — справа от текста. Многострочный текст центрируется как блок по самой длинной строке. |
-| `drawTextRight` | Текст, прижатый правым краем к `right`: последний столбец текста — `right - 1`. Многострочный — как блок по самой длинной строке. |
-| `measureText` | Размер текста в пикселях — для своего выравнивания. |
+| Function | Description |
+|----------|-------------|
+| `drawText` | Text with its top-left corner at `(x, y)`. `\n` starts a new line. |
+| `drawTextCentered` | Text centered horizontally in the strip `x … x + width` (without them, centered on the screen). If the remainder is odd, the extra pixel is to the right of the text. Multi-line text is centered as a block by its longest line. |
+| `drawTextRight` | Text aligned with its right edge to `right`: the last column of the text is `right - 1`. Multi-line text is aligned as a block by its longest line. |
+| `measureText` | The size of the text in pixels, for your own alignment. |
 
-Все функции принимают и строку, и `RichText` (см. ниже).
+All these functions accept both a string and `RichText` (see below).
 
-| Константа | Значение | Описание |
-|-----------|----------|----------|
-| `GLYPH_HEIGHT` | `8` | Высота глифа (включая нижние выносные элементы `g`, `p`, `y`). |
-| `CHAR_ADVANCE` | `6` | Шаг между символами. |
-| `LINE_HEIGHT`  | `9` | Шаг между строками. |
+| Constant | Value | Description |
+|----------|-------|-------------|
+| `GLYPH_HEIGHT` | `8` | Glyph height (including the descenders of `g`, `p`, `y`). |
+| `CHAR_ADVANCE` | `6` | Step between characters. |
+| `LINE_HEIGHT`  | `9` | Step between lines. |
 
 ```ts
 drawText(screen, 2, 2, `SCORE ${score}`, rgb(255, 255, 255));
 
 drawTextRight(screen, SCREEN_WIDTH - 2, 2, 'RIGHT', rgb(255, 255, 255));
-// По центру кнопки шириной 60 с левым краем в 100.
+// Centered on a button 60 wide with its left edge at 100.
 drawTextCentered(screen, 50, 'OK', rgb(255, 255, 255), 100, 60);
 ```
 
-### Волна по тексту (`drawTextWave`)
+### Text wave (`drawTextWave`)
 
 ```ts
 function drawTextWave(
@@ -330,39 +332,39 @@ function drawTextWave(
 ): void;
 ```
 
-Как `drawText`, но по буквам слева направо бежит волна: каждая плавно ходит
-вверх и вниз. Так выделяют выбранный пункт или важную надпись. Спрайты в
-`RichText` качаются вместе с буквами.
+Like `drawText`, but a wave runs through the letters from left to right: each one
+smoothly moves up and down. Use it to highlight a selected item or an important
+label. Sprites in `RichText` sway together with the letters.
 
-`ticks` — любой счётчик тиков: `ctx.tick` игры или свой счётчик сцены.
+`ticks` is any tick counter: the game's `ctx.tick` or a scene's own counter.
 
-`TextWave` передаётся частично, недостающие поля — из `DEFAULT_TEXT_WAVE`:
+`TextWave` is passed partially; missing fields come from `DEFAULT_TEXT_WAVE`:
 
-| Поле | По умолчанию | Описание |
-|------|--------------|----------|
-| `amplitude` | `1` | На сколько пикселей буква отходит от строки вверх и вниз. |
-| `period` | `64` | За сколько тиков буква проходит вверх, вниз и обратно. Больше 0; меньше — быстрее. |
-| `length` | `120` | Расстояние между соседними гребнями, px (120 — это 20 букв). Больше 0; меньше — волна круче, в слове видно несколько гребней. |
+| Field | Default | Description |
+|-------|---------|-------------|
+| `amplitude` | `1` | How many pixels a letter moves up and down from the line. |
+| `period` | `64` | How many ticks a letter takes to go up, down and back. Greater than 0; smaller is faster. |
+| `length` | `120` | Distance between neighboring crests, px (120 is 20 letters). Greater than 0; the smaller it is, the steeper the wave, with several crests visible in a word. |
 
 ```ts
-// спокойное покачивание по центру экрана
+// a calm sway in the center of the screen
 const x = Math.floor((SCREEN_WIDTH - measureText('CONTINUE').width) / 2);
 drawTextWave(screen, x, 100, 'CONTINUE', CYAN, ctx.tick);
 
-// весёлая крутая волна
+// a cheerful steep wave
 drawTextWave(screen, 40, 60, 'YOU WIN!', GOLD, ctx.tick, { amplitude: 3, length: 48 });
 ```
 
-Место под текст оставляйте с запасом `amplitude` сверху и снизу:
-`measureText` волну не учитывает. В [`Menu`](ui.md#menustyle) волна
-включается полем `selectedWave`.
+Leave `amplitude` of spare room above and below the text: `measureText` does not
+account for the wave. In [`Menu`](ui.md#menustyle) the wave is turned on with the
+`selectedWave` field.
 
-### Мелкий шрифт (`SmallFont`)
+### Small font (`SmallFont`)
 
-Шрифт 3×5 для мест, куда не помещается встроенный: в ту же ширину входит в
-полтора раза больше символов. Только заглавные буквы (строчные рисуются
-заглавными), цифры и `+ - % . , ! ? : /`; остальные символы — пробел.
-`\n` и `RichText` не поддерживаются.
+A 3×5 font for places where the built-in one does not fit: one and a half times
+as many characters fit into the same width. Uppercase letters only (lowercase
+ones are drawn as uppercase), digits and `+ - % . , ! ? : /`; any other
+character is a space. `\n` and `RichText` are not supported.
 
 ```ts
 class SmallFont<ColorName extends string> {
@@ -372,33 +374,33 @@ class SmallFont<ColorName extends string> {
 }
 ```
 
-| Метод | Описание |
-|-------|----------|
-| `constructor` | Цвета задаются сразу, по именам. Глифы рисуются один раз при создании, поэтому шрифт создают при загрузке ресурсов, а не на каждом кадре. |
-| `measure` | Ширина строки в пикселях. |
-| `draw` | Строка с левым верхним углом в `(x, y)` цветом с именем `color`. |
+| Method | Description |
+|--------|-------------|
+| `constructor` | Colors are set up front, by name. Glyphs are drawn once at creation, so create the font while loading assets, not on every frame. |
+| `measure` | Width of a string in pixels. |
+| `draw` | A string with its top-left corner at `(x, y)` in the color named `color`. |
 
-| Константа | Значение | Описание |
-|-----------|----------|----------|
-| `SMALL_GLYPH_WIDTH` | `3` | Ширина глифа. |
-| `SMALL_GLYPH_HEIGHT` | `5` | Высота глифа. |
-| `SMALL_CHAR_ADVANCE` | `4` | Шаг между символами. |
+| Constant | Value | Description |
+|----------|-------|-------------|
+| `SMALL_GLYPH_WIDTH` | `3` | Glyph width. |
+| `SMALL_GLYPH_HEIGHT` | `5` | Glyph height. |
+| `SMALL_CHAR_ADVANCE` | `4` | Step between characters. |
 
 ```ts
 const font = new SmallFont({ normal: rgb(255, 255, 255), alert: rgb(232, 104, 92) });
 font.draw(screen, 2, 2, 'LOW HP', 'alert');
 ```
 
-### Перенос по словам (`wrapText`)
+### Word wrap (`wrapText`)
 
 ```ts
 function wrapText(text: string, maxChars: number): string[];
 ```
 
-Разбивает текст на строки не длиннее `maxChars` символов, перенося по
-пробелам. Слово длиннее строки не режется — оно остаётся на своей строке
-целиком. Ширина строки в пикселях — `maxChars * CHAR_ADVANCE`, поэтому
-`maxChars` для блока шириной `w` — `Math.floor((w + 1) / CHAR_ADVANCE)`.
+Splits text into lines of at most `maxChars` characters, breaking at spaces. A
+word longer than a line is not cut: it stays whole on its own line. The line
+width in pixels is `maxChars * CHAR_ADVANCE`, so `maxChars` for a block `w` wide
+is `Math.floor((w + 1) / CHAR_ADVANCE)`.
 
 ```ts
 const lines = wrapText('SHOOT STRAIGHT UP AT THE FIRST ENEMY', 12);
@@ -406,32 +408,33 @@ const lines = wrapText('SHOOT STRAIGHT UP AT THE FIRST ENEMY', 12);
 lines.forEach((line, i) => drawText(screen, x, y + i * LINE_HEIGHT, line, color));
 ```
 
-### Цветные куски и иконки в тексте (`RichText`)
+### Colored spans and icons in text (`RichText`)
 
-`RichText` — массив кусков. Кусок — либо текст (со своим цветом или без),
-либо спрайт, который встаёт в строку как символ:
+`RichText` is an array of spans. A span is either text (with or without its own
+color) or a sprite that sits in the line like a character:
 
 ```ts
 type TextSpan = { text: string; color?: Color } | { sprite: Sprite };
 type RichText = readonly TextSpan[];
 ```
 
-- Куску без `color` достаётся цвет, переданный в `drawText`. Поэтому один и
-  тот же текст можно рисовать разными основными цветами (обычный и
-  выбранный пункт), а подкрашенные части сохранят свой цвет.
-- Граница кусков может проходить посреди слова: `[{ text: 'Z', color: KEY }, { text: 'oom' }]`.
-- `\n` внутри кусков переводит строку, как в обычной строке.
-- Спрайт занимает свою ширину плюс 1 пиксель промежутка, как символ, и
-  рисуется своими цветами — `color` на него не действует.
-- Высота строки — высота глифа (8) или самого высокого спрайта в ней.
-  Спрайт до 8 пикселей не меняет строку; более высокий раздвигает её, и
-  глифы с остальными спрайтами центрируются по её высоте (нечётный
-  остаток — над глифом). `measureText` это учитывает.
+- A span without `color` gets the color passed to `drawText`. So the same text
+  can be drawn in different main colors (a normal and a selected item) while the
+  tinted parts keep their own color.
+- A span boundary can fall in the middle of a word:
+  `[{ text: 'Z', color: KEY }, { text: 'oom' }]`.
+- `\n` inside spans starts a new line, as in a plain string.
+- A sprite takes its own width plus a 1-pixel gap, like a character, and is
+  drawn in its own colors; `color` does not affect it.
+- The line height is the glyph height (8) or that of the tallest sprite in the
+  line. A sprite up to 8 pixels tall does not change the line; a taller one
+  expands it, and the glyphs and other sprites are centered on its height (an odd
+  remainder goes above the glyph). `measureText` accounts for this.
 
-#### Разметка: `richText(names)`
+#### Markup: `richText(names)`
 
-Собирать массив руками многословно, поэтому есть разбор строки. `richText`
-получает таблицы имён и возвращает функцию разбора:
+Building the array by hand is verbose, so there is a string parser. `richText`
+takes tables of names and returns a parsing function:
 
 ```ts
 interface RichTextNames {
@@ -441,35 +444,35 @@ interface RichTextNames {
 function richText(names: RichTextNames): (source: string) => RichText;
 ```
 
-| Разметка | Значение |
-|----------|----------|
-| `{имя:текст}` | `текст` цветом `colors[имя]` |
-| `{@имя}` | спрайт `icons[имя]` |
-| `{{` | символ `{` |
+| Markup | Meaning |
+|--------|---------|
+| `{name:text}` | `text` in the color `colors[name]` |
+| `{@name}` | the sprite `icons[name]` |
+| `{{` | the character `{` |
 
-Неизвестное имя, `{` без `}` или тег без `:` — исключение: опечатка видна
-сразу, а не превращается в текст не того цвета.
+An unknown name, a `{` without `}`, or a tag without `:` throws an exception: a
+typo is visible immediately instead of turning into text of the wrong color.
 
 ```ts
-// resources.ts — после нарезки спрайтов
+// resources.ts, after slicing the sprites
 const rich = richText({
   colors: { key: KEY_COLOR, dmg: DAMAGE },
-  icons: buttonIcons({ fill: DIM, letter: BG }), // готовые иконки кнопок — см. ui.md
+  icons: buttonIcons({ fill: DIM, letter: BG }), // ready-made button icons, see ui.md
 });
 const hint = rich('{@a} attack, {@start} pause');
 const desc = rich('Deal {dmg:3} damage');
 
-// в draw
+// in draw
 drawText(screen, 4, 220, hint, DIM);
 ```
 
-Статичные надписи разбирайте один раз — при загрузке ресурсов или в
-конструкторе сцены, а не на каждом кадре. Для меняющегося текста (счёт)
-проще собрать массив кусков напрямую:
+Parse static labels once, while loading assets or in the scene constructor, not
+on every frame. For changing text (a score) it is easier to build the array of
+spans directly:
 
 ```ts
 drawTextCentered(screen, 110, [{ text: 'SCORE ' }, { text: String(score), color: ACCENT }], FG);
 ```
 
-Иконки кнопок рисуйте как кнопки консоли (A, B, Start…), а не клавиши
-клавиатуры: игра не знает, чем на самом деле управляют.
+Draw button icons as console buttons (A, B, Start…), not as keyboard keys: the
+game does not know what the player is actually using.

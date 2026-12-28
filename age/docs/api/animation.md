@@ -1,85 +1,86 @@
-# Анимация
+# Animation
 
-Два вида анимации:
+There are two kinds of animation:
 
-- [`Tween`](#tween) — плавное изменение числа во времени: позиции,
-  прозрачности, масштаба — чего угодно.
-- [`SpriteAnimator`](#спрайтовая-анимация) — покадровая смена спрайтов:
-  ходьба, взрыв, мигание; `frameSequence` и `animationFrame` — для анимаций
-  покоя из листа кадров.
+- [`Tween`](#tween): a smooth change of a number over time, be it position,
+  transparency, scale or anything else.
+- [`SpriteAnimator`](#sprite-animation): frame-by-frame switching of sprites,
+  such as walking, an explosion, blinking; `frameSequence` and `animationFrame`
+  are for idle animations from a sprite sheet.
 
-Ритмы для мигания и пульсации чего угодно — [`blink`](#blink) и
+Rhythms for blinking and pulsing anything: [`blink`](#blink) and
 [`pingPong`](#pingpong).
 
-Готовые эффекты:
+Ready-made effects:
 
-- [`SpriteFlights`](#spriteflights) — спрайты, которые летят на свои места:
-  карты из колоды, покупка в инвентарь.
-- [`CounterEffect`](#countereffect) — счётчик (деньги, здоровье), который
-  показывает изменения: «+N» / «-N», вспышку и иконки, летящие к нему.
+- [`SpriteFlights`](#spriteflights): sprites that fly to their places, such as
+  cards from a deck or a purchase into the inventory.
+- [`CounterEffect`](#countereffect): a counter (money, health) that shows
+  changes with "+N" / "-N", a flash and icons flying to it.
 
-Волна, бегущая по буквам текста, — [`drawTextWave`](graphics.md#волна-по-тексту-drawtextwave).
+For a wave running through the letters of a text, see
+[`drawTextWave`](graphics.md#text-wave-drawtextwave).
 
-Все они считают время в шагах логики (тиках, 60 в секунду), поэтому
-анимация детерминирована и не зависит от частоты кадров.
+All of them count time in logic steps (ticks, 60 per second), so the animation
+is deterministic and does not depend on the frame rate.
 
 ## `Tween`
 
-Число, которое за `duration` тиков проходит путь от `from` до `to`.
+A number that goes from `from` to `to` in `duration` ticks.
 
 ```ts
 import { Tween, easeOutQuad } from 'age';
 
-const slide = new Tween(0, 100, 30, easeOutQuad); // 0 → 100 за полсекунды
+const slide = new Tween(0, 100, 30, easeOutQuad); // 0 → 100 in half a second
 
-// в update:
+// in update:
 slide.update();
 
-// в draw:
+// in draw:
 screen.drawSprite(sprite, slide.value, 50);
 ```
 
-### Конструктор
+### Constructor
 
 ```ts
 new Tween(from: number, to: number, duration: number, easing?: Easing)
 ```
 
-| Параметр | Описание |
-|----------|----------|
-| `from`, `to` | Начальное и конечное значение. `to` может быть меньше `from`. |
-| `duration` | Длительность в тиках. `0` или меньше — анимация сразу завершена, `value === to`. |
-| `easing` | [Функция сглаживания](#сглаживание). По умолчанию `linear`. |
+| Parameter | Description |
+|-----------|-------------|
+| `from`, `to` | Start and end values. `to` may be less than `from`. |
+| `duration` | Length in ticks. With `0` or less the animation is finished right away, `value === to`. |
+| `easing` | [Easing function](#easing). `linear` by default. |
 
-### Члены
+### Members
 
-| Член | Описание |
-|------|----------|
-| `update()` | Продвинуть анимацию на один тик. Вызывать из `update` игры или сцены. После завершения ничего не делает. |
-| `value` | Текущее значение с учётом сглаживания. До первого `update` — `from`, после завершения — ровно `to`. |
-| `progress` | Доля пройденного времени без сглаживания, от 0 до 1. |
-| `isDone` | Закончилась ли анимация. |
-| `finish()` | Сразу перейти в конец: `value` станет `to`. |
-| `from`, `to`, `duration`, `easing` | Параметры из конструктора. |
+| Member | Description |
+|--------|-------------|
+| `update()` | Advance the animation by one tick. Call from the `update` of the game or scene. Does nothing after it has finished. |
+| `value` | The current value with easing applied. `from` before the first `update`, exactly `to` after it has finished. |
+| `progress` | The share of time elapsed, without easing, from 0 to 1. |
+| `isDone` | Whether the animation has finished. |
+| `finish()` | Jump straight to the end: `value` becomes `to`. |
+| `from`, `to`, `duration`, `easing` | The constructor parameters. |
 
-`value` может быть дробным. `FrameBuffer.drawSprite` округляет координаты
-вниз; если нужна симметрия при движении в обе стороны, округляйте сами через
+`value` may be fractional. `FrameBuffer.drawSprite` rounds coordinates down; if
+you need symmetry when moving in both directions, round them yourself with
 `Math.round`.
 
-### Пример: движение по сетке
+### Example: moving on a grid
 
-Логическая позиция меняется сразу, а при рисовании объект сдвигается назад на
-оставшуюся часть пути:
+The logical position changes immediately, and when drawing, the object is shifted
+back by the remaining part of the way:
 
 ```ts
-const remaining = new Tween(1, 0, 6, easeOutQuad); // сколько клетки осталось
+const remaining = new Tween(1, 0, 6, easeOutQuad); // how much of the cell is left
 
-// в draw:
+// in draw:
 const x = (cell.x - dx * remaining.value) * TILE_SIZE;
 const y = (cell.y - dy * remaining.value) * TILE_SIZE;
 ```
 
-Так игра в `games/crates` двигает игрока и ящик.
+This is how the game in `games/crates` moves the player and a crate.
 
 ## `lerp`
 
@@ -87,8 +88,8 @@ const y = (cell.y - dy * remaining.value) * TILE_SIZE;
 lerp(from: number, to: number, t: number): number
 ```
 
-Линейная интерполяция: при `t = 0` — `from`, при `t = 1` — `to`. Пригодится,
-чтобы своей функцией смешать два значения по `progress` или `value`.
+Linear interpolation: `from` at `t = 0`, `to` at `t = 1`. Useful for mixing two
+values in a function of your own, based on `progress` or `value`.
 
 ### `lerpPoint`
 
@@ -96,28 +97,28 @@ lerp(from: number, to: number, t: number): number
 lerpPoint(from: Point, to: Point, t: number): Point
 ```
 
-То же для точки: `lerp` по `x` и по `y`. Для полёта спрайта из точки в
-точку по `Tween`. Координаты не округляются: округлите их сами, где
-рисуете.
+The same for a point: `lerp` on `x` and on `y`. For flying a sprite from one
+point to another with a `Tween`. Coordinates are not rounded: round them yourself
+where you draw.
 
 ```ts
 const { x, y } = lerpPoint(from, to, flight.value);
 screen.drawSprite(coin, Math.round(x), Math.round(y));
 ```
 
-## Сглаживание
+## Easing
 
-`Easing` — функция `(t: number) => number`, которая принимает долю времени от
-0 до 1 и возвращает долю пути (0 в начале, 1 в конце). Можно передать в
-`Tween` свою.
+An `Easing` is a function `(t: number) => number` that takes the share of time
+from 0 to 1 and returns the share of the way (0 at the start, 1 at the end). You
+can pass your own to `Tween`.
 
-| Функция | Характер движения |
-|---------|-------------------|
-| `linear` | Равномерно. |
-| `easeInQuad` | Разгон с места. |
-| `easeOutQuad` | Быстрый старт, плавная остановка. Хорошо для откликов на нажатие. |
-| `easeInOutQuad` | Разгон и плавная остановка. |
-| `easeOutCubic` | Как `easeOutQuad`, но остановка мягче. |
+| Function | Character of the motion |
+|----------|-------------------------|
+| `linear` | Uniform. |
+| `easeInQuad` | Accelerates from rest. |
+| `easeOutQuad` | Fast start, smooth stop. Good for responses to a press. |
+| `easeInOutQuad` | Acceleration and a smooth stop. |
+| `easeOutCubic` | Like `easeOutQuad`, but with a softer stop. |
 
 ### `arc`
 
@@ -125,9 +126,9 @@ screen.drawSprite(coin, Math.round(x), Math.round(y));
 arc(t: number): number
 ```
 
-Высота прыжка по параболе: 0 в начале и в конце, 1 в середине. Это не
-`Easing`: значение возвращается к нулю. Умножьте на высоту прыжка в пикселях
-и вычтите из `y`:
+The height of a jump along a parabola: 0 at the start and the end, 1 in the
+middle. This is not an `Easing`: the value returns to zero. Multiply it by the
+jump height in pixels and subtract from `y`:
 
 ```ts
 const t = jump.progress;
@@ -135,25 +136,26 @@ const { x, y } = lerpPoint(from, to, t);
 screen.drawSprite(frog, Math.round(x), Math.round(y - 12 * arc(t)));
 ```
 
-## Спрайтовая анимация
+## Sprite animation
 
 ### `SpriteAnimation`
 
-Описание анимации — обычный объект, его удобно создать один раз при загрузке
-ресурсов:
+An animation description is a plain object; it is convenient to create it once
+while loading assets:
 
 ```ts
 interface SpriteAnimation {
-  frames: readonly Sprite[];  // кадры по порядку, хотя бы один
-  frameDuration: number;      // сколько тиков показывать каждый кадр
-  loop?: boolean;             // повторять по кругу; по умолчанию true
+  frames: readonly Sprite[];  // frames in order, at least one
+  frameDuration: number;      // how many ticks to show each frame
+  loop?: boolean;             // repeat in a loop; true by default
 }
 ```
 
-Кадры обычно нарезают из листа спрайтов через
-[`spriteSheet`](graphics.md). Анимация из одного кадра с `frameDuration: 0` —
-просто неподвижная картинка; так удобно описать позу «стоит», чтобы
-переключаться между ней и ходьбой одним и тем же `play`.
+Frames are usually sliced from a sprite sheet with
+[`spriteSheet`](graphics.md#spritesheetimage-framewidth-frameheight). An
+animation of one frame with `frameDuration: 0` is simply a still picture; this is
+a handy way to describe a "standing" pose, so that you can switch between it and
+walking with the same `play`.
 
 ### `frameSequence`
 
@@ -161,15 +163,15 @@ interface SpriteAnimation {
 frameSequence(frames, names, sequence, frameDuration, loop = true): SpriteAnimation
 ```
 
-Анимация из листа кадров по именам. `names[i]` — имя кадра `frames[i]`,
-`sequence` — в каком порядке их показывать. У `SpriteAnimation` одна
-длительность на кадр, поэтому долгая поза — повтор имени подряд. Имя,
-которого нет в `names`, — ошибка при загрузке.
+An animation from a sprite sheet by frame names. `names[i]` is the name of frame
+`frames[i]`, and `sequence` is the order to show them in. A `SpriteAnimation` has
+one duration for all frames, so a long pose is a name repeated in a row. A name
+that is not in `names` is an error at load time.
 
 ```ts
 const IDLE_FRAMES = ['rest', 'breathe', 'blink'] as const;
 
-// стоит, дважды «вдыхает», моргает; каждый шаг — 8 тиков
+// stands, "inhales" for two steps, blinks; each step is 8 ticks
 const idle = frameSequence(
   spriteSheet(image, 16, 16),
   IDLE_FRAMES,
@@ -184,10 +186,11 @@ const idle = frameSequence(
 animationFrame(animation: SpriteAnimation, ticks: number): Sprite
 ```
 
-Кадр анимации через `ticks` тиков от начала — по тем же правилам, что у
-`SpriteAnimator`, но без своего состояния. Удобно, когда объектов много и
-заводить каждому аниматор незачем: кадр считается по счётчику тиков сцены.
-Чтобы одинаковые фигуры двигались не в такт, к счётчику прибавляют сдвиг:
+The animation frame `ticks` ticks after the start, by the same rules as
+`SpriteAnimator` but without any state of its own. Handy when there are many
+objects and no need for an animator for each: the frame is calculated from the
+scene's tick counter. To keep identical figures from moving in sync, add an
+offset to the counter:
 
 ```ts
 screen.drawSprite(animationFrame(idle, ticks + index * 7), x, y);
@@ -195,7 +198,7 @@ screen.drawSprite(animationFrame(idle, ticks + index * 7), x, y);
 
 ### `SpriteAnimator`
 
-Проигрывает одну анимацию за раз и знает, какой кадр показывать сейчас.
+Plays one animation at a time and knows which frame to show now.
 
 ```ts
 import { SpriteAnimator, spriteSheet, type SpriteAnimation } from 'age';
@@ -206,29 +209,29 @@ const walk: SpriteAnimation = { frames: frames.slice(1, 5), frameDuration: 6 };
 
 const hero = new SpriteAnimator(idle);
 
-// в update:
+// in update:
 hero.play(isWalking ? walk : idle);
 hero.update();
 
-// в draw:
+// in draw:
 screen.drawSprite(hero.frame, x, y);
 ```
 
-| Член | Описание |
-|------|----------|
-| `new SpriteAnimator(animation, startTick?)` | Создать и сразу начать проигрывать `animation`. `startTick` — с какого тика начать (по умолчанию 0): так одинаковые анимации разных объектов идут не в такт. |
-| `play(animation, restart?)` | Переключиться на другую анимацию с первого кадра. Если она уже играет, ничего не делает — её можно вызывать каждый тик. `restart: true` — начать заново, даже если это та же анимация. |
-| `update()` | Продвинуть на один тик. Вызывать из `update` игры или сцены. |
-| `frame` | Текущий кадр (`Sprite`) — передать в `drawSprite`. |
-| `frameIndex` | Номер текущего кадра в `animation.frames`. |
-| `isDone` | Закончилась ли анимация с `loop: false` (останавливается на последнем кадре). Зацикленная не заканчивается никогда. |
-| `animation` | Анимация, которая играет сейчас. |
+| Member | Description |
+|--------|-------------|
+| `new SpriteAnimator(animation, startTick?)` | Create and immediately start playing `animation`. `startTick` is the tick to start from (0 by default): this keeps identical animations of different objects out of sync. |
+| `play(animation, restart?)` | Switch to another animation from its first frame. If it is already playing, does nothing, so it can be called every tick. `restart: true` starts over even if it is the same animation. |
+| `update()` | Advance by one tick. Call from the `update` of the game or scene. |
+| `frame` | The current frame (`Sprite`), to pass to `drawSprite`. |
+| `frameIndex` | Index of the current frame in `animation.frames`. |
+| `isDone` | Whether an animation with `loop: false` has finished (it stops on the last frame). A looping one never finishes. |
+| `animation` | The animation playing now. |
 
-«Та же анимация» — тот же объект, поэтому описания анимаций создавайте один
-раз, а не в каждом `update`.
+"The same animation" means the same object, so create animation descriptions
+once, not in every `update`.
 
-В `games/crates` так сделан игрок: у каждого из четырёх направлений свои
-анимации «стоит», «идёт» и «толкает» (`games/crates/player.ts`).
+The player in `games/crates` is made this way: each of the four directions has
+its own "stand", "walk" and "push" animations (`games/crates/player.ts`).
 
 ## `blink`
 
@@ -236,23 +239,23 @@ screen.drawSprite(hero.frame, x, y);
 blink(ticks: number, period: number): boolean
 ```
 
-Ритм мигания: `true` первые `period` тиков, затем `false` столько же, и так
-по кругу. При `ticks = 0` — `true`. Мигать может что угодно — текст, рамка,
-спрайт: игра сама решает, что рисовать в каждой фазе.
+A blinking rhythm: `true` for the first `period` ticks, then `false` for the same
+time, and so on in a loop. `true` at `ticks = 0`. Anything can blink: text, a
+frame, a sprite; the game itself decides what to draw in each phase.
 
 ```ts
 import { blink, drawTextCentered, TICKS_PER_SECOND } from 'age';
 
-// «PRESS START» мигает раз в секунду: полсекунды виден, полсекунды нет
+// "PRESS START" blinks once per second: visible for half a second, hidden for half a second
 if (blink(ctx.tick, TICKS_PER_SECOND / 2)) drawTextCentered(screen, 132, 'PRESS START', color);
 
-// подсветка переключается между двумя стилями
+// the highlight switches between two styles
 const style = blink(ticks, 12) ? BRIGHT : DIM;
 ```
 
-`ticks` — любой счётчик тиков: `ctx.tick` игры или свой счётчик сцены, если
-мигание должно начинаться с определённого момента (тогда первая фаза всегда
-«вкл»).
+`ticks` is any tick counter: the game's `ctx.tick`, or a scene's own counter if
+the blinking must start at a certain moment (then the first phase is always
+"on").
 
 ## `pingPong`
 
@@ -260,36 +263,36 @@ const style = blink(ticks, 12) ? BRIGHT : DIM;
 pingPong(ticks: number, period: number): number
 ```
 
-Плавный ритм «туда и обратно»: число от 0 линейно растёт до 1 к середине
-`period` и возвращается к 0, и так по кругу. При `ticks = 0` — 0. Для
-пульсации: смешать цвета через [`mixColor`](graphics.md#mixcolor), пройти
-по ступеням палитры, покачать спрайт. Сглаживание — любой функцией из
-[раздела выше](#сглаживание).
+A smooth "there and back" rhythm: a number grows linearly from 0 to 1 by the
+middle of `period` and returns to 0, and so on in a loop. 0 at `ticks = 0`. For
+pulsing: mix colors with [`mixColor`](graphics.md#mixcolor), walk through palette
+steps, sway a sprite. For easing, use any function from the
+[section above](#easing).
 
 ```ts
 import { easeInOutQuad, mixColor, pingPong } from 'age';
 
-// деление полосы плавно гаснет и разгорается раз в 50 тиков
+// a bar segment smoothly fades and lights up again every 50 ticks
 const glow = easeInOutQuad(1 - pingPong(ticks, 50));
 screen.fillRect(x, y, 4, 4, mixColor(EMPTY, FULL, glow));
 
-// рамка проходит по ступеням палитры туда и обратно, по 5 тиков на ступень
+// a frame goes through the palette steps there and back, 5 ticks per step
 const last = STEPS.length - 1;
 const color = STEPS[Math.round(pingPong(ticks, last * 2 * 5) * last)]!;
 ```
 
 ## `SpriteFlights`
 
-Спрайты, которые летят каждый на своё место: карты из колоды, покупка в
-инвентарь, кубики в запас. Модель игры меняется сразу, а на экране место
-остаётся пустым, пока спрайт до него не долетит.
+Sprites that each fly to their own place: cards from a deck, a purchase into the
+inventory, dice into the reserve. The game model changes immediately, while on
+the screen the place stays empty until the sprite reaches it.
 
 ```ts
 import { SpriteFlights, easeOutQuad } from 'age';
 
-const flights = new SpriteFlights<number>(); // ключ — номер места в руке
+const flights = new SpriteFlights<number>(); // the key is the slot number in the hand
 
-// карта уже в руке, но ещё летит
+// the card is already in the hand but still flying
 hand.cards.forEach((card, slot) => {
   flights.launch({
     key: slot,
@@ -298,113 +301,115 @@ hand.cards.forEach((card, slot) => {
     to: slotCenter(slot),
     ticks: 20,
     easing: easeOutQuad,
-    delay: slot * 4, // друг за другом
+    delay: slot * 4, // one after another
   });
 });
 
-// в update:
+// in update:
 flights.update();
-if (flights.isFlying) return; // ввод ждёт
+if (flights.isFlying) return; // input waits
 
-// в draw:
+// in draw:
 hand.cards.forEach((card, slot) => {
   if (!flights.isFlyingTo(slot)) drawCard(screen, card, slot);
 });
-flights.draw(screen); // поверх остального
+flights.draw(screen); // on top of everything else
 ```
 
-### Члены
+### Members
 
-| Член | Описание |
-|------|----------|
-| `launch(flight)` | Отправить спрайт в полёт. |
-| `update()` | Продвинуть все полёты на тик. Долетевшие убираются. |
-| `draw(screen)` | Нарисовать спрайты в полёте. Ещё не вылетевшие не видны. |
-| `isFlying` | Летит ли или ждёт вылета хоть один спрайт. |
-| `isFlyingTo(key)` | Летит ли спрайт к этому месту или ещё ждёт вылета: место пока рисуют пустым. |
+| Member | Description |
+|--------|-------------|
+| `launch(flight)` | Send a sprite flying. |
+| `update()` | Advance all flights by a tick. Those that have arrived are removed. |
+| `draw(screen)` | Draw the sprites in flight. Those not launched yet are not visible. |
+| `isFlying` | Whether at least one sprite is flying or waiting to launch. |
+| `isFlyingTo(key)` | Whether a sprite is flying to this place or still waiting to launch: until then the place is drawn empty. |
 
 ### `SpriteFlight`
 
-| Поле | Описание |
-|------|----------|
-| `key` | Имя места: число, строка или объект игры. Сравнивается через `===`. |
-| `sprite` | Что летит. |
-| `from`, `to` | Где **центр** спрайта в начале и в конце. |
-| `ticks` | Сколько тиков длится полёт. |
-| `easing` | Необязательно. [Функция сглаживания](#сглаживание), по умолчанию `linear`. |
-| `delay` | Необязательно. Сколько тиков ждать вылета, по умолчанию 0. |
+| Field | Description |
+|-------|-------------|
+| `key` | The name of the place: a number, a string or a game object. Compared with `===`. |
+| `sprite` | What flies. |
+| `from`, `to` | Where the sprite's **center** is at the start and at the end. |
+| `ticks` | How many ticks the flight takes. |
+| `easing` | Optional. [Easing function](#easing), `linear` by default. |
+| `delay` | Optional. How many ticks to wait before launch, 0 by default. |
 
 ## `CounterEffect`
 
-Счётчик на экране со своим показанным числом. Модель игры меняется сразу, а
-счётчик догоняет её с анимацией:
+An on-screen counter with its own displayed number. The game model changes
+immediately, and the counter catches up with an animation:
 
-- `change(amount)` — число меняется сразу; так показывают потери и
-  траты;
-- `launch(from, amount)` — из точки `from` вылетают иконки (не больше
-  `maxFlying`, сумма делится между ними) и по дуге летят к счётчику;
-  каждая, долетев, прибавляет свою долю.
+- `change(amount)`: the number changes at once; this is how losses and spending
+  are shown;
+- `launch(from, amount)`: icons fly out of the point `from` (at most `maxFlying`,
+  with the amount split between them) and travel to the counter along an arc;
+  each one adds its share on arrival.
 
-Каждое изменение подсвечивает число (`flash`), при прибавке счётчик
-подпрыгивает (`jumpY`), при потере дрожит (`shakeX`), а рядом уплывает
-надпись «+N» или «-N» (`deltaLabel`): прибавка вверх, потеря вниз. Пока
-надпись видна, изменения того же знака складываются в ней.
+Every change highlights the number (`flash`); on a gain the counter hops
+(`jumpY`), on a loss it shakes (`shakeX`), and a "+N" or "-N" label (`deltaLabel`)
+drifts away next to it: up for a gain, down for a loss. While the label is
+visible, changes of the same sign add up in it.
 
-Число и надпись рисует [`drawCounter`](ui.md#drawcounter). Если нужен совсем
-другой вид, рисуйте их сами по `shown`, `flash` и `deltaLabel`.
+[`drawCounter`](ui.md#drawcounter) draws the number and the label. If you need a
+completely different look, draw them yourself from `shown`, `flash` and
+`deltaLabel`.
 
 ```ts
 import { CounterEffect, drawCounter, type CounterStyle, type Point } from 'age';
 
 const GOLD_STYLE: CounterStyle = { color: GOLD, flash: { gain: BRIGHT, loss: RED } };
-const GOLD_AT: Point = { x: 290, y: 12 }; // центр счётчика: сюда летят монеты
+const GOLD_AT: Point = { x: 290, y: 12 }; // center of the counter: coins fly here
 const gold = new CounterEffect(hero.gold, GOLD_AT);
 
-// в update: модель уже изменилась
+// in update: the model has already changed
 const before = hero.gold;
 openChest(hero);
 gold.launch(chestCenter, hero.gold - before);
 // ...
 gold.update();
 
-// в draw
+// in draw
 drawCounter(screen, 280, 8, gold, GOLD_STYLE);
 gold.drawFlying(screen, coinSprite);
 ```
 
-### Члены
+### Members
 
-| Член | Описание |
-|------|----------|
-| `new CounterEffect(initial, target, options?)` | `initial` — начальное число, `target` — точка на экране, куда летят иконки (центр счётчика). |
-| `shown` | Число, которое сейчас показывать. |
-| `change(amount)` | Изменить показанное число сразу. `0` ничего не делает. |
-| `launch(from, amount)` | Выпустить `amount` иконками из точки `from`. `amount` ≤ 0 ничего не делает. |
-| `update()` | Продвинуть на тик. Вызывать каждый тик, пока счётчик на экране. |
-| `drawFlying(screen, sprite)` | Нарисовать иконки в полёте: центр спрайта идёт по дуге. Рисовать поверх остального. |
-| `flash` | `'gain'`, `'loss'` или `null` — подсвечено ли число и чем. |
-| `shakeX` | Сдвиг по x (−1 или 1), пока счётчик подсвечен потерей; иначе 0. |
-| `jumpY` | Сдвиг по y (−1), пока счётчик подсвечен прибавкой; иначе 0. Вместе с `shakeX` — чтобы иконка рядом двигалась с числом. |
-| `deltaLabel` | `{ text, offsetY, kind }` — надпись «+N» / «-N» и её смещение по y, или `null`. |
-| `isFlying` | Летят ли к счётчику иконки. |
-| `reset(value)` | Без анимации показать `value`, убрать иконки в полёте и подсветку. |
+| Member | Description |
+|--------|-------------|
+| `new CounterEffect(initial, target, options?)` | `initial` is the starting number, `target` is the point on the screen the icons fly to (the center of the counter). |
+| `shown` | The number to show now. |
+| `change(amount)` | Change the displayed number at once. `0` does nothing. |
+| `launch(from, amount)` | Release `amount` as icons from the point `from`. `amount` ≤ 0 does nothing. |
+| `update()` | Advance by a tick. Call every tick while the counter is on the screen. |
+| `drawFlying(screen, sprite)` | Draw the icons in flight: the sprite's center follows the arc. Draw on top of everything else. |
+| `flash` | `'gain'`, `'loss'` or `null`: whether the number is highlighted and by what. |
+| `shakeX` | Offset on x (−1 or 1) while the counter is highlighted by a loss; otherwise 0. |
+| `jumpY` | Offset on y (−1) while the counter is highlighted by a gain; otherwise 0. Use it with `shakeX` so that an icon next to the number moves with it. |
+| `deltaLabel` | `{ text, offsetY, kind }`: the "+N" / "-N" label and its y offset, or `null`. |
+| `isFlying` | Whether icons are flying to the counter. |
+| `landed` | How many icons arrived during the last `update()`: for example, to play a [sound](audio.md) for each. |
+| `reset(value)` | Show `value` without animation, removing the icons in flight and the highlight. |
 
 ### `CounterEffectOptions`
 
-Передаются частично, недостающие — из `DEFAULT_COUNTER_EFFECT_OPTIONS`.
-Время — в тиках.
+Passed partially; missing ones come from `DEFAULT_COUNTER_EFFECT_OPTIONS`. Time
+is in ticks.
 
-| Поле | По умолчанию | Описание |
-|------|--------------|----------|
-| `maxFlying` | `8` | Больше иконок за один `launch` не вылетает. |
-| `flightTicks` | `40` | Время полёта одной иконки. |
-| `launchInterval` | `5` | Пауза между вылетами иконок. |
-| `arcHeight` | `34` | Насколько дуга поднимается над точкой вылета, px. |
-| `spread` | `7` | Разлёт иконок в стороны, px. |
-| `gainFlashTicks` | `10` | Сколько подсвечена прибавка. |
-| `lossFlashTicks` | `24` | Сколько подсвечена потеря. |
-| `deltaTicks` | `50` | Сколько видна надпись «+N» / «-N». |
-| `deltaDrift` | `6` | На сколько пикселей надпись уплывает. |
+| Field | Default | Description |
+|-------|---------|-------------|
+| `maxFlying` | `8` | No more icons than this fly out per `launch`. |
+| `flightTicks` | `40` | Flight time of one icon. |
+| `launchInterval` | `5` | Pause between icon launches. |
+| `arcHeight` | `34` | How far the arc rises above the launch point, px. |
+| `spread` | `7` | Sideways spread of the icons, px. |
+| `gainFlashTicks` | `10` | How long a gain is highlighted. |
+| `lossFlashTicks` | `24` | How long a loss is highlighted. |
+| `deltaTicks` | `50` | How long the "+N" / "-N" label is visible. |
+| `deltaDrift` | `6` | How many pixels the label drifts. |
 
-Так сделаны счётчики здоровья и золота в `games/maw` и стеки игроков в
-`games/poker`.
+The health and gold counters in `games/maw` and the player stacks in
+`games/poker` are made this way.

@@ -1,18 +1,19 @@
-# Режим отладки
+# Debug mode
 
-Движок умеет показывать поверх любой игры счётчики производительности и
-памяти. Игре для этого ничего делать не нужно.
+The engine can show performance and memory counters on top of any game. The
+game does not have to do anything for this.
 
-## Как включить
+## How to turn it on
 
-| Способ | Описание |
-|--------|----------|
-| **F3** | Включить / выключить во время игры. |
-| `?debug=1` в адресе | Включить сразу при запуске: `http://localhost:5173/?game=hello&debug=1`. |
+| Method | Description |
+|--------|-------------|
+| **F3** | Turn on / off while the game is running. |
+| `?debug=1` in the URL | Turn on right at startup: `http://localhost:5173/?game=hello&debug=1`. |
 
-F3 — клавиша браузерной платформы, а не кнопка консоли: игра её не видит.
+F3 is a key of the browser platform, not a console button: the game does not
+see it.
 
-## Что показывается
+## What it shows
 
 ```
 FPS 60  TPS 60
@@ -21,23 +22,23 @@ ASSETS 1.0 KB
 HEAP 3.4 MB
 ```
 
-Значения обновляются раз в секунду.
+The values are updated once per second.
 
-| Строка | Что значит | Норма |
-|--------|------------|-------|
-| `FPS` | Кадров в секунду, выведенных на экран. Зависит от частоты монитора. | частота монитора (обычно 60) |
-| `TPS` | Шагов логики (`update`) в секунду. | `60`. Меньше — игра не успевает и замедляется. |
-| `CPU` | Среднее за секунду время одного кадра: все `update` этого кадра + `draw`. `MAX` — самый долгий кадр за секунду. | заметно меньше 16.7 мс (бюджет кадра при 60 Гц) |
-| `ASSETS` | Сколько памяти занимают загруженные картинки (по 4 байта на пиксель). Считается движком точно. | — |
-| `HEAP` | Сколько памяти занимает вся игра в JS. Только в Chrome/Edge, значение приблизительное и обновляется с задержкой. В других браузерах — `n/a`. | — |
+| Line | Meaning | Normal value |
+|------|---------|--------------|
+| `FPS` | Frames per second shown on the screen. Depends on the monitor refresh rate. | the monitor refresh rate (usually 60) |
+| `TPS` | Logic steps (`update`) per second. | `60`. Less means the game cannot keep up and slows down. |
+| `CPU` | Time of one frame, averaged over a second: all `update` calls of the frame + `draw`. `MAX` is the longest frame of that second. | well below 16.7 ms (the frame budget at 60 Hz) |
+| `ASSETS` | How much memory the loaded images take (4 bytes per pixel). Counted exactly by the engine. | — |
+| `HEAP` | How much memory the whole game takes in JS. Chrome/Edge only; the value is approximate and updated with a delay. In other browsers it is `n/a`. | — |
 
-Оверлей рисуется в левом верхнем углу поверх кадра игры и закрывает её
-часть — это нормально.
+The overlay is drawn in the top-left corner over the game frame and covers
+part of it; this is expected.
 
-Если вкладка или окно браузера свёрнуто либо не в фокусе, браузер сам
-снижает частоту кадров — `FPS` и `TPS` в этот момент будут низкими.
+If the browser tab or window is minimized or out of focus, the browser itself
+lowers the frame rate, so `FPS` and `TPS` will be low at that moment.
 
-## Из кода игры
+## From game code
 
-Значение `ASSETS` доступно игре как `assets.bytesUsed` — см.
-[ресурсы](api/assets.md).
+The `ASSETS` value is available to the game as `assets.bytesUsed`; see
+[assets](api/assets.md).

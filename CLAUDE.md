@@ -32,7 +32,7 @@
   (Windows) и Miyoo (статический ARM с musl; на устройстве проверен, 60 FPS).
   Картридж для хоста — один файл `<игра>.age` (формат — в README платформы)
   или папка (для разработки). В Onion AGE — отдельная консоль в Games:
-  `Emu/AGE/` (хост, config.json, launch.sh, иконка) + `Roms/AGE/*.age`
+  `Emu/AGE/` (хост, проигрыватель звука, config.json, launch.sh, иконка) + `Roms/AGE/*.age`
   и превью `Roms/AGE/Imgs/*.png` (уменьшенный `screenshot.png`).
 
 ## Запуск
@@ -116,7 +116,7 @@ PNG декодируется в ядре (`age/src/assets/png.ts`), без DOM; 
 export interface Platform {
   present(frame: Uint32Array): void;           // показать кадр 320×240
   readInput(): InputState;                     // снимок кнопок на этот кадр
-  submitAudio(samples: Float32Array): void;    // отдать звуковые сэмплы
+  submitAudio(samples: Float32Array): void;    // проиграть сэмплы (моно, 24 кГц)
   loadAsset(path: string): Promise<Uint8Array>;// только сырые байты
   readSave(): string | null;                   // сохранение игры
   writeSave(data: string | null): void;        // записать; null — стереть
@@ -145,8 +145,10 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
   `Math.sin`/`Math.cos` и чисел с плавающей точкой в циклах: поворот спрайтов
   считается в целых по таблице синусов (`transform.ts`), растеризатор
   получает готовые целые шаги (`Rasterizer.affine`).
-- **Звук:** движок сам синтезирует/микширует сэмплы, платформа проигрывает
-  (AudioWorklet / SDL audio).
+- **Звук:** движок сам синтезирует (`synthesize`) и смешивает (`AudioMixer`,
+  `ctx.audio`) сэмплы — 400 на шаг логики, в тишине ничего; платформа только
+  проигрывает: веб — Web Audio, ПК — SDL, Miyoo — отдельная программа
+  `age-audio` (почему — в README нативной платформы).
 - **Ввод:** снимок состояния кнопок консоли на кадр, а не DOM-события.
   Маппинг клавиатуры/геймпада — в платформе.
 - **Сохранения:** `ctx.save` (`age/src/core/Save.ts`) — одно на игру, JSON с
@@ -157,7 +159,7 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
   карты) — в движке.
 
 Реализации платформы:
-- `age/platforms/web` — браузер (Canvas/WebGL, AudioWorklet).
+- `age/platforms/web` — браузер (Canvas, Web Audio).
 - `age/platforms/native` — нативный хост (QuickJS + fb0/evdev на Miyoo,
   SDL2 на ПК). TS-часть картриджа: `NativePlatform` поверх глобального
   `ageHost`, точка входа `bootCartridge`; C-хост — `host/`.
@@ -185,19 +187,19 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 │   │   │                отражение — drawSpriteTransformed, transform.ts), камера (Camera), тайлы, шрифты
 │   │   ├── animation/ — твины (Tween), сглаживание, покадровая анимация (SpriteAnimator, frameSequence), мигание и пульсация (blink, pingPong), полёты спрайтов на свои места (SpriteFlights), счётчик с «+N» (CounterEffect)
 │   │   ├── input/     — обработка ввода (контроллер консоли, таблица крестовины DPAD, оси движения, действие по удержанию ButtonHold)
-│   │   ├── audio/     — звук
+│   │   ├── audio/     — звук: синтез (synthesize), Sound, микшер (AudioMixer)
 │   │   ├── math/      — Random (ГПСЧ с зерном), clamp, wrap, векторы (distance, directionTo), прямоугольники и столкновения (Rect)
 │   │   ├── assets/    — загрузка и хранение ресурсов
 │   │   ├── debug/     — оверлей режима отладки (FPS, время кадра, память)
 │   │   ├── platform/  — интерфейс Platform (только типы, без реализаций)
-│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawGauge, drawCounter, drawCorners, buttonIcons, GridLayout)
+│   │   └── ui/        — готовые элементы интерфейса для игр (Menu, drawPanel, drawGauge, drawCounter, drawCorners, buttonIcons, GridLayout, ScrollWindow, drawScrollBar)
 │   ├── platforms/     — реализации Platform
 │   │   ├── web/       — браузер
 │   │   ├── native/    — нативный хост; README.md — контракт ageHost
 │   │   └── headless/  — для тестов
 │   ├── tests/         — тесты движка (raster-equivalence.ts — картридж-тест
 │   │                    для npm run check:raster)
-│   └── docs/          — документация для авторов игр (Markdown, см. ниже)
+│   └── docs/          — документация для авторов игр (Markdown на английском, см. ниже)
 ├── games/             — игры; каждая игра в своей подпапке games/<имя-игры>/,
 │   │                    подробности — в её CLAUDE.md
 │   ├── hello/         — тестовая игра: меню, сцены, спрайт
@@ -299,7 +301,8 @@ F3), начальное состояние — `runGame(..., { debug })` (в в�
 
 ## Документация
 
-- Документация для авторов игр — Markdown в `age/docs/`, на русском.
+- Документация для авторов игр — Markdown в `age/docs/`, **на английском**
+  (включая комментарии в примерах кода).
   Вход — `age/docs/README.md`, справочник API — `age/docs/api/<модуль>.md`.
 - Публичный API = всё, что экспортирует `age/src/index.ts`. Любое изменение
   публичного API (новое, переименование, изменение поведения) обновляет

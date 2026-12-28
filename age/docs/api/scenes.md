@@ -1,14 +1,14 @@
-# Сцены
+# Scenes
 
-Сцена — отдельный экран игры со своей логикой и отрисовкой: титульный
-экран, уровень, экран настроек, Game Over. В каждый момент активна одна
-сцена. `SceneManager` хранит текущую сцену и переключает их.
+A scene is a separate screen of the game with its own logic and drawing: a title
+screen, a level, an options screen, Game Over. One scene is active at a time.
+`SceneManager` keeps the current scene and switches between scenes.
 
-## Подключение
+## Setup
 
-Игра создаёт `SceneManager` с первой сценой и передаёт ему `update` и `draw`.
-`SceneManager` создают внутри [фабрики игры](game.md#gamefactory), а не на
-верхнем уровне модуля:
+The game creates a `SceneManager` with the first scene and forwards `update` and
+`draw` to it. Create the `SceneManager` inside the
+[game factory](game.md#gamefactory), not at the top level of the module:
 
 ```ts
 import { SceneManager, type Game } from 'age';
@@ -24,9 +24,9 @@ export default function createGame(): Game {
 }
 ```
 
-Если сценам нужны ресурсы, создайте `SceneManager` в `init` после загрузки и
-передайте ресурсы первой сцене в конструкторе. Как это сделать — в разделе
-[объект `Resources`](assets.md#рекомендуемый-способ-объект-resources).
+If the scenes need assets, create the `SceneManager` in `init` after loading and
+pass the resources to the first scene's constructor. The section on the
+[`Resources` object](assets.md#recommended-a-resources-object) shows how.
 
 ## `Scene`
 
@@ -39,17 +39,17 @@ interface Scene {
 }
 ```
 
-| Метод | Когда вызывается |
-|-------|------------------|
-| `enter` | Необязательно. Когда сцена становится активной — до её первых `update` и `draw`. Здесь готовят состояние сцены. |
-| `exit` | Необязательно. Когда сцену сменяет другая (при анимированном переходе — после его окончания). |
-| `update` | Каждый шаг логики, пока сцена активна. Во время анимированного перехода не вызывается. |
-| `draw` | Каждый кадр, пока сцена активна или участвует в переходе. Может быть вызван раньше первого `update` — состояние должно быть готово уже после `enter`. |
+| Method | When it is called |
+|--------|-------------------|
+| `enter` | Optional. When the scene becomes active, before its first `update` and `draw`. Prepare the scene state here. |
+| `exit` | Optional. When another scene replaces this one (with an animated transition, after it ends). |
+| `update` | Every logic step while the scene is active. Not called during an animated transition. |
+| `draw` | Every frame while the scene is active or takes part in a transition. May be called before the first `update`, so the state must be ready right after `enter`. |
 
-Сцену удобно делать классом. Всё, что сцене нужно и что не зависит от
-контекста (ресурсы, номер уровня), передавайте в конструктор: тогда поля
-готовы сразу и могут быть `readonly`. В `enter` остаётся только то, что
-требует `SceneContext`, например пункты меню, которые вызывают
+It is convenient to make a scene a class. Pass everything the scene needs that
+does not depend on the context (resources, level number) to the constructor:
+then the fields are ready immediately and can be `readonly`. Only what requires
+`SceneContext` is left for `enter`, for example menu items that call
 `scenes.switchTo`.
 
 ```ts
@@ -70,72 +70,73 @@ export class PlayScene implements Scene {
 
 ## `SceneContext`
 
-Всё из [`GameContext`](game.md#gamecontext) (`input`, `tick`, `assets`, `save`) плюс:
+Everything from [`GameContext`](game.md#gamecontext) (`input`, `tick`, `assets`,
+`save`, `audio`) plus:
 
-| Поле | Описание |
-|------|----------|
-| `scenes` | `SceneManager` — чтобы сцена могла переключиться на другую. |
+| Field | Description |
+|-------|-------------|
+| `scenes` | The `SceneManager`, so that a scene can switch to another one. |
 
 ## `SceneManager`
 
-| Член | Описание |
-|------|----------|
-| `new SceneManager(initial)` | Создать с первой сценой. Её `enter` вызовется при первом `update` или `draw`. |
-| `switchTo(scene, transition?)` | Запросить переход на другую сцену. Без `transition` — мгновенно, с ним — [анимированно](#анимированный-переход). Во время анимированного перехода вызов игнорируется. |
-| `current` | Активная сцена. Во время перехода — уже новая. |
-| `isTransitioning` | Идёт ли сейчас анимированный переход. |
-| `update(ctx)`, `draw(screen, ctx)` | Вызывать из `update` и `draw` игры. |
+| Member | Description |
+|--------|-------------|
+| `new SceneManager(initial)` | Create with the first scene. Its `enter` is called on the first `update` or `draw`. |
+| `switchTo(scene, transition?)` | Request a switch to another scene. Without `transition` it is instant, with it [animated](#animated-transition). Ignored during an animated transition. |
+| `current` | The active scene. During a transition, already the new one. |
+| `isTransitioning` | Whether an animated transition is in progress. |
+| `update(ctx)`, `draw(screen, ctx)` | Call from the game's `update` and `draw`. |
 
-### Как происходит переход
+### How a switch happens
 
-`switchTo` не переключает сцену сразу. Переход выполняется, когда текущий
-`update` сцены закончился:
+`switchTo` does not switch the scene immediately. The switch happens when the
+scene's current `update` has finished:
 
-1. `exit` старой сцены;
-2. `enter` новой;
-3. со следующего шага `update` и `draw` получает новая сцена.
+1. `exit` of the old scene;
+2. `enter` of the new one;
+3. from the next step on, the new scene receives `update` and `draw`.
 
-Поэтому новая сцена не видит нажатие, которое вызвало переход: если Start
-на титульном экране открывает уровень, а Start на уровне ставит паузу,
-одно нажатие не сделает и то, и другое.
+So the new scene does not see the press that caused the switch: if Start on the
+title screen opens a level and Start in the level pauses it, one press will not
+do both.
 
-Если `switchTo` вызвали несколько раз за шаг, побеждает последний вызов.
-`switchTo` можно вызвать и из `enter` — тогда сразу последует ещё один
-переход.
+If `switchTo` is called several times in one step, the last call wins.
+`switchTo` can also be called from `enter`; then another switch follows
+immediately.
 
-### Анимированный переход
+### Animated transition
 
 ```ts
 import { slideLeft, slideRight } from 'age';
 
-scenes.switchTo(new PlayScene(), slideLeft());    // старая уезжает влево, новая въезжает справа
-scenes.switchTo(new TitleScene(), slideRight(30)); // наоборот, за 30 шагов
+scenes.switchTo(new PlayScene(), slideLeft());    // the old one slides out left, the new one slides in from the right
+scenes.switchTo(new TitleScene(), slideRight(30)); // the other way round, over 30 steps
 ```
 
-| Эффект | Описание |
-|--------|----------|
-| `slideLeft(duration?)` | Сдвиг влево: старая сцена уходит за левый край, новая въезжает справа. |
-| `slideRight(duration?)` | Сдвиг вправо: старая уходит за правый край, новая въезжает слева. |
+| Effect | Description |
+|--------|-------------|
+| `slideLeft(duration?)` | Slide left: the old scene leaves past the left edge, the new one enters from the right. |
+| `slideRight(duration?)` | Slide right: the old scene leaves past the right edge, the new one enters from the left. |
 
-`duration` — длительность в шагах логики, по умолчанию
-`DEFAULT_TRANSITION_DURATION` (20 шагов ≈ 1/3 секунды). `0` — мгновенный
-переход.
+`duration` is the length in logic steps, `DEFAULT_TRANSITION_DURATION` by
+default (20 steps ≈ 1/3 second). `0` is an instant switch.
 
-Порядок при анимированном переходе отличается от мгновенного, потому что на
-экране видны обе сцены сразу:
+The order in an animated transition differs from an instant one, because both
+scenes are visible on the screen at once:
 
-1. `enter` новой сцены — сразу после `update`, в котором вызвали `switchTo`;
-2. `duration` шагов: обе сцены рисуются (`draw`), но ни одна не обновляется
-   (`update` не вызывается) — картинки «заморожены»;
-3. `exit` старой сцены;
-4. со следующего шага `update` получает новая сцена.
+1. `enter` of the new scene, right after the `update` in which `switchTo` was
+   called;
+2. `duration` steps: both scenes are drawn (`draw`), but neither is updated
+   (`update` is not called), so the pictures are "frozen";
+3. `exit` of the old scene;
+4. from the next step on, the new scene receives `update`.
 
-Нажатия кнопок во время перехода никуда не попадают. Вызовы `switchTo` во
-время перехода (в том числе из `enter` новой сцены) игнорируются.
+Button presses during a transition go nowhere. Calls to `switchTo` during a
+transition (including from the new scene's `enter`) are ignored.
 
-#### Свой эффект
+#### Custom effect
 
-Эффект — объект `Transition`:
+An effect is a `Transition` object:
 
 ```ts
 interface Transition {
@@ -144,9 +145,9 @@ interface Transition {
 }
 ```
 
-`compose` вызывается каждый кадр перехода: `from` и `to` — готовые кадры
-старой и новой сцены, `progress` растёт от `0` до `1`. Задача — собрать из
-них итоговый кадр в `screen`, например через
+`compose` is called on every frame of the transition: `from` and `to` are the
+finished frames of the old and new scenes, and `progress` grows from `0` to `1`.
+Its job is to build the final frame in `screen` from them, for example with
 [`blit`](graphics.md#framebuffer):
 
 ```ts
@@ -160,17 +161,17 @@ const slideUp = (duration = 20): Transition => ({
 });
 ```
 
-### Новая сцена или та же
+### New scene or the same one
 
-`switchTo` принимает любой объект сцены:
+`switchTo` accepts any scene object:
 
-- `switchTo(new PlayScene())` — сцена начинается заново, состояние чистое.
-- `switchTo(savedScene)` — та же сцена со своим состоянием. `enter` всё
-  равно вызовется снова — не сбрасывайте в нём то, что должно сохраниться.
+- `switchTo(new PlayScene())`: the scene starts over with a clean state.
+- `switchTo(savedScene)`: the same scene with its own state. `enter` is still
+  called again, so do not reset in it anything that should be kept.
 
-### Сцены, ссылающиеся друг на друга
+### Scenes that refer to each other
 
-Титульная сцена открывает игровую, игровая возвращает на титульную — файлы
-импортируют друг друга. Это работает, пока сцены используют друг друга
-только внутри методов (`new TitleScene()` в `update`), а не на верхнем
-уровне модуля.
+The title scene opens the play scene, and the play scene returns to the title,
+so the files import each other. This works as long as the scenes use each other
+only inside methods (`new TitleScene()` in `update`), not at the top level of
+the module.

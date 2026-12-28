@@ -1,9 +1,9 @@
-# Быстрый старт
+# Getting started
 
-## Создать игру
+## Create a game
 
-Игра — папка `games/<имя>/` с файлом `main.ts`. Регистрировать её нигде не
-нужно: веб-платформа находит все `games/*/main.ts` сама.
+A game is a `games/<name>/` folder with a `main.ts` file. It does not need to
+be registered anywhere: the web platform finds every `games/*/main.ts` itself.
 
 ```ts
 // games/my-game/main.ts
@@ -23,70 +23,73 @@ export default function createGame(): Game {
 }
 ```
 
-`main.ts` экспортирует не сам объект игры, а функцию, которая его создаёт
-([`GameFactory`](api/game.md#gamefactory)): состояние игры живёт внутри неё.
+`main.ts` exports not the game object itself but a function that creates it
+([`GameFactory`](api/game.md#gamefactory)): the game state lives inside that
+function.
 
-## Структура папки игры
+## Game folder structure
 
-Обязателен только `main.ts`. Для игры больше одного экрана рекомендуется
-такая структура (по ней сделана [`games/hello`](../../games/hello)):
+Only `main.ts` is required. For a game with more than one screen, this
+structure is recommended ([`games/hello`](../../games/hello) follows it):
 
 ```
 games/my-game/
-├── main.ts          — точка входа: фабрика Game, создаёт SceneManager
-├── resources.ts     — загрузка ресурсов в типизированный объект Resources
-├── palette.ts       — цвета игры
-├── scenes/          — сцены, по файлу на сцену: TitleScene.ts, PlayScene.ts
-├── screenshot.png   — кадр геймплея 320×240 для списка игр
-└── assets/          — ресурсы, доступны через ctx.assets
-    └── sprites/     — PNG: отдельные спрайты и листы кадров
+├── main.ts          — entry point: the Game factory, creates the SceneManager
+├── resources.ts     — loads assets into a typed Resources object
+├── palette.ts       — game colors
+├── scenes/          — scenes, one file per scene: TitleScene.ts, PlayScene.ts
+├── screenshot.png   — 320×240 gameplay frame for the game list
+└── assets/          — assets, available through ctx.assets
+    └── sprites/     — PNG: single sprites and sprite sheets
 ```
 
-Остальной код игры (объекты, логика уровней) — в своих файлах и папках
-рядом, как удобно. Всё внутри `assets/` попадает в сборку как отдельные
-файлы; код игры вне `assets/` собирается в один JS-«картридж».
+The rest of the game code (objects, level logic) goes into its own files and
+folders alongside, arranged however you like. Everything inside `assets/` ends
+up in the build as separate files; game code outside `assets/` is bundled into
+a single JS "cartridge".
 
-`screenshot.png` необязателен: без него в списке игр будет пустая рамка. Снять
-его просто: в нужный момент нажмите на игру в браузере правой кнопкой и
-выберите «Сохранить картинку как…».
+`screenshot.png` is optional: without it the game list shows an empty frame.
+Taking one is easy: at the right moment, right-click the game in the browser
+and choose "Save image as…".
 
-Внутри `assets/` со временем появятся и другие папки по типам ресурсов
-(`tiles/`, `sounds/`, `maps/`, `fonts/`) — по мере поддержки в движке.
+Over time `assets/` will get other folders by asset type (`tiles/`, `maps/`,
+`fonts/`) as the engine adds support for them.
 
-## Запустить
+## Run it
 
 ```
-npm install            # один раз
-npm run play my-game   # dev-сервер и сразу открыть игру
-npm run dev            # dev-сервер со списком всех игр
+npm install            # once
+npm run play my-game   # dev server, opens the game right away
+npm run dev            # dev server with a list of all games
 ```
 
-Игра открывается по адресу `http://localhost:5173/?game=my-game`. При
-сохранении файла страница перезагружается сама, состояние игры сбрасывается.
+The game opens at `http://localhost:5173/?game=my-game`. When you save a file,
+the page reloads by itself and the game state is reset.
 
-Если страница показывает `Failed to fetch dynamically imported module` —
-в коде игры синтаксическая ошибка. Точное место видно в терминале с
-`npm run dev` или через `npm run typecheck`.
+If the page shows `Failed to fetch dynamically imported module`, there is a
+syntax error in the game code. The exact place is shown in the terminal
+running `npm run dev`, or by `npm run typecheck`.
 
-## Управление в браузере
+## Browser controls
 
-| Кнопка консоли | Клавиша       |
+| Console button | Key           |
 |----------------|---------------|
-| Up/Down/Left/Right | стрелки или WASD |
-| A              | Z или пробел  |
+| Up/Down/Left/Right | arrow keys or WASD |
+| A              | Z or Space    |
 | B              | X             |
 | Start          | Enter         |
-| Select         | правый Shift  |
+| Select         | right Shift   |
 | L              | Q             |
 | R              | E             |
 | X              | C             |
-| Y              | V или Y       |
+| Y              | V or Y        |
 
-## Ограничения для игр
+## Restrictions for games
 
-- Импортировать только `'age'`. Нельзя импортировать код других игр и
-  платформ.
-- Нет доступа к API браузера (`window`, `document`, `fetch` …) — проверка
-  типов выдаст ошибку. Всё нужное даёт движок.
+- Import only `'age'`. Importing code from other games or from platforms is
+  not allowed.
+- There is no access to browser APIs (`window`, `document`, `fetch`, …): the
+  type check reports an error. The engine provides everything you need.
 
-Пример полноценной игры — [`games/hello`](../../games/hello/main.ts).
+For an example of a complete game, see
+[`games/hello`](../../games/hello/main.ts).

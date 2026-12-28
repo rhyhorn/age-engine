@@ -1,8 +1,8 @@
-# Сохранение
+# Saving
 
-`ctx.save` хранит данные игры между запусками. Сохранение одно на игру и
-лежит отдельно от неё: в браузере — в `localStorage`, на приставке — файлом
-на карте. Игра этого различия не видит.
+`ctx.save` keeps game data between launches. There is one save per game, stored
+separately from it: in the browser in `localStorage`, on a handheld as a file on
+the card. The game does not see this difference.
 
 ## `Save`
 
@@ -14,23 +14,24 @@ class Save {
 }
 ```
 
-| Метод | Описание |
-|-------|----------|
-| `read()` | Сохранённые данные. `null` — сохранения нет, оно повреждено или записано с другой [версией](#версия). |
-| `write(data)` | Записать данные вместо прежних. |
-| `clear()` | Стереть сохранение. |
+| Method | Description |
+|--------|-------------|
+| `read()` | The saved data. `null` means there is no save, it is corrupted, or it was written with another [version](#version). |
+| `write(data)` | Write data in place of the previous data. |
+| `clear()` | Erase the save. |
 
-Данные проходят через JSON: числа, строки, `boolean`, `null`, массивы и
-простые объекты. `Map`, `Set` и экземпляры классов так не сохранить —
-превратите их в массивы и объекты.
+The data goes through JSON: numbers, strings, `boolean`, `null`, arrays and
+plain objects. `Map`, `Set` and class instances cannot be saved this way;
+convert them to arrays and objects.
 
-`write` не бросает исключений, если записать не удалось (нет места, хранилище
-запрещено): игра продолжается, а сообщение пишет платформа.
+`write` does not throw if writing failed (no space, storage forbidden): the game
+goes on, and the platform logs a message.
 
-## Чтение
+## Reading
 
-Читают обычно в `init`. `read` возвращает `unknown`, потому что файл могли
-изменить снаружи, — проверьте данные и при ошибке начните новую игру:
+Saves are usually read in `init`. `read` returns `unknown` because the file
+could have been changed from outside; check the data and start a new game if it
+is invalid:
 
 ```ts
 async init({ assets, save }) {
@@ -51,17 +52,17 @@ function parseSavedGame(data: unknown): SavedGame | null {
 }
 ```
 
-## Когда записывать
+## When to write
 
-- В контрольных точках: пройден уровень, сделан ход. Не на каждом шаге —
-  запись на карту приставки может задержать кадр.
-- Не откладывайте запись до выхода: о выходе игра не узнаёт, её закрывают
-  сразу.
-- Случайный исход записывайте, как только он решён, а не после анимации.
-  Иначе неудачу можно отменить, выйдя из игры.
+- At checkpoints: a level is completed, a move is made. Not on every step:
+  writing to a handheld's card can delay the frame.
+- Do not put off writing until exit: the game is not told about exit, it is
+  closed immediately.
+- Write a random outcome as soon as it is decided, not after the animation.
+  Otherwise bad luck can be undone by quitting the game.
 
-## Версия
+## Version
 
-Поле `saveVersion` в [`Game`](game.md#game), по умолчанию `1`. Если новая
-игра уже не понимает старые данные, увеличьте его: прежние сохранения `read`
-вернёт как `null`.
+The `saveVersion` field in [`Game`](game.md#game), `1` by default. If a new
+version of the game no longer understands the old data, increase it: `read` will
+return `null` for earlier saves.

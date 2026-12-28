@@ -1,32 +1,34 @@
-# Математика
+# Math
 
 ## `Random`
 
-Генератор псевдослучайных чисел с зерном. Одно и то же зерно всегда даёт
-одну и ту же последовательность, поэтому игру с `Random` можно
-воспроизвести: повторить бой, уровень или проверить кадр в тесте. Для
-логики игры используйте его, а не `Math.random()`.
+A seeded pseudorandom number generator. The same seed always gives the same
+sequence, so a game that uses `Random` can be reproduced: replay a battle or a
+level, or check a frame in a test. Use it for game logic instead of
+`Math.random()`.
 
 ```ts
 import { Random } from 'age';
 
 const random = new Random(seed);
-const damage = random.int(1, 3);       // 1, 2 или 3
-const cell = random.pick(freeCells);   // случайный элемент списка
-random.shuffle(deck);                  // перемешать колоду на месте
-if (random.next() < 0.25) spawnBonus(); // с вероятностью 25 %
+const damage = random.int(1, 3);       // 1, 2 or 3
+const cell = random.pick(freeCells);   // a random list item
+const loot = random.pickWeighted(LOOT, ({ weight }) => weight); // the larger the weight, the more often
+random.shuffle(deck);                  // shuffle the deck in place
+if (random.next() < 0.25) spawnBonus(); // with a 25% chance
 ```
 
-| Член | Описание |
-|------|----------|
-| `new Random(seed)` | Создать генератор. `seed` — целое число; берутся его младшие 32 бита. |
-| `next()` | Число в `[0, 1)`. |
-| `int(min, max)` | Целое в `[min, max]`, обе границы включительно. |
-| `pick(items)` | Случайный элемент списка. Пустой список — ошибка. |
-| `shuffle(items)` | Перемешать список на месте, все порядки равновероятны. Возвращает тот же список. Нужна копия — `random.shuffle([...items])`. |
+| Member | Description |
+|--------|-------------|
+| `new Random(seed)` | Create a generator. `seed` is an integer; its low 32 bits are used. |
+| `next()` | A number in `[0, 1)`. |
+| `int(min, max)` | An integer in `[min, max]`, both bounds inclusive. |
+| `pick(items)` | A random list item. An empty list is an error. |
+| `pickWeighted(items, weightOf)` | A list item chosen by weight: `weightOf(item)` is the weight, 0 or more; twice the weight means twice as often. The weights may add up to anything. An empty list is an error. |
+| `shuffle(items)` | Shuffle the list in place; all orders are equally likely. Returns the same list. If you need a copy, use `random.shuffle([...items])`. |
 
-Каждый вызов сдвигает последовательность. Чтобы результат не зависел от
-отрисовки, вызывайте `Random` только из `update`, не из `draw`.
+Every call advances the sequence. To keep the result independent of rendering,
+call `Random` only from `update`, not from `draw`.
 
 ### `randomSeed`
 
@@ -34,8 +36,8 @@ if (random.next() < 0.25) spawnBonus(); // с вероятностью 25 %
 randomSeed(): number
 ```
 
-Случайное зерно. Если каждая партия должна быть другой, случайным делайте
-только его: всё остальное по-прежнему воспроизводится по этому зерну.
+A random seed. If every playthrough should be different, make only the seed
+random: everything else can still be reproduced from it.
 
 ```ts
 const random = new Random(randomSeed());
@@ -47,8 +49,7 @@ const random = new Random(randomSeed());
 clamp(value: number, min: number, max: number): number
 ```
 
-Ограничить `value` диапазоном `[min, max]`. Если `min > max`, результат
-равен `max`.
+Limit `value` to the range `[min, max]`. If `min > max`, the result is `max`.
 
 ```ts
 x = clamp(x, 0, SCREEN_WIDTH - hero.width);
@@ -60,8 +61,8 @@ x = clamp(x, 0, SCREEN_WIDTH - hero.width);
 wrap(index: number, count: number): number
 ```
 
-Индекс по кругу в списке из `count` элементов: за последним идёт нулевой,
-перед нулевым — последний. `count` должен быть больше нуля.
+A circular index into a list of `count` items: after the last comes item zero,
+before item zero comes the last. `count` must be greater than zero.
 
 ```ts
 if (input.isRepeated(Button.Right)) selected = wrap(selected + 1, cards.length);
@@ -77,19 +78,20 @@ interface Point {
 }
 ```
 
-Точка: координаты на экране или где угодно ещё. Тип для параметров вроде
-«откуда вылетает» и «куда летит» (см. [`CounterEffect`](animation.md#countereffect)).
+A point: coordinates on the screen or anywhere else. The type for parameters
+such as "where it flies from" and "where it flies to" (see
+[`CounterEffect`](animation.md#countereffect)).
 
-## `distance` и `directionTo`
+## `distance` and `directionTo`
 
 ```ts
 distance(from: Point, to: Point): number
 directionTo(from: Point, to: Point): Point
 ```
 
-`distance` — расстояние между точками. `directionTo` — вектор длины 1 от
-`from` к `to`: умножьте его на скорость, и снаряд полетит к цели одинаково
-быстро под любым углом.
+`distance` is the distance between the points. `directionTo` is a vector of
+length 1 from `from` to `to`: multiply it by the speed, and a projectile flies
+to its target equally fast at any angle.
 
 ```ts
 const direction = directionTo(enemy.center, player.center);
@@ -97,15 +99,15 @@ bullet.vx = direction.x * BULLET_SPEED;
 bullet.vy = direction.y * BULLET_SPEED;
 ```
 
-Если точки совпадают, направления нет и `directionTo` возвращает `(0, 0)`.
-Снаряд с такой скоростью останется на месте, поэтому этот случай
-проверяйте отдельно, если он возможен.
+If the points coincide, there is no direction and `directionTo` returns
+`(0, 0)`. A projectile with that velocity stays in place, so check this case
+separately if it can happen.
 
 ## `Rect`, `overlaps`, `contains`
 
 ```ts
 interface Rect {
-  readonly x: number;      // левый верхний угол
+  readonly x: number;      // top-left corner
   readonly y: number;
   readonly width: number;
   readonly height: number;
@@ -115,13 +117,14 @@ overlaps(a: Rect, b: Rect): boolean
 contains(outer: Rect, inner: Rect): boolean
 ```
 
-Прямоугольник и проверки столкновений. Координаты могут быть дробными.
+A rectangle and collision checks. Coordinates may be fractional.
 
-- `overlaps` — пересекаются ли прямоугольники. Касание краями
-  пересечением не считается.
-- `contains` — лежит ли `inner` целиком внутри `outer`. Края могут совпадать.
+- `overlaps`: whether the rectangles intersect. Touching edges do not count as
+  an intersection.
+- `contains`: whether `inner` lies entirely inside `outer`. The edges may
+  coincide.
 
 ```ts
 if (overlaps(bullet.bounds, player.bounds)) player.hit();
-if (!contains(ROOM, bullet.bounds)) bullet.alive = false; // вылетел за стену
+if (!contains(ROOM, bullet.bounds)) bullet.alive = false; // flew past the wall
 ```
