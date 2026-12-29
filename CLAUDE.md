@@ -60,8 +60,8 @@ npm run build:miyoo    # консоль AGE для Onion: dist/miyoo (Emu/AGE, R
   адрес `/?game=<имя>&stories`, только на dev-сервере (`age/docs/api/stories.md`).
   Создавать и дополнять — по скилу `/stories` (`.claude/skills/stories/SKILL.md`).
 - Игра развивается этапами по плану `games/<имя>/DESIGN.md`: суть, чего не делаем,
-  этапы, решения. Следующий этап — по скилу `/next-step`
-  (`.claude/skills/next-step/SKILL.md`).
+  этапы, решения. Новая игра начинается со скила `/new-game` — опрос и план,
+  следующий этап — по скилу `/next-step` (оба в `.claude/skills/`).
 - Веб-платформа сама находит все игры через `import.meta.glob`
   (`games/*/main.ts`) — регистрировать игру нигде не нужно. `games/` вне
   корня сайта, поэтому плагин в `vite.config.ts` добавляет её в наблюдение —
