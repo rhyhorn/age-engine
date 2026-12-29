@@ -1,27 +1,32 @@
 import { buttonIcons, richText, Sprite, spriteSheet, type Assets, type RichText } from 'age';
+import { createSounds, type Sounds } from './audio/sounds.ts';
 import { BUTTON, BUTTON_OFF, BUTTON_OFF_TEXT, BUTTON_TEXT, CABINET, HINT } from './palette.ts';
-import { ARTIFACT_IDS, type ArtifactId } from './machine/artifacts.ts';
-import type { Reward } from './machine/RunMap.ts';
-import { SYMBOL_IDS, type SymbolId } from './machine/symbols.ts';
-import type { ShiftIcon } from './view/ShiftCounter.ts';
-import { sliceSymbols, type SymbolSprites } from './view/symbolSprites.ts';
+import { ARTIFACT_IDS, type ArtifactId } from './entities/artifacts/artifacts.ts';
+import type { Reward } from './rules/RunMap.ts';
+import { SYMBOL_IDS } from './entities/symbols/definition.ts';
+import { createBones } from './ui/bones.ts';
+import { RiverStore } from './scenes/map/RiverStore.ts';
+import type { ShiftIcon } from './ui/ShiftCounter.ts';
+import { sliceSymbols, type SymbolSprites } from './entities/symbols/symbolSprites.ts';
 
 export interface Resources {
+  readonly sounds: Sounds;
   readonly symbols: SymbolSprites;
   readonly artifacts: Readonly<Record<ArtifactId, Sprite>>;
   /** Метки над живыми, которые превратятся при подсчёте; ключ — в кого. */
-  readonly convertMarks: Readonly<Partial<Record<SymbolId, Sprite>>>;
+  readonly victimMarks: { readonly skull: Sprite; readonly drop: Sprite };
   readonly coin: Sprite;
   readonly shiftIcon: ShiftIcon;
   /** Значки наград на карте. */
   readonly rewardIcons: Readonly<Record<Reward, Sprite>>;
   /** Колонны по бокам автомата; кадры огня в их чашах — по кругу. */
   readonly columns: { readonly column: Sprite; readonly flame: readonly Sprite[] };
+  /** Кости на корпусе — картинка во весь экран. */
+  readonly bones: Sprite;
   readonly river: {
     /** Кадры толчка шестом по кругу; первый — лодка стоит. */
     readonly boat: readonly Sprite[];
-    /** Что стоит на берегах; повтор в списке — чаще встречается. */
-    readonly decor: readonly Sprite[];
+    readonly store: RiverStore;
     readonly mist: readonly Sprite[];
     readonly lantern: { readonly lit: Sprite; readonly unlit: Sprite };
     /** Врата на месте финальной точки. */
@@ -44,13 +49,16 @@ export interface Resources {
     readonly close: RichText;
     readonly menu: RichText;
     readonly skip: RichText;
+    /** Заменить символы в выборе за сдвиг; `…Off` — сдвигов нет. */
+    readonly reroll: RichText;
+    readonly rerollOff: RichText;
     readonly previousTab: RichText;
     readonly nextTab: RichText;
   };
 }
 
 export async function loadResources(assets: Assets): Promise<Resources> {
-  const [symbolSheets, artifactImages, coin, shift, removeIcon, rareIcon, bag, menu, back, column, flame, boat, tree, sapling, gravestone, cross, skull, lantern, gate, mist, skullMark, dropMark] = await Promise.all([
+  const [symbolSheets, artifactImages, coin, shift, removeIcon, rareIcon, bag, menu, back, column, flame, boat, tree, sapling, gravestone, cross, skull, lantern, gate, mist, skullMark, dropMark, bones, moonAwake] = await Promise.all([
     // Лист символа называется по его id.
     Promise.all(SYMBOL_IDS.map((id) => assets.loadImage(`sprites/${id}.png`))),
     Promise.all(ARTIFACT_IDS.map((id) => assets.loadImage(`sprites/artifact-${id}.png`))),
@@ -74,26 +82,33 @@ export async function loadResources(assets: Assets): Promise<Resources> {
     assets.loadImage('sprites/mist.png'),
     assets.loadImage('sprites/mark-skull.png'),
     assets.loadImage('sprites/mark-drop.png'),
+    assets.loadImage('sprites/bones.png'),
+    assets.loadImage('sprites/moon-awake.png'),
   ]);
   const [normal, bright, empty] = spriteSheet(shift, 13, 14);
   const [lit, unlit] = spriteSheet(lantern, 7, 13);
   const ready = richText({ icons: buttonIcons({ fill: BUTTON_TEXT, letter: BUTTON }) });
   const off = richText({ icons: buttonIcons({ fill: BUTTON_OFF_TEXT, letter: BUTTON_OFF }) });
-  const pictures = { bag: new Sprite(bag), menu: new Sprite(menu), back: new Sprite(back) };
+  const pictures = { bag: new Sprite(bag), menu: new Sprite(menu), back: new Sprite(back), shift: normal! };
   const hint = richText({ icons: { ...buttonIcons({ fill: HINT, letter: CABINET }), ...pictures } });
+  const hintOff = richText({ icons: { ...buttonIcons({ fill: BUTTON_OFF_TEXT, letter: CABINET }), shift: empty! } });
   return {
-    symbols: sliceSymbols(symbolSheets),
+    sounds: createSounds(),
+    symbols: sliceSymbols(symbolSheets, moonAwake),
     artifacts: Object.fromEntries(
       ARTIFACT_IDS.map((id, index) => [id, new Sprite(artifactImages[index]!)]),
     ) as Record<ArtifactId, Sprite>,
-    convertMarks: { ghost: new Sprite(skullMark), drowned: new Sprite(dropMark) },
+    victimMarks: { skull: new Sprite(skullMark), drop: new Sprite(dropMark) },
     coin: new Sprite(coin),
     shiftIcon: { normal: normal!, bright: bright!, empty: empty! },
     rewardIcons: { remove: new Sprite(removeIcon), rare: new Sprite(rareIcon), shifts: normal! },
     columns: { column: new Sprite(column), flame: spriteSheet(flame, 16, 16) },
+    bones: createBones(bones),
     river: {
       boat: spriteSheet(boat, 36, 32),
-      decor: [tree, tree, sapling, sapling, gravestone, cross, skull].map((image) => new Sprite(image)),
+      store: new RiverStore(
+        [tree, tree, sapling, sapling, gravestone, cross, skull].map((image) => new Sprite(image)),
+      ),
       mist: spriteSheet(mist, 56, 9),
       lantern: { lit: lit!, unlit: unlit! },
       gate: new Sprite(gate),
@@ -114,6 +129,8 @@ export async function loadResources(assets: Assets): Promise<Resources> {
       close: hint('{@b} {@back}'),
       menu: hint('{@menu}'),
       skip: hint('HOLD {@b} SKIP'),
+      reroll: hint('{@y} REROLL {@shift}1'),
+      rerollOff: hintOff('{@y} REROLL {@shift}1'),
       previousTab: hint('{@l}'),
       nextTab: hint('{@r}'),
     },

@@ -13,7 +13,7 @@ import type { Hero } from '../hero/hero.ts';
 import { getItemAim, ITEMS, type ItemType } from '../items/items.ts';
 import type { Modifier, Modifiers } from '../teeth/modifiers.ts';
 import { PICKUP_EFFECTS, PICKUP_SPAWN, type PickupType } from './pickups.ts';
-import { pickCells, pickWeighted } from '../run/random.ts';
+import { pickCells } from '../run/random.ts';
 import type { Run } from '../run/run.ts';
 import { TRAP_DAMAGE, TRAP_SPAWN, type TrapType } from './traps.ts';
 
@@ -101,14 +101,14 @@ export class Dungeon {
     for (let row = 0; row < BOARD_SIZE; row++) {
       const count = this.random.int(perRow.min, perRow.max);
       for (const cell of pickCells(getRowCells(row), count, this.random)) {
-        const entry = pickWeighted(DANGER_POOL, this.random)!;
+        const entry = this.random.pickWeighted(DANGER_POOL, ({ weight }) => weight);
         if ('enemy' in entry) this.enemies.set(cell, createEnemy(entry.enemy, this.random));
         else this.traps.set(cell, entry.trap);
       }
     }
     for (let cell = 0; cell < CELL_COUNT; cell++) {
       if (this.enemies.has(cell) || this.traps.has(cell)) continue;
-      this.pickups.set(cell, pickWeighted(PICKUP_SPAWN, this.random)!.type);
+      this.pickups.set(cell, this.random.pickWeighted(PICKUP_SPAWN, ({ weight }) => weight).type);
     }
   }
 

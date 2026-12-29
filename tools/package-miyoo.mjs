@@ -1,6 +1,6 @@
 // Сборка игр под Miyoo Mini (Plus) с OnionOS: npm run build:miyoo [имя...]
 // AGE становится отдельной «консолью» в разделе Games, как PICO-8 или TIC-80:
-//   dist/miyoo/Emu/AGE/   — config.json, launch.sh, хост age, иконка
+//   dist/miyoo/Emu/AGE/   — config.json, launch.sh, хост age, проигрыватель звука age-audio, иконка
 //   dist/miyoo/Roms/AGE/  — картриджи <Игра>.age
 //   dist/miyoo/Roms/AGE/Imgs/ — превью <Игра>.png в списке игр: скриншот
 //                            games/<игра>/screenshot.png
@@ -29,6 +29,10 @@ const PREVIEW_FRAMES = 600;
 // performance — полная частота на время игры; после выхода Onion сам
 // возвращает ondemand (runtime.sh, launch_game_postprocess).
 // Сохранения — отдельно от картриджей, чтобы обновление игр их не задевало.
+// Заряд батареи — в battery.log, раз в минуту и при выходе из игры. Время от
+// включения (/proc/uptime) пишется рядом с датой: часы приставки могут сбиться.
+// Ответ axp_test (контроллер питания) сохраняется как есть. Цикл следит за
+// процессом launch.sh ($$), чтобы не остаться в фоне, если игру убьют.
 const LAUNCH_SH = [
   "#!/bin/sh",
   'cd "$(dirname "$0")"',
@@ -37,7 +41,15 @@ const LAUNCH_SH = [
   `echo "процессор: $(cat ${CPUFREQ}/scaling_governor), $(cat ${CPUFREQ}/scaling_cur_freq) кГц" >> log.txt`,
   `saves="${SD}/Saves/${SYSTEM}"`,
   'mkdir -p "$saves"',
-  './age "$1" --save "$saves/$(basename "$1" .age).sav" --stats >> log.txt 2>&1',
+  'game="$(basename "$1" .age)"',
+  "log_battery() {",
+  `  printf '%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$(cut -d ' ' -f 1 /proc/uptime)" "$game" "$(cat ${CPUFREQ}/scaling_governor)" "$(cat /tmp/percBat)" "$(/customer/app/axp_test | tr -d '\\n')" >> battery.log`,
+  "}",
+  "while kill -0 $$; do log_battery; sleep 60; done > /dev/null 2>&1 &",
+  "battery_logger=$!",
+  './age "$1" --save "$saves/$game.sav" --stats >> log.txt 2>&1',
+  "kill $battery_logger",
+  "log_battery 2> /dev/null",
   "",
 ].join("\n");
 
@@ -78,7 +90,7 @@ const roms = r(`dist/miyoo/Roms/${SYSTEM}`);
 mkdirSync(emu, { recursive: true });
 mkdirSync(roms, { recursive: true });
 
-cpSync(r("dist/host/miyoo/age"), `${emu}/age`);
+for (const program of ["age", "age-audio"]) cpSync(r(`dist/host/miyoo/${program}`), `${emu}/${program}`);
 writeFileSync(`${emu}/launch.sh`, LAUNCH_SH);
 writeFileSync(`${emu}/config.json`, `${JSON.stringify(CONFIG, null, 2)}\n`);
 writeFileSync(`${emu}/icon.png`, encodePng(drawIcon()));

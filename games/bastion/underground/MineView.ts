@@ -255,11 +255,6 @@ function cutBlocks(tile: Sprite): Sprite[] {
 }
 
 function pickVariant(random: Random): number {
-  const total = DIRT_WEIGHTS.reduce((sum, weight) => sum + weight, 0);
-  let rest = random.next() * total;
-  for (const [variant, weight] of DIRT_WEIGHTS.entries()) {
-    rest -= weight;
-    if (rest < 0) return variant;
-  }
-  return 0;
+  const [variant] = random.pickWeighted([...DIRT_WEIGHTS.entries()], ([, weight]) => weight);
+  return variant;
 }

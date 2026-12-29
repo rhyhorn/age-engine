@@ -11,14 +11,31 @@
 
 #define WINDOW_SCALE 3
 #define FRAME_MS (1000.0 / 60.0)
+/* Запас перед первым сэмплом: кадры приходят неровно, без него звук рвётся. */
+#define AUDIO_LEAD_MS 40
+/* Если звук накопился сильнее, он заметно отстаёт от картинки — лишнее пропускаем. */
+#define AUDIO_MAX_QUEUED_MS 150
+#define AUDIO_BYTES(ms) ((Uint32)(SAMPLE_RATE * (ms) / 1000 * sizeof(float)))
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
 static SDL_Texture *texture;
+static SDL_AudioDeviceID audio;
 static bool has_vsync;
 static double next_frame_ms;
 static bool debug_pressed;
 static bool quit_requested;
+
+/* Без звука играть можно, поэтому сбой здесь — только сообщение. */
+static void init_audio(void) {
+    SDL_AudioSpec want = {.freq = SAMPLE_RATE, .format = AUDIO_F32SYS, .channels = 1, .samples = 512};
+    if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0) audio = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
+    if (audio == 0) {
+        fprintf(stderr, "Звука не будет: %s\n", SDL_GetError());
+        return;
+    }
+    SDL_PauseAudioDevice(audio, 0);
+}
 
 bool backend_init(const char *title) {
     SDL_SetMainReady();
@@ -54,11 +71,13 @@ bool backend_init(const char *title) {
         fprintf(stderr, "SDL_CreateTexture: %s\n", SDL_GetError());
         return false;
     }
+    init_audio();
     next_frame_ms = backend_now_ms();
     return true;
 }
 
 void backend_shutdown(void) {
+    if (audio) SDL_CloseAudioDevice(audio);
     if (texture) SDL_DestroyTexture(texture);
     if (renderer) SDL_DestroyRenderer(renderer);
     if (window) SDL_DestroyWindow(window);
@@ -71,6 +90,15 @@ void backend_present(const uint8_t *rgba) {
     SDL_RenderClear(renderer);
     SDL_RenderCopy(renderer, texture, NULL, NULL);
     SDL_RenderPresent(renderer);
+}
+
+void backend_submit_audio(const float *samples, size_t count) {
+    static const float silence[SAMPLE_RATE * AUDIO_LEAD_MS / 1000];
+    if (audio == 0) return;
+    Uint32 queued = SDL_GetQueuedAudioSize(audio);
+    if (queued > AUDIO_BYTES(AUDIO_MAX_QUEUED_MS)) return;
+    if (queued == 0) SDL_QueueAudio(audio, silence, sizeof silence);
+    SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof *samples));
 }
 
 /*

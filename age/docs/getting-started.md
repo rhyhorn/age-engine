@@ -29,8 +29,8 @@ function.
 
 ## Game folder structure
 
-Only `main.ts` is required. For a game with more than one screen, this
-structure is recommended ([`games/hello`](../../games/hello) follows it):
+Only `main.ts` is required. For a small game with more than one screen, this
+structure is enough ([`games/hello`](../../games/hello) follows it):
 
 ```
 games/my-game/
@@ -43,8 +43,9 @@ games/my-game/
     └── sprites/     — PNG: single sprites and sprite sheets
 ```
 
-The rest of the game code (objects, level logic) goes into its own files and
-folders alongside, arranged however you like. Everything inside `assets/` ends
+As the game grows, split its code into the layers `scenes/`, `ui/`, `rules/` and
+`entities/`: see [Game structure](game-structure.md). `npm run typecheck` checks
+that the game follows it. Everything inside `assets/` ends
 up in the build as separate files; game code outside `assets/` is bundled into
 a single JS "cartridge".
 

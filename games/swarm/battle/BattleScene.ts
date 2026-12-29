@@ -1,4 +1,4 @@
-import { arc, Button, ButtonHold, DPAD, easeInOutQuad, lerpPoint, pingPong, Random, SpriteAnimator, wrap, type FrameBuffer, type Point, type Input, type Scene, type SceneContext } from 'age';
+import { arc, Button, ButtonHold, DPAD, easeInOutQuad, lerpPoint, pingPong, Random, ScrollWindow, SpriteAnimator, wrap, type FrameBuffer, type Point, type Input, type Scene, type SceneContext } from 'age';
 import { compareCards, type Card, type ShotCard } from '../cards/card.ts';
 import { Deck } from '../cards/deck.ts';
 import { damageCard } from '../cards/pools.ts';
@@ -42,7 +42,7 @@ type Focus =
   /** Осмотр поля: курсор ходит по клеткам, о враге под ним — описание. */
   | { readonly kind: 'inspect'; readonly cell: Cell }
   /** Окно стопки: список карт добора или сброса, о карте под курсором — описание. */
-  | { readonly kind: 'pile'; readonly pile: PileKind; readonly cards: readonly Card[]; selected: number; scroll: number }
+  | { readonly kind: 'pile'; readonly pile: PileKind; readonly cards: readonly Card[]; selected: number; readonly scroll: ScrollWindow }
   /** Выбор клетки для карты движения. */
   | { readonly kind: 'move'; readonly cells: readonly Cell[]; target: Cell }
   /** Линия выстрела подсвечена (у SPLIT — и пути осколков), A — выстрел. */
@@ -89,12 +89,13 @@ export class BattleScene implements Scene {
   /** Исчезающие враги: где стояли и их анимация гибели. Модель о них уже забыла. */
   private dying: { readonly x: number; readonly y: number; readonly animator: SpriteAnimator }[] = [];
 
-  constructor(resources: Resources, run: Run, seed: number) {
+  /** `battle` — готовый бой вместо обычного, со случайной расстановкой: им пользуются истории. */
+  constructor(resources: Resources, run: Run, seed: number, battle?: Battle) {
     this.resources = resources;
     this.run = run;
     this.seed = seed;
     const random = new Random(seed);
-    this.battle = new Battle(random);
+    this.battle = battle ?? new Battle(random);
     this.deck = new Deck(run.deck, random);
     this.deck.drawHand();
     this.mech = new SpriteAnimator(resources.mechIdle);
@@ -111,6 +112,7 @@ export class BattleScene implements Scene {
     for (const { animator } of this.dying) animator.update();
     this.dying = this.dying.filter(({ animator }) => !animator.isDone);
     if (this.focus.kind === 'over') {
+      if (!this.isResultShown) return;
       if (!input.isPressed(Button.A) && !input.isPressed(Button.Start)) return;
       // Новое зерно — от момента нажатия, как при старте игры. Победа — выбор награды, поражение — забег заново.
       const seed = this.seed + tick;
@@ -280,7 +282,8 @@ export class BattleScene implements Scene {
   /** Добор показывается отсортированным: порядок, в котором придут карты, игрок не видит. */
   private openPile(pile: PileKind): void {
     const cards = pile === 'draw' ? [...this.deck.drawCards].sort(compareCards) : [...this.deck.discardCards].reverse();
-    this.focus = { kind: 'pile', pile, cards, selected: 0, scroll: 0 };
+    const scroll = new ScrollWindow({ count: cards.length, visible: PILE_LIST_ROWS });
+    this.focus = { kind: 'pile', pile, cards, selected: 0, scroll };
   }
 
   /**
@@ -298,8 +301,7 @@ export class BattleScene implements Scene {
     const last = focus.cards.length - 1;
     if (input.isRepeated(Button.Up)) focus.selected = Math.max(0, focus.selected - 1);
     if (input.isRepeated(Button.Down)) focus.selected = Math.max(0, Math.min(last, focus.selected + 1));
-    if (focus.selected < focus.scroll) focus.scroll = focus.selected;
-    if (focus.selected >= focus.scroll + PILE_LIST_ROWS) focus.scroll = focus.selected - PILE_LIST_ROWS + 1;
+    focus.scroll.show(focus.selected);
   }
 
   /** Курсор по всем клеткам поля. B или вниз с нижнего ряда — обратно в руку. */
@@ -430,6 +432,11 @@ export class BattleScene implements Scene {
     return true;
   }
 
+  /** Панель итога ждёт, пока доиграет гибель последних врагов: иначе она бы её закрыла. */
+  private get isResultShown(): boolean {
+    return this.dying.length === 0;
+  }
+
   /** Выбранная карта разыграна: стоимость списана, карта ушла в сброс (повреждение — из колоды). */
   private playSelected(): void {
     const card = this.deck.play(this.selected);
@@ -460,7 +467,7 @@ export class BattleScene implements Scene {
     // Бой окончен — угрозы больше нет, полоса не пульсирует.
     const fearPending = focus.kind === 'over' ? null : { count: threatened, glow };
     drawMeter(screen, FEAR_Y, 'FEAR', this.battle.fear, FEAR_LIMIT, FEAR_FILL, fearPending);
-    const handless = focus.kind === 'shipMove' || focus.kind === 'bullets' || focus.kind === 'inspect' || focus.kind === 'pile' || this.deck.hand.length === 0;
+    const handless = focus.kind === 'shipMove' || focus.kind === 'bullets' || focus.kind === 'inspect' || focus.kind === 'pile' || focus.kind === 'over' || this.deck.hand.length === 0;
     const selected = handless ? null : this.selected;
     drawInfo(screen, this.info(selected));
     drawHand(screen, this.resources, {
@@ -472,7 +479,7 @@ export class BattleScene implements Scene {
       discardCount: this.deck.discardCount,
     });
     if (focus.kind === 'pile') drawPileList(screen, this.resources, focus);
-    if (focus.kind === 'over') drawResult(screen, this.resources, focus.result);
+    if (focus.kind === 'over' && this.isResultShown) drawResult(screen, this.resources, focus.result);
   }
 
   /** Блок описания: враг под курсором осмотра или карта под курсором в руке. */

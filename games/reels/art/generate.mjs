@@ -1,7 +1,7 @@
 // Пиксель-арт reels: символы барабанов, значок монеты, лодка Харона и берега карты.
 // Запуск из корня репозитория:
 //   node games/reels/art/generate.mjs
-// Пишет PNG в games/reels/assets/. Символы — листы кадров, порядок — как в view/symbolSprites.ts.
+// Пишет PNG в games/reels/assets/. Символы — листы кадров, порядок — как в `idle.frames` символа (entities/symbols/catalog/).
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asciiPainter, createImage, setPixel, writePngs } from '../../../tools/pixelart.mjs';
@@ -659,18 +659,30 @@ function candle(left, lean) {
   return image;
 }
 
-/** Луна в четверть с закрытым глазом; `twinkle` — какая звезда рядом ярче. */
-function moon(twinkle = 0) {
+const MOON_EYE = asciiPainter({ o: '#1c2436', w: '#f8fffa', g: '#3fb884', G: '#88e8b4', p: '#0a0810' });
+/** Глаз луны в небе; `half` — ещё приоткрыт. */
+const MOON_EYES = {
+  half: ['.......', '.......', '.ooooo.', 'owgpgwo', '.ooooo.', '.......'],
+  open: ['..ooo..', '.owGwo.', 'owGppgo', 'owgppgo', '.owgwo.', '..ooo..'],
+  left: ['..ooo..', '.oGwwo.', 'oppgwwo', 'oppgwwo', '.ogwwo.', '..ooo..'],
+  right: ['..ooo..', '.owwGo.', 'owwGppo', 'owwgppo', '.owwgo.', '..ooo..'],
+};
+
+/** Луна в четверть; `twinkle` — какая звезда рядом ярче. Глаз закрыт, а с `eye` открыт, и горят все звёзды. */
+function moon(twinkle = 0, eye = null) {
   const image = createImage(32, 32);
   const crescent = (grow) => (x, y) => Math.hypot(x - 14, y - 16) <= 13 + grow && Math.hypot(x - 21, y - 13) > 10.5 - grow;
   fill(image, crescent(1.2), OUTLINE);
   fill(image, crescent(0), '#c8d4dc');
   fill(image, (x, y) => crescent(0)(x, y) && Math.hypot(x - 15, y - 14.5) > 12, '#8496ac');
   fill(image, (x, y) => crescent(-1.5)(x, y) && Math.hypot(x - 12, y - 14) <= 9, '#eef6f4');
-  for (const [x, y] of [[5, 14], [6, 15], [7, 15], [8, 14], [8, 22], [9, 23], [10, 23]]) setPixel(image, x, y, '#4a5872');
+  if (eye) MOON_EYE.drawAscii(image, eye, MOON_EYES[eye], 3, 12);
+  const closedEye = eye ? [] : [[5, 14], [6, 15], [7, 15], [8, 14]];
+  for (const [x, y] of [...closedEye, [8, 22], [9, 23], [10, 23]]) setPixel(image, x, y, '#4a5872');
   [[22, 10], [27, 17], [21, 19]].forEach(([x, y], index) => {
-    const size = index === twinkle ? 2 : 1;
-    fill(image, (px, py) => Math.abs(px - x) + Math.abs(py - y) <= size, index === twinkle ? '#e4fff0' : '#88e8b4');
+    const isBright = eye !== null || index === twinkle;
+    const size = isBright ? 2 : 1;
+    fill(image, (px, py) => Math.abs(px - x) + Math.abs(py - y) <= size, isBright ? '#e4fff0' : '#88e8b4');
   });
   return image;
 }
@@ -1279,6 +1291,123 @@ function hintIcon(name) {
   return image;
 }
 
+// Кости на корпусе автомата: чуть светлее самого корпуса, чтобы не спорить с символами и надписями.
+const BONES = asciiPainter({ l: '#3a3546', m: '#2d2838', d: '#0f0b16' });
+const BONE_ROWS = {
+  skull: [
+    '..................',
+    '.....lllllll......',
+    '....lmmmmmmml.....',
+    '...lmmmmmmmmml....',
+    '...lmmmmmmmmmm....',
+    '...mdddmmmdddm....',
+    '...mdddmmmdddm....',
+    '...mmddmdmddmm....',
+    '....mmmdddmmm.....',
+    '.....mmmmmmm......',
+    '.....mdmdmdm......',
+    '.....mdmdmdm......',
+    '..................',
+  ],
+  profile: [
+    '..................',
+    '......llllll......',
+    '....llmmmmmmm.....',
+    '...lmmmmmmmmmm....',
+    '...lmmmmmmmmmm....',
+    '...mdddmmmmmmm....',
+    '...mdddmmmmmmm....',
+    '..dmmddmmdmmm.....',
+    '..mmmmmmddmm......',
+    '...mdmdmm.........',
+    '....mmmmmmm.......',
+    '.....mmmmm........',
+    '..................',
+  ],
+  bone: [
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '.ll............ll.',
+    'lmml..........lmml',
+    'mmmmllllllllllmmmm',
+    'mmmmmmmmmmmmmmmmmm',
+    'mmm............mmm',
+    '.mm............mm.',
+    '..................',
+    '..................',
+    '..................',
+  ],
+  slanted: [
+    '............ll....',
+    '...........lmml...',
+    '...........lmmmll.',
+    '..........lmmmmmm.',
+    '.........lmmmmmm..',
+    '........lmm.......',
+    '.......lmm........',
+    '......lmm.........',
+    '..lllmmm..........',
+    '.lmmmmmm..........',
+    '.mmmmmm...........',
+    '...mmm............',
+    '...mm.............',
+  ],
+  crossed: [
+    '..ll..........ll..',
+    '.lmml........lmml.',
+    '.mmmml......lmmmm.',
+    '..mmmmll..llmmmm..',
+    '.....mmmllmmm.....',
+    '.......mmmm.......',
+    '......lmmmml......',
+    '....llmm..mmll....',
+    '..llmmm....mmmll..',
+    '.lmmmm......mmmml.',
+    '.mmmm........mmmm.',
+    '..mm..........mm..',
+    '..................',
+  ],
+  ribs: [
+    '.........l........',
+    '...llllllmllllll..',
+    '..lmmmmmmmmmmmmm..',
+    '..mm.....m.....mm.',
+    '..m.llllllllll..m.',
+    '..mlmmmmmmmmmm..m.',
+    '...mm....m...mm...',
+    '...m.llllmlll.m...',
+    '...mlmmmmmmmm.m...',
+    '....m....m...m....',
+    '......lllml.......',
+    '......mmmmm.......',
+    '.........m........',
+  ],
+  shards: [
+    '..................',
+    '..................',
+    '..ll..............',
+    '..lmm.......l.....',
+    '...mmm.....lmm....',
+    '............mm....',
+    '..................',
+    '.......lll........',
+    '......lmmmm.......',
+    '.......mm.........',
+    '..............ll..',
+    '...ll.........mm..',
+    '...mm.............',
+  ],
+};
+
+function bone(name) {
+  const rows = BONE_ROWS[name];
+  const image = createImage(rows[0].length, rows.length);
+  BONES.drawAscii(image, name, rows);
+  return image;
+}
+
 const CANDLES = { candle: 5, candle4: 4, candle3: 3, candle2: 2, candle1: 1 };
 
 writePngs(ASSETS_DIR, {
@@ -1294,6 +1423,7 @@ writePngs(ASSETS_DIR, {
   'sprites/oar.png': frameSheet([oar(), oar(-2), oar(2)]),
   'sprites/whirlpool.png': frameSheet([whirlpool(), whirlpool(1 / 3), whirlpool(2 / 3)]),
   'sprites/moon.png': frameSheet([moon(), moon(1), moon(2)]),
+  'sprites/moon-awake.png': frameSheet(Object.keys(MOON_EYES).map((eye) => moon(0, eye))),
   'sprites/reaper.png': frameSheet([reaper(), reaper(-1), reaper(1)]),
   'sprites/scales.png': frameSheet([scales(), scales(2), scales(-2)]),
   'sprites/hound.png': frameSheet([hound(), hound(-1), hound(1)]),
@@ -1326,5 +1456,6 @@ writePngs(ASSETS_DIR, {
   'sprites/gate.png': gate(),
   'sprites/column.png': column(),
   'sprites/flame.png': frameSheet([flame(0, 15), flame(3, 13), flame(-1, 14), flame(-3, 12)]),
+  'sprites/bones.png': frameSheet(Object.keys(BONE_ROWS).map(bone)),
   'sprites/mist.png': frameSheet([mist(0), mist(1)]),
 });

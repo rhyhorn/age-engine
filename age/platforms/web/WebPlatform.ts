@@ -1,4 +1,5 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type InputState, type Platform } from "age";
+import { AudioOutput } from "./AudioOutput.ts";
 import { readGamepads } from "./GamepadInput.ts";
 import { KeyboardInput } from "./KeyboardInput.ts";
 
@@ -11,11 +12,14 @@ export class WebPlatform implements Platform {
   private readonly image: ImageData;
   private readonly bytes: Uint8ClampedArray;
   private readonly keyboard = new KeyboardInput();
+  private readonly audio = new AudioOutput();
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly assetUrls: ReadonlyMap<string, string>,
     private readonly saveKey: string,
+    /** В этот элемент вписывается экран; по умолчанию — всё окно. */
+    private readonly viewport: HTMLElement = document.documentElement,
   ) {
     canvas.width = SCREEN_WIDTH;
     canvas.height = SCREEN_HEIGHT;
@@ -39,8 +43,8 @@ export class WebPlatform implements Platform {
     return { buttons: keyboard.buttons | readGamepads(), toggleDebug: keyboard.toggleDebug };
   }
 
-  submitAudio(_samples: Float32Array): void {
-    // Звук пока не реализован.
+  submitAudio(samples: Float32Array): void {
+    this.audio.submit(samples);
   }
 
   async loadAsset(path: string): Promise<Uint8Array> {
@@ -88,11 +92,11 @@ export class WebPlatform implements Platform {
     return memory?.usedJSHeapSize ?? null;
   }
 
-  /** Наибольший целый масштаб, помещающийся в окно. */
+  /** Наибольший целый масштаб, помещающийся в `viewport`. */
   private fit(): void {
     const scale = Math.max(
       1,
-      Math.floor(Math.min(window.innerWidth / SCREEN_WIDTH, window.innerHeight / SCREEN_HEIGHT)),
+      Math.floor(Math.min(this.viewport.clientWidth / SCREEN_WIDTH, this.viewport.clientHeight / SCREEN_HEIGHT)),
     );
     this.canvas.style.width = `${SCREEN_WIDTH * scale}px`;
     this.canvas.style.height = `${SCREEN_HEIGHT * scale}px`;

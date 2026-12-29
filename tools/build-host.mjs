@@ -1,5 +1,5 @@
 // Сборка нативного хоста через zig cc: npm run host:build [windows|miyoo]
-// Результат — dist/host/<цель>/ (age.exe + SDL2.dll для windows, age для miyoo).
+// Результат — dist/host/<цель>/ (age.exe + SDL2.dll для windows, age и age-audio для miyoo).
 // Зависимости — npm run native:deps.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
@@ -32,6 +32,9 @@ const TARGETS = {
     // -s — без отладочной информации: бинарник лежит на SD-карте.
     ldflags: ["-static", "-s"],
     files: [],
+    // Проигрывателю звука, наоборот, нужна libc прошивки: через неё Onion
+    // подставляет libpadsp.so. 2.28 — версия glibc на Miyoo.
+    player: { triple: "arm-linux-gnueabihf.2.28", source: "miyoo_audio.c", exe: "age-audio" },
   },
 };
 
@@ -49,8 +52,8 @@ if (!existsSync(QUICKJS)) {
 
 const out = r(`dist/host/${name}`);
 mkdirSync(out, { recursive: true });
-const zig = (args) =>
-  execFileSync(ZIG, ["cc", "-target", target.triple, ...target.arch, ...args], { stdio: "inherit" });
+const zig = (args, triple = target.triple) =>
+  execFileSync(ZIG, ["cc", "-target", triple, ...target.arch, ...args], { stdio: "inherit" });
 
 // QuickJS — 90 тысяч строк чужого кода: собирается отдельно, без наших
 // предупреждений, и только когда исходник новее объектного файла.
@@ -74,5 +77,10 @@ zig([
   "-o",
   `${out}/${target.exe}`,
 ]);
+if (target.player) {
+  const { triple, source, exe } = target.player;
+  zig(["-std=gnu11", "-O2", "-Wall", "-Wextra", "-s", `${HOST}/${source}`, "-o", `${out}/${exe}`], triple);
+  console.log(`dist/host/${name}/${exe}`);
+}
 for (const file of target.files) copyFileSync(file, `${out}/${file.split("/").at(-1)}`);
 console.log(`dist/host/${name}/${target.exe}`);

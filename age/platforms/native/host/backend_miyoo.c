@@ -10,6 +10,7 @@
  */
 #define _GNU_SOURCE
 #include <errno.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <linux/fb.h>
 #include <linux/input.h>
@@ -18,6 +19,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -25,8 +27,17 @@
 
 #define FRAME_NS (1000000000L / 60)
 
+/* Проигрыватель лежит рядом с хостом (почему отдельно — в miyoo_audio.c). */
+#define AUDIO_PLAYER "age-audio"
+/* Канал к нему — около 170 мс звука: он же не даёт звуку накопиться и отстать от картинки. */
+#define AUDIO_PIPE_BYTES 8192
+/* Запись до 4096 байт (PIPE_BUF) идёт в канал целиком или никак. */
+#define AUDIO_CHUNK_BYTES 4096
+
 static int fb_fd = -1;
 static int input_fd = -1;
+static int audio_fd = -1;
+static pid_t audio_player = -1;
 static struct fb_var_screeninfo vinfo;
 static uint8_t *fb_memory;
 static size_t fb_size;
@@ -144,8 +155,81 @@ static bool init_framebuffer(void) {
     return true;
 }
 
+/* Путь к проигрывателю: папка хоста + имя. */
+static bool audio_player_path(char *path, size_t size) {
+    ssize_t length = readlink("/proc/self/exe", path, size - 1);
+    if (length < 0) return false;
+    path[length] = '\0';
+    char *name = strrchr(path, '/');
+    if (!name || (size_t)(name + 1 - path) + sizeof AUDIO_PLAYER > size) return false;
+    strcpy(name + 1, AUDIO_PLAYER);
+    return true;
+}
+
+/* Без звука играть можно, поэтому сбой здесь — только сообщение. */
+static void init_audio(void) {
+    char path[512];
+    int pipe_fds[2];
+    if (!audio_player_path(path, sizeof path) || pipe2(pipe_fds, O_CLOEXEC) != 0) {
+        perror("звук");
+        return;
+    }
+    // Проигрыватель мог закрыться: тогда запись вернёт EPIPE, а не убьёт хост.
+    signal(SIGPIPE, SIG_IGN);
+    audio_player = fork();
+    if (audio_player == 0) {
+        dup2(pipe_fds[0], STDIN_FILENO);
+        execl(path, path, (char *)NULL);
+        perror(path);
+        _exit(127);
+    }
+    close(pipe_fds[0]);
+    if (audio_player < 0) {
+        perror("звук: fork");
+        close(pipe_fds[1]);
+        return;
+    }
+    audio_fd = pipe_fds[1];
+    fcntl(audio_fd, F_SETPIPE_SZ, AUDIO_PIPE_BYTES);
+    // Полный канал не должен задерживать кадр.
+    fcntl(audio_fd, F_SETFL, O_NONBLOCK);
+}
+
+static void shutdown_audio(void) {
+    if (audio_fd >= 0) close(audio_fd);
+    // Ждать его нельзя: он может стоять на записи в звуковое устройство.
+    if (audio_player > 0) kill(audio_player, SIGTERM);
+}
+
+/* Канал закрыт — проигрыватель завершился; упавший сам о себе ничего не напишет. */
+static void report_player_exit(void) {
+    int status;
+    if (waitpid(audio_player, &status, 0) != audio_player) {
+        perror("звук: проигрыватель закрылся");
+    } else if (WIFSIGNALED(status)) {
+        fprintf(stderr, "звук: проигрыватель упал, сигнал %d\n", WTERMSIG(status));
+    } else {
+        fprintf(stderr, "звук: проигрыватель закрылся, код %d\n", WEXITSTATUS(status));
+    }
+    audio_player = -1;
+}
+
+void backend_submit_audio(const float *samples, size_t count) {
+    int16_t pcm[AUDIO_CHUNK_BYTES / sizeof(int16_t)];
+    if (audio_fd < 0) return;
+    if (count > sizeof pcm / sizeof pcm[0]) count = sizeof pcm / sizeof pcm[0];
+    for (size_t i = 0; i < count; i++) pcm[i] = (int16_t)(samples[i] * 32767.0f);
+    if (write(audio_fd, pcm, count * sizeof pcm[0]) < 0 && errno != EAGAIN && errno != EINTR) {
+        report_player_exit();
+        close(audio_fd);
+        audio_fd = -1;
+    }
+}
+
 bool backend_init(const char *title) {
     (void)title;
+    // До экрана и кнопок: дочернему процессу их дескрипторы не нужны.
+    init_audio();
     if (!init_framebuffer()) return false;
 
     input_fd = open("/dev/input/event0", O_RDONLY | O_NONBLOCK);
@@ -158,6 +242,7 @@ bool backend_init(const char *title) {
 }
 
 void backend_shutdown(void) {
+    shutdown_audio();
     if (fb_memory) {
         // Лаунчер перерисует экран сам, но рассчитывает на нулевую страницу.
         clear_all_pages();

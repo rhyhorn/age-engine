@@ -5,6 +5,7 @@ import { WebPlatform } from "./WebPlatform.ts";
  * Точка входа веб-платформы.
  * Все игры находятся автоматически: games/<имя>/main.ts.
  * Запуск игры: /?game=<имя>. Без параметра — список игр.
+ * Истории игры: /?game=<имя>&stories — только на dev-сервере, в сборку не попадают.
  */
 const games = import.meta.glob<{ default: GameFactory }>("../../../games/*/main.ts");
 
@@ -42,6 +43,11 @@ async function start(): Promise<void> {
 
   const load = byName.get(name);
   if (!load) return showError(`Игра «${name}» не найдена.`);
+
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("stories")) {
+    const { showStories } = await import("./stories.ts");
+    return showStories(name, assetsOf(name));
+  }
 
   const { default: createGame } = await load();
   const game = createGame();

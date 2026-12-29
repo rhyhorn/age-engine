@@ -31,6 +31,19 @@ export class Random {
     return items[Math.floor(this.next() * items.length)]!;
   }
 
+  /** Случайный элемент непустого списка: чем больше `weightOf` (не меньше 0), тем чаще. */
+  pickWeighted<T>(items: readonly T[], weightOf: (item: T) => number): T {
+    if (items.length === 0) throw new Error('Random.pickWeighted: пустой список');
+    const total = items.reduce((sum, item) => sum + weightOf(item), 0);
+    let roll = this.next() * total;
+    for (const item of items) {
+      roll -= weightOf(item);
+      if (roll < 0) return item;
+    }
+    // Сюда приводят погрешность сложения и веса из одних нулей.
+    return items[items.length - 1]!;
+  }
+
   /** Перемешать список на месте (Фишер — Йетс) и вернуть его же. */
   shuffle<T>(items: T[]): T[] {
     for (let i = items.length - 1; i > 0; i--) {

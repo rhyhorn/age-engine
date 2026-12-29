@@ -116,6 +116,23 @@ static JSValue host_present(JSContext *ctx, JSValueConst this_val, int argc, JSV
     return JS_UNDEFINED;
 }
 
+static JSValue host_submit_audio(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
+    (void)this_val;
+    if (argc < 1 || JS_GetTypedArrayType(argv[0]) != JS_TYPED_ARRAY_FLOAT32) {
+        return JS_ThrowTypeError(ctx, "submitAudio: нужен Float32Array");
+    }
+    size_t offset, length, element_size;
+    JSValue buffer = JS_GetTypedArrayBuffer(ctx, argv[0], &offset, &length, &element_size);
+    if (JS_IsException(buffer)) return buffer;
+
+    size_t buffer_size;
+    uint8_t *bytes = JS_GetArrayBuffer(ctx, &buffer_size, buffer);
+    JS_FreeValue(ctx, buffer);
+    if (!bytes) return JS_EXCEPTION;
+    backend_submit_audio((const float *)(bytes + offset), length / sizeof(float));
+    return JS_UNDEFINED;
+}
+
 static JSValue host_buttons(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv) {
     (void)this_val; (void)argc; (void)argv;
     return JS_NewUint32(ctx, host_of(ctx)->input.buttons);
@@ -223,6 +240,7 @@ static void define_host_object(JsHost *host, bool debug, bool raster) {
     JS_SetPropertyStr(ctx, object, "present", JS_NewCFunction(ctx, host_present, "present", 1));
     JS_SetPropertyStr(ctx, object, "buttons", JS_NewCFunction(ctx, host_buttons, "buttons", 0));
     JS_SetPropertyStr(ctx, object, "debugToggled", JS_NewCFunction(ctx, host_debug_toggled, "debugToggled", 0));
+    JS_SetPropertyStr(ctx, object, "submitAudio", JS_NewCFunction(ctx, host_submit_audio, "submitAudio", 1));
     JS_SetPropertyStr(ctx, object, "readFile", JS_NewCFunction(ctx, host_read_file, "readFile", 1));
     JS_SetPropertyStr(ctx, object, "readSave", JS_NewCFunction(ctx, host_read_save, "readSave", 0));
     JS_SetPropertyStr(ctx, object, "writeSave", JS_NewCFunction(ctx, host_write_save, "writeSave", 1));

@@ -8,6 +8,9 @@
 #define SCREEN_WIDTH 320
 #define SCREEN_HEIGHT 240
 
+/* Как SAMPLE_RATE в age/src/audio/Sound.ts. */
+#define SAMPLE_RATE 24000
+
 /* Биты совпадают с Button в age/src/input/InputState.ts. */
 enum {
     BUTTON_UP = 1 << 0,
@@ -33,14 +36,18 @@ typedef struct {
 } BackendInput;
 
 /*
- * Бэкенд — всё, что зависит от устройства: экран, кнопки, часы.
- * Реализации: backend_sdl.c (ПК), позже backend_miyoo.c.
+ * Бэкенд — всё, что зависит от устройства: экран, кнопки, звук, часы.
+ * Реализации: backend_sdl.c (ПК), backend_miyoo.c.
  */
 bool backend_init(const char *title);
 void backend_shutdown(void);
 
 /* Кадр 320×240, байты R,G,B,A. Бэкенд копирует его сразу. */
 void backend_present(const uint8_t *rgba);
+
+/* Проиграть сэмплы (моно, SAMPLE_RATE, от -1 до 1) сразу за прежними; копирует их.
+ * Не ждёт: если звука уже накопилось много или его нет вовсе, сэмплы пропадают. */
+void backend_submit_audio(const float *samples, size_t count);
 
 /* Опрос событий; вызывается один раз за кадр дисплея. */
 void backend_poll(BackendInput *input);

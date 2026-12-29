@@ -1,5 +1,4 @@
 import type { Random } from 'age';
-import { pickWeighted } from '../run/random.ts';
 
 /** Поле 4×4. Клетки нумеруются построчно: index = row * BOARD_SIZE + col. */
 export const BOARD_SIZE = 4;
@@ -54,7 +53,7 @@ export class Board {
   }
 
   /**
-   * Свободные клетки ряда с весами для `pickWeighted`. Отрицательный вес считается нулём, а если
+   * Свободные клетки ряда с весами для `Random.pickWeighted`. Отрицательный вес считается нулём, а если
    * ни у одной клетки нет веса, все равновероятны — чтобы в ряд всё равно можно было войти.
    */
   weightedCells(row: number, weightOf: CellWeight = EQUAL_WEIGHT): { index: number; weight: number }[] {
@@ -79,7 +78,8 @@ export class Board {
    * сцена сначала показывает, как игрок идёт туда, а потом вызывает `enterCell`.
    */
   pickRowCell(row: number, random: Random, weightOf: CellWeight = EQUAL_WEIGHT): number | undefined {
-    return pickWeighted(this.weightedCells(row, weightOf), random)?.index;
+    const cells = this.weightedCells(row, weightOf);
+    return cells.length === 0 ? undefined : random.pickWeighted(cells, ({ weight }) => weight).index;
   }
 
   /** Перевести игрока в клетку и засчитать ход. Если он там уже был — ничего не происходит. */

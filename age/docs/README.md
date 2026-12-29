@@ -7,6 +7,7 @@ AGE (Another Game Engine) is an engine for a fictional console with a
 ## Contents
 
 - [Getting started](getting-started.md) — how to create and run a game.
+- [Game structure](game-structure.md) — the layers every game is split into: `scenes`, `ui`, `rules`, `entities`.
 - [Debug mode](debug.md) — FPS, frame time and memory on top of the game (F3).
 - API reference:
   - [Game and game loop](api/game.md) — `GameFactory`, `Game`, `GameContext`, `TICKS_PER_SECOND`.
@@ -19,6 +20,7 @@ AGE (Another Game Engine) is an engine for a fictional console with a
   - [Input](api/input.md) — console buttons, `DPAD`, `DIAGONAL`, `Input`, `ButtonHold`.
   - [User interface](api/ui.md) — `Menu`, `drawPanel`, `drawGauge`, `drawCounter`, `drawCorners`, `buttonIcons`, `GridLayout`, `ScrollWindow`, `drawScrollBar`.
   - [Math](api/math.md) — `Random` (seeded PRNG), `clamp`, `wrap`, `Point`, `distance`, `directionTo`, `Rect` and collisions (`overlaps`, `contains`).
+  - [Stories](api/stories.md) — `stories`: states of the game shown separately, without playing up to them.
   - [Platform](api/platform.md) — `Platform`, `Rasterizer`: for porting the engine to a new device.
 
 ## Conventions

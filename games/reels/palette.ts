@@ -31,7 +31,7 @@ export const BUTTON_OFF = rgb(44, 50, 60);
 export const BUTTON_OFF_LIGHT = rgb(62, 70, 80);
 export const BUTTON_OFF_TEXT = rgb(116, 126, 136);
 
-/** Слова со смыслом — см. `view/markup.ts`. */
+/** Слова со смыслом — см. `ui/markup.ts`. */
 export const TEXT_SPINS = rgb(122, 178, 236);
 /** Названия символов — по редкости. */
 export const TEXT_SYMBOL = rgb(232, 226, 204);

@@ -1,4 +1,5 @@
 import type { Assets } from '../assets/Assets.ts';
+import type { SoundPlayer } from '../audio/AudioMixer.ts';
 import type { FrameBuffer } from '../graphics/FrameBuffer.ts';
 import type { Input } from '../input/InputState.ts';
 import type { LoadingStyle } from './LoadingScreen.ts';
@@ -9,6 +10,7 @@ export interface GameContext {
   readonly tick: number;
   readonly assets: Assets;
   readonly save: Save;
+  readonly audio: SoundPlayer;
 }
 
 export interface Game {

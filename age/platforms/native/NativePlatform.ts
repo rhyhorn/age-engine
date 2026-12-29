@@ -17,8 +17,8 @@ export class NativePlatform implements Platform {
     return { buttons: this.host.buttons(), toggleDebug: this.host.debugToggled() };
   }
 
-  submitAudio(_samples: Float32Array): void {
-    // Звук пока не реализован.
+  submitAudio(samples: Float32Array): void {
+    this.host.submitAudio?.(samples);
   }
 
   // Ресурсы лежат в папке картриджа и читаются синхронно, промис — только ради

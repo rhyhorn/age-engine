@@ -11,7 +11,10 @@ export interface Platform {
   present(frame: Uint32Array): void;
   /** Снимок кнопок консоли на этот шаг. */
   readInput(): InputState;
-  /** Отдать звуковые сэмплы. Пока движок звук не генерирует. */
+  /**
+   * Проиграть сэмплы (моно, `SAMPLE_RATE`, от -1 до 1) сразу за прежними; массив движок
+   * использует снова. В тишине вызовов нет.
+   */
   submitAudio(samples: Float32Array): void;
   /** Загрузить ресурс игры как сырые байты. */
   loadAsset(path: string): Promise<Uint8Array>;

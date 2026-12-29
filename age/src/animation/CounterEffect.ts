@@ -65,6 +65,7 @@ export class CounterEffect {
   private flashKind: CounterChange = 'gain';
   private deltaTicks = 0;
   private delta = 0;
+  private landedCount = 0;
 
   /** `target` — куда летят иконки: центр счётчика на экране. */
   constructor(initial: number, target: Point, options?: Partial<CounterEffectOptions>) {
@@ -110,6 +111,11 @@ export class CounterEffect {
     return this.flying.length > 0;
   }
 
+  /** Сколько иконок долетело за последний `update` — например, чтобы озвучить каждую. */
+  get landed(): number {
+    return this.landedCount;
+  }
+
   /** Выпустить `amount` из точки `from` иконками, которые долетят до счётчика. */
   launch(from: Point, amount: number): void {
     if (amount <= 0) return;
@@ -146,6 +152,7 @@ export class CounterEffect {
   /** Убрать иконки в полёте и показать `value` без анимации — например, в новой партии. */
   reset(value: number): void {
     this.flying.length = 0;
+    this.landedCount = 0;
     this.shown = value;
     this.flashTicks = 0;
     this.deltaTicks = 0;
@@ -154,6 +161,7 @@ export class CounterEffect {
   update(): void {
     if (this.flashTicks > 0) this.flashTicks--;
     if (this.deltaTicks > 0) this.deltaTicks--;
+    this.landedCount = 0;
 
     for (const icon of this.flying) {
       if (icon.delay > 0) icon.delay--;
@@ -163,6 +171,7 @@ export class CounterEffect {
       const icon = this.flying[index]!;
       if (!icon.flight.isDone) continue;
       this.flying.splice(index, 1);
+      this.landedCount++;
       this.change(icon.amount);
     }
   }

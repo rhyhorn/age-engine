@@ -18,9 +18,10 @@ const r = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 /**
  * Прокрутить `frames` кадров. `buttons(frame)` — маска кнопок на кадр. Возвращает
  * последний показанный кадр: 320×240, RGBA по байтам (Uint32 в little-endian).
+ * `onAudio(samples, frame)` — сэмплы, которые отдал картридж; без вызова — тишина.
  * `storage.save` — сохранение игры: строка или null; запись картриджа остаётся в нём же.
  */
-export async function runCart(name, { frames, buttons = pressStartPeriodically, storage = { save: null } }) {
+export async function runCart(name, { frames, buttons = pressStartPeriodically, storage = { save: null }, onAudio }) {
   const dir = r(`dist/carts/${name}`);
   const code = readFileSync(`${dir}/game.js`, "utf8");
   const context = vm.createContext({});
@@ -37,6 +38,11 @@ export async function runCart(name, { frames, buttons = pressStartPeriodically, 
     },
     buttons: () => buttons(frame),
     debugToggled: () => false,
+    submitAudio: (samples) => {
+      const copy = Float32Array.from(samples);
+      if (!copy.every((sample) => Math.abs(sample) <= 1)) throw new Error(`кадр ${frame}: сэмплы вне [-1, 1]`);
+      onAudio?.(copy, frame);
+    },
     readFile: (path) => {
       const bytes = readFileSync(`${dir}/${path}`);
       const buffer = vm.runInContext(`new ArrayBuffer(${bytes.length})`, context);

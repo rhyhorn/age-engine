@@ -1,4 +1,4 @@
-import { BUTTON_ICON_SIZE, CHAR_ADVANCE, drawPanel, drawText, drawTextCentered, drawTextRight, measureText, SCREEN_HEIGHT, SCREEN_WIDTH, type FrameBuffer } from 'age';
+import { BUTTON_ICON_SIZE, CHAR_ADVANCE, drawPanel, drawScrollBar, drawText, drawTextCentered, drawTextRight, measureText, SCREEN_HEIGHT, SCREEN_WIDTH, type FrameBuffer, type ScrollBarStyle, type ScrollWindow } from 'age';
 import { CARD_NAMES, cardValue, type Card } from '../../cards/card.ts';
 import {
   CARD_EDGE,
@@ -23,8 +23,8 @@ export interface PileListState {
   readonly pile: PileKind;
   readonly cards: readonly Card[];
   readonly selected: number;
-  /** Первая видимая строка. */
-  readonly scroll: number;
+  /** Какие строки списка видны. */
+  readonly scroll: ScrollWindow;
 }
 
 const TITLES: Record<PileKind, string> = { draw: 'DRAW PILE', discard: 'DISCARD' };
@@ -47,6 +47,7 @@ const BODY_HEIGHT = Y + HEIGHT - PADDING - BODY_Y;
 const LIST_X = X + PADDING;
 const LIST_WIDTH = 140;
 const SCROLL_WIDTH = 4;
+const SCROLL_STYLE: ScrollBarStyle = { borders: [SCROLL_TRACK], fill: HAND_FILL, thumb: SCROLL_THUMB };
 const SCROLL_X = LIST_X + LIST_WIDTH - SCROLL_WIDTH;
 const ROW_WIDTH = SCROLL_X - 3 - LIST_X;
 const ROW_HEIGHT = 18;
@@ -79,11 +80,11 @@ export function drawPileList(screen: FrameBuffer, resources: Resources, state: P
     drawTextCentered(screen, BODY_Y + 4, text, TEXT_DIM, LIST_X, LIST_WIDTH);
     return;
   }
-  const last = Math.min(state.cards.length, state.scroll + PILE_LIST_ROWS);
-  for (let i = state.scroll; i < last; i++) {
-    drawRow(screen, state.cards[i]!, BODY_Y + (i - state.scroll) * ROW_STEP, i === state.selected);
+  const { first, end } = state.scroll;
+  for (let i = first; i < end; i++) {
+    drawRow(screen, state.cards[i]!, BODY_Y + (i - first) * ROW_STEP, i === state.selected);
   }
-  drawScrollBar(screen, state.cards.length, state.scroll);
+  drawScrollBar(screen, SCROLL_X, BODY_Y, SCROLL_WIDTH, BODY_HEIGHT, state.scroll, SCROLL_STYLE);
   drawDetail(screen, resources, card);
 }
 
@@ -93,20 +94,6 @@ function drawRow(screen: FrameBuffer, card: Card, y: number, selected: boolean):
   drawText(screen, LIST_X + 5, textY, CARD_NAMES[card.kind], TEXT_LIGHT);
   const value = cardValue(card);
   if (value !== null) drawTextRight(screen, LIST_X + ROW_WIDTH - 5, textY, String(value), CARD_VALUE);
-}
-
-/** Полоса прокрутки: ползунок — видимая часть списка; весь список виден — во всю высоту. */
-function drawScrollBar(screen: FrameBuffer, count: number, scroll: number): void {
-  screen.strokeRect(SCROLL_X, BODY_Y, SCROLL_WIDTH, BODY_HEIGHT, SCROLL_TRACK);
-  const track = BODY_HEIGHT - 2;
-  const hidden = count - PILE_LIST_ROWS;
-  if (hidden <= 0) {
-    screen.fillRect(SCROLL_X + 1, BODY_Y + 1, SCROLL_WIDTH - 2, track, SCROLL_THUMB);
-    return;
-  }
-  const thumb = Math.max(6, Math.floor((track * PILE_LIST_ROWS) / count));
-  const offset = Math.round(((track - thumb) * scroll) / hidden);
-  screen.fillRect(SCROLL_X + 1, BODY_Y + 1 + offset, SCROLL_WIDTH - 2, thumb, SCROLL_THUMB);
 }
 
 /** Подробно: карта, как в руке, под ней название и описание. */

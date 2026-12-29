@@ -29,6 +29,10 @@ export {
   linear,
   type Easing,
 } from "./animation/easing.ts";
+export { MAX_VOICES, type PlayOptions, type SoundPlayer } from "./audio/AudioMixer.ts";
+export { SAMPLE_RATE, Sound } from "./audio/Sound.ts";
+export { synthesize, type Tone, type Wave } from "./audio/synthesize.ts";
+export { stories, type Story, type StorySet } from "./stories/stories.ts";
 export { Assets } from "./assets/Assets.ts";
 export { FrameBuffer } from "./graphics/FrameBuffer.ts";
 export { Camera, type CameraOptions, type WorldRect } from "./graphics/Camera.ts";
@@ -77,6 +81,8 @@ export {
   type ButtonIcons,
   type ButtonIconStyle,
 } from "./ui/ButtonIcon.ts";
+export { drawScrollBar, type ScrollBarStyle } from "./ui/ScrollBar.ts";
+export { ScrollWindow, type ScrollWindowOptions } from "./ui/ScrollWindow.ts";
 export { GridLayout, type GridLayoutOptions } from "./ui/GridLayout.ts";
 export { Random, randomSeed } from "./math/Random.ts";
 export { clamp } from "./math/clamp.ts";
