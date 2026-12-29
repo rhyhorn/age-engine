@@ -1,8 +1,8 @@
 import { Button, drawPanel, drawTextCentered, randomSeed, type FrameBuffer, type Scene, type SceneContext } from 'age';
 import { ACCENT, BG, FRAME } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { drawGame } from '../view.ts';
-import { Well } from '../well.ts';
+import { drawGame } from '../ui/wellView.ts';
+import { Well } from '../rules/well.ts';
 import { GameOverScene } from './GameOverScene.ts';
 
 const MOVE_REPEAT_DELAY = 10;

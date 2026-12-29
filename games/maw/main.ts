@@ -1,7 +1,7 @@
 import { SceneManager, type Game } from 'age';
 import { loadResources } from './resources.ts';
-import { createRoomScene } from './run/rooms.ts';
-import { Run } from './run/run.ts';
+import { createRoomScene } from './scenes/rooms.ts';
+import { Run } from './rules/run.ts';
 
 export default function createGame(): Game {
   let scenes: SceneManager;

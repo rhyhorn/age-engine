@@ -1,10 +1,10 @@
 import { Menu, SCREEN_HEIGHT, drawTextCentered, slideLeft, type FrameBuffer, type Scene, type SceneContext } from 'age';
-import type { Difficulty } from '../ai/bot.ts';
+import type { Difficulty } from '../rules/bot.ts';
 import { ACCENT, PANEL_BG, TEXT } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { DARK, KINDS, LIGHT, otherSide } from '../rules/piece.ts';
-import { HEX_WIDTH, ROW_PITCH } from '../view/layout.ts';
-import { MatchScene } from './MatchScene.ts';
+import { DARK, KINDS, LIGHT, otherSide } from '../entities/piece.ts';
+import { HEX_WIDTH, ROW_PITCH } from '../ui/layout.ts';
+import { MatchScene } from './match/MatchScene.ts';
 import { RulesScene } from './RulesScene.ts';
 
 const DECOR_TOP = 70;

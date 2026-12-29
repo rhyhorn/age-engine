@@ -1,8 +1,8 @@
 import { Sprite, buttonIcons, richText, spriteSheet, type Assets, type Bitmap, type ButtonIcons, type RichText } from 'age';
 import { TEXT, UPGRADE_FILL } from './palette.ts';
-import type { ItemKind, ResourceKind } from './underground/Inventory.ts';
-import { ARTIFACT_SIZE, TILE_SIZE } from './underground/layout.ts';
-import type { UpgradeKind, UpgradeStatus } from './upgrades/Upgrades.ts';
+import type { ItemKind, ResourceKind } from './entities/Inventory.ts';
+import { ARTIFACT_SIZE, TILE_SIZE } from './entities/mine/layout.ts';
+import type { UpgradeKind, UpgradeStatus } from './entities/Upgrades.ts';
 
 // Размеры кадров ближнего вида; у дальнего они умножаются на его масштаб.
 const FLASH_SIZE = 12;

@@ -1,9 +1,9 @@
 import { Random, randomSeed, type Scene } from 'age';
-import { Run } from '../machine/Run.ts';
+import { Run } from '../rules/Run.ts';
 import type { Resources } from '../resources.ts';
-import { MachineScene } from './MachineScene.ts';
-import { MapScene } from './MapScene.ts';
-import { PackScene } from './PackScene.ts';
+import { MachineScene } from './machine/MachineScene.ts';
+import { MapScene } from './map/MapScene.ts';
+import { PackScene } from './pack/PackScene.ts';
 
 /** Экран, на котором сейчас партия: автомат в точке, укладка рюкзака или карта. */
 export function sceneFor(resources: Resources, run: Run): Scene {

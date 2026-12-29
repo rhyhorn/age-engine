@@ -1,7 +1,7 @@
 import { Button, drawTextCentered, type FrameBuffer, type Scene, type SceneContext } from 'age';
-import type { Hints } from '../hints.ts';
+import type { Hints } from '../ui/hints.ts';
 import { HUD_BG, TEXT, TEXT_DIM } from '../palette.ts';
-import { PlayScene } from './PlayScene.ts';
+import { PlayScene } from './play/PlayScene.ts';
 
 export class TitleScene implements Scene {
   private readonly hints: Hints;

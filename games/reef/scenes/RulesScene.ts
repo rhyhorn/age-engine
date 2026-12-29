@@ -9,8 +9,8 @@ import {
 } from 'age';
 import { ACCENT, PANEL_BG, TEXT, TEXT_DIM } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { KINDS, LIGHT } from '../rules/piece.ts';
-import { PIECE_NAME, PIECE_RULE } from '../view/pieceInfo.ts';
+import { KINDS, LIGHT } from '../entities/piece.ts';
+import { PIECE_NAME, PIECE_RULE } from '../ui/pieceInfo.ts';
 import { TitleScene } from './TitleScene.ts';
 
 const GENERAL_RULES = [

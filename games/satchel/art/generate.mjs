@@ -1,7 +1,7 @@
 // Пиксель-арт satchel (символы и окружение — как в reels): символы барабанов, значок монеты, лодка Харона и берега карты.
 // Запуск из корня репозитория:
 //   node games/satchel/art/generate.mjs
-// Пишет PNG в games/satchel/assets/. Символы — листы кадров, порядок — как в view/symbolSprites.ts.
+// Пишет PNG в games/satchel/assets/. Символы — листы кадров, порядок — как в entities/symbols/symbolSprites.ts.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asciiPainter, createImage, setPixel, writePngs } from '../../../tools/pixelart.mjs';

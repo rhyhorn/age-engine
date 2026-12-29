@@ -1,6 +1,6 @@
 import { SceneManager, type Game } from 'age';
 import { loadResources } from './resources.ts';
-import { DefenseScene } from './scenes/DefenseScene.ts';
+import { DefenseScene } from './scenes/defense/DefenseScene.ts';
 
 export default function createGame(): Game {
   let scenes: SceneManager;

@@ -1,7 +1,7 @@
 import { Board } from './Board.ts';
 import type { Cell } from './hex.ts';
 import { bridgeCells, moveTargets, placementTargets } from './moves.ts';
-import { KINDS, LIGHT, otherSide, type Kind, type Side } from './piece.ts';
+import { KINDS, LIGHT, otherSide, type Kind, type Side } from '../entities/piece.ts';
 
 export type Action =
   | { readonly type: 'place'; readonly kind: Kind; readonly to: Cell }

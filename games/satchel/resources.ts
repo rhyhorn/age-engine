@@ -1,14 +1,14 @@
 import { buttonIcons, richText, Sprite, spriteSheet, type Assets, type RichText } from 'age';
 import { createSounds, type Sounds } from './audio/sounds.ts';
 import { BUTTON, BUTTON_OFF, BUTTON_OFF_TEXT, BUTTON_TEXT, CABINET, HINT } from './palette.ts';
-import { ARTIFACT_IDS, type ArtifactId } from './machine/artifacts.ts';
-import type { Reward } from './machine/RunMap.ts';
-import { SYMBOL_IDS, type SymbolId } from './machine/symbols.ts';
-import { createBones } from './view/bones.ts';
-import { shrinkSymbols } from './view/miniSymbols.ts';
-import { RiverStore } from './view/RiverStore.ts';
-import type { ShiftIcon } from './view/ShiftCounter.ts';
-import { sliceSymbols, type SymbolSprites } from './view/symbolSprites.ts';
+import { ARTIFACT_IDS, type ArtifactId } from './entities/artifacts.ts';
+import type { Reward } from './rules/RunMap.ts';
+import { SYMBOL_IDS, type SymbolId } from './entities/symbols/symbols.ts';
+import { createBones } from './ui/bones.ts';
+import { shrinkSymbols } from './entities/symbols/miniSymbols.ts';
+import { RiverStore } from './scenes/map/RiverStore.ts';
+import type { ShiftIcon } from './ui/ShiftCounter.ts';
+import { sliceSymbols, type SymbolSprites } from './entities/symbols/symbolSprites.ts';
 
 export interface Resources {
   readonly sounds: Sounds;

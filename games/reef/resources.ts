@@ -1,7 +1,7 @@
 import { buttonIcons, namedSprites, richText, spriteSheet, type Assets, type Bitmap, type RichText, type Sprite } from 'age';
 import { PANEL_BG, TEXT_DIM } from './palette.ts';
-import { DARK, KINDS, LIGHT, type Kind, type Side } from './rules/piece.ts';
-import { HEX_HEIGHT, HEX_WIDTH, TILE_HEIGHT } from './view/layout.ts';
+import { DARK, KINDS, LIGHT, type Kind, type Side } from './entities/piece.ts';
+import { HEX_HEIGHT, HEX_WIDTH, TILE_HEIGHT } from './ui/layout.ts';
 
 export interface Markers {
   readonly cursor: Sprite;

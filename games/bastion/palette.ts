@@ -1,5 +1,10 @@
-import { rgb } from 'age';
-import type { DayNightColor } from './defense/daylight.ts';
+import { rgb, type Color } from 'age';
+
+/** Цвет, который меняется со временем суток. */
+export interface DayNightColor {
+  readonly day: Color;
+  readonly night: Color;
+}
 
 // Фон меняется от дня к ночи.
 export const SKY_TOP: DayNightColor = { day: rgb(58, 56, 104), night: rgb(6, 6, 20) };

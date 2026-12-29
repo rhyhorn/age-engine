@@ -2,19 +2,19 @@ import {
   Button, DPAD, SCREEN_WIDTH, blink, clamp, drawCorners, drawPanel, drawText, drawTextCentered, drawTextRight, measureText,
   type Color, type FrameBuffer, type RichText, type Scene, type SceneContext,
 } from 'age';
-import type { BaseHealth } from '../defense/BaseHealth.ts';
-import { drawBaseHealth, drawRepairPreview, drawResourcePanel } from '../defense/hud.ts';
+import type { BaseHealth } from '../entities/BaseHealth.ts';
+import { drawBaseHealth, drawRepairPreview, drawResourcePanel } from '../ui/hud.ts';
 import {
   TEXT, TEXT_DIM, TEXT_WARNING, UPGRADE_AVAILABLE, UPGRADE_FILL, UPGRADE_LOCKED, UPGRADE_OPEN,
 } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import type { Inventory } from '../underground/Inventory.ts';
-import { REPAIR_AMOUNT, REPAIR_COST, buyRepair } from '../upgrades/repair.ts';
+import type { Inventory } from '../entities/Inventory.ts';
+import { REPAIR_AMOUNT, REPAIR_COST, buyRepair } from '../rules/repair.ts';
 import {
   UPGRADE_BONUSES, UPGRADE_COSTS, type UpgradeKind, type UpgradeStatus, type Upgrades,
-} from '../upgrades/Upgrades.ts';
-import { Backdrop } from './Backdrop.ts';
-import { PANEL } from './panel.ts';
+} from '../entities/Upgrades.ts';
+import { Backdrop } from '../ui/Backdrop.ts';
+import { PANEL } from '../ui/panel.ts';
 
 const PANEL_WIDTH = 200;
 const PANEL_HEIGHT = 204;

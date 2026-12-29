@@ -1,6 +1,6 @@
 # Game structure
 
-This is the recommended structure for all new games. Every game has the same
+This is the recommended structure for all games. Every game has the same
 top-level folders, so that anyone who opens an unfamiliar game knows where to
 look. The idea comes from
 [Feature-Sliced Design](https://feature-sliced.design): code is split into
@@ -48,6 +48,8 @@ Besides the layers, a game may have `audio/` (shared sounds), `stories/`
 - Folders inside `scenes/` do not import each other, and neither do folders
   inside `entities/`. The only exception is a scene that switches to another
   scene.
+- A file directly in a layer, such as `entities/grid.ts` or `scenes/flow.ts`, is
+  shared by the whole layer: neighbouring folders may import it.
 - `palette.ts` and the `Resources` type are for `scenes/` and `ui/`.
 
 If two entities affect each other, the code that connects them is a rule. For
@@ -63,11 +65,11 @@ the shield or the bat.
   have;
 - imports that go up or between neighbouring folders;
 - rules that depend on the screen, even through other files. From `'age'`, rules
-  may use only the [math](api/math.md) module, `DPAD`, `DIAGONAL` and
-  `TICKS_PER_SECOND`.
+  may use only pure calculations: the [math](api/math.md) module, `lerp`,
+  `lerpPoint`, easing functions, `DPAD`, `DIAGONAL`, `SCREEN_WIDTH`,
+  `SCREEN_HEIGHT` and `TICKS_PER_SECOND`.
 
-New games are checked automatically. Games written before the layers appeared
-are skipped; to check one of them anyway, pass its name:
+Every game is checked automatically. To check a single one, pass its name:
 `npm run check:structure swarm`.
 
 ## Where to put a file
@@ -77,6 +79,14 @@ are skipped; to check one of them anyway, pass its name:
   artifact. A hit animation or a turning reel is part of a scene.
 - **A setting of one entity** goes to `entities/`, **an interaction** to
   `rules/`.
+
+## Folder or file
+
+A single file does not need a folder: `entities/card.ts`,
+`scenes/TitleScene.ts`. Make a folder when a scene or a kind of entity has
+several files. When several scenes switch between each other, put the
+transitions into one file, such as `scenes/flow.ts`: then scenes do not have to
+know about each other.
 
 ## One file per instance
 

@@ -1,8 +1,8 @@
 import { Menu, SCREEN_HEIGHT, SCREEN_WIDTH, drawTextCentered, slideLeft, type FrameBuffer, type Scene, type SceneContext } from 'age';
-import { ACE, JACK, KING, QUEEN, type Card } from '../cards/card.ts';
+import { ACE, JACK, KING, QUEEN, type Card } from '../entities/card.ts';
 import { BUTTON_TEXT_SELECTED, DIM, GOLD, ROOM, TEXT } from '../palette.ts';
 import { cardSprite, type Resources } from '../resources.ts';
-import { TableScene } from './TableScene.ts';
+import { TableScene } from './table/TableScene.ts';
 
 // Веер из стрита-флеша — заставка: проверка поворота спрайтов на картах.
 const FAN: readonly Card[] = [

@@ -1,6 +1,6 @@
 import { SmallFont, Sprite, buttonIcons, namedSprites, richText, spriteSheet, type Assets, type Bitmap, type RichText } from 'age';
-import type { PortraitName } from './cards/card.ts';
-import { DIE_SIDES, type Die, type DieColor } from './dice/dice.ts';
+import type { PortraitName } from './entities/card.ts';
+import { DIE_SIDES, type Die, type DieColor } from './entities/dice.ts';
 import { HINT_ICON, INK } from './palette.ts';
 
 /** Подсказки с иконками кнопок — разобраны один раз при загрузке. */

@@ -1,6 +1,6 @@
 import { Random, randomSeed, SceneManager, type Game } from 'age';
-import { Run } from './machine/Run.ts';
-import { parseSavedGame } from './machine/savedGame.ts';
+import { Run } from './rules/Run.ts';
+import { parseSavedGame } from './rules/savedGame.ts';
 import { loadResources } from './resources.ts';
 import { sceneFor } from './scenes/sceneFor.ts';
 

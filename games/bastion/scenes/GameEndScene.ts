@@ -3,8 +3,8 @@ import {
 } from 'age';
 import { ARTIFACT_LIGHT, HEALTH_FILL, TEXT, TEXT_DIM } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { Backdrop } from './Backdrop.ts';
-import { PANEL } from './panel.ts';
+import { Backdrop } from '../ui/Backdrop.ts';
+import { PANEL } from '../ui/panel.ts';
 
 const PANEL_WIDTH = 160;
 const PANEL_X = (SCREEN_WIDTH - PANEL_WIDTH) / 2;

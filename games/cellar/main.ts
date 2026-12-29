@@ -1,5 +1,5 @@
 import { SceneManager, type Game } from 'age';
-import { createHints } from './hints.ts';
+import { createHints } from './ui/hints.ts';
 import { TitleScene } from './scenes/TitleScene.ts';
 
 export default function createGame(): Game {

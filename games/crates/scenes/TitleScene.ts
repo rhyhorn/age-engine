@@ -7,10 +7,10 @@ import {
   type Scene,
   type SceneContext,
 } from 'age';
-import { GRID_COLUMNS, GRID_ROWS, TILE_SIZE } from '../grid.ts';
+import { GRID_COLUMNS, GRID_ROWS, TILE_SIZE } from '../entities/grid.ts';
 import { ACCENT, HUD_LABEL, HUD_VALUE, PANEL_BG } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { LevelScene } from './LevelScene.ts';
+import { LevelScene } from './level/LevelScene.ts';
 
 const DECOR_ROW = 5;
 const DECOR_FIRST_COLUMN = 7;

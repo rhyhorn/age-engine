@@ -1,5 +1,5 @@
 import { DIRECTIONS, neighbor, type Cell } from './hex.ts';
-import { DARK, KINDS, LIGHT, PIECE_COUNT, type Kind, type Piece, type Side } from './piece.ts';
+import { DARK, KINDS, LIGHT, PIECE_COUNT, type Kind, type Piece, type Side } from '../entities/piece.ts';
 
 /** Фишки на поле (стопками) и в запасе. Правил ходов не знает. */
 export class Board {

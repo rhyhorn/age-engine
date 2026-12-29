@@ -1,7 +1,7 @@
 import { SceneManager, randomSeed, type Game } from 'age';
 import { loadResources } from './resources.ts';
-import { battleScene } from './run/flow.ts';
-import { newRun } from './run/run.ts';
+import { battleScene } from './scenes/flow.ts';
+import { newRun } from './rules/run.ts';
 
 export default function createGame(): Game {
   let scenes: SceneManager;

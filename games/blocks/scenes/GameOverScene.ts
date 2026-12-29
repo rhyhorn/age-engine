@@ -11,8 +11,8 @@ import {
 } from 'age';
 import { ACCENT, BG, DIM, FG, FRAME } from '../palette.ts';
 import type { Resources } from '../resources.ts';
-import { drawGame } from '../view.ts';
-import type { Well } from '../well.ts';
+import { drawGame } from '../ui/wellView.ts';
+import type { Well } from '../rules/well.ts';
 import { PlayScene } from './PlayScene.ts';
 
 /** Пауза перед тем, как экран примет нажатие: кнопку, которой роняли фигуру, могут жать по инерции. */

@@ -372,7 +372,7 @@ const END_TURN = [
 ];
 
 /**
- * Картинки врагов по видам — ключи как в `ENEMY_TYPES` (enemies/enemyTypes.ts). Каждый вид даёт
+ * Картинки врагов по видам — ключи как в `ENEMY_TYPES` (entities/enemyTypes.ts). Каждый вид даёт
  * `sprites/<вид>.png` (покой, кадры `BUG_IDLE`) и `sprites/<вид>Death.png` (гибель, кадры
  * `BUG_DEATH`); resources.ts загружает их по тем же ключам.
  */

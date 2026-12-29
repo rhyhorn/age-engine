@@ -1,5 +1,5 @@
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from 'age';
-import { BOARD_SIZE, colOf, rowOf } from '../dungeon/board.ts';
+import { BOARD_SIZE, colOf, rowOf } from '../rules/board.ts';
 
 /**
  * Размеры спрайтов, по которым строится экран. Картинки в assets/sprites (art/generate.mjs)

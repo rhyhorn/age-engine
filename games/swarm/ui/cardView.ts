@@ -1,5 +1,5 @@
 import { drawPanel, drawTextRight, type FrameBuffer } from 'age';
-import { cardValue, type Card } from '../cards/card.ts';
+import { cardValue, type Card } from '../entities/card.ts';
 import { CARD_DISABLED_EDGE, CARD_DISABLED_TEXT, CARD_EDGE, CARD_FILL, CARD_SELECTED, CARD_VALUE } from '../palette.ts';
 import type { Resources } from '../resources.ts';
 

@@ -1,6 +1,6 @@
 import type { Board } from './Board.ts';
 import { DIRECTIONS, ORIGIN, neighbor, sideCells, type Cell } from './hex.ts';
-import type { Side } from './piece.ts';
+import type { Side } from '../entities/piece.ts';
 
 const URCHIN_STEPS = 3;
 

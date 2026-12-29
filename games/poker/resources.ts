@@ -2,7 +2,7 @@ import {
   FrameBuffer, Sprite, buttonIcons, drawText, measureText, namedSprites, richText, spriteSheet,
   type Assets, type Bitmap, type RichText,
 } from 'age';
-import { SUITS, cardIndex, isRed, newDeck, rankLabel, type Card, type Suit } from './cards/card.ts';
+import { SUITS, cardIndex, isRed, newDeck, rankLabel, type Card, type Suit } from './entities/card.ts';
 import { DIM, ROOM, SUIT_BLACK, SUIT_RED } from './palette.ts';
 
 /** Один размер карт: лица всех 52 карт (по `cardIndex`) и рубашка. */

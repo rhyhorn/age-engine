@@ -1,7 +1,7 @@
 import { Button, Menu, SCREEN_WIDTH, drawPanel, drawTextCentered, type FrameBuffer, type Scene, type SceneContext } from 'age';
 import { PANEL_FILL, TEXT, TEXT_DIM, UPGRADE_OPEN } from '../palette.ts';
-import { Backdrop } from './Backdrop.ts';
-import { PANEL } from './panel.ts';
+import { Backdrop } from '../ui/Backdrop.ts';
+import { PANEL } from '../ui/panel.ts';
 
 const PANEL_WIDTH = 120;
 const PANEL_HEIGHT = 68;

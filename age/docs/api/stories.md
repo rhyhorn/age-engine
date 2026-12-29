@@ -13,7 +13,7 @@ finds them by itself. Each file exports one set as `default`:
 import { stories } from 'age';
 import { loadResources } from '../resources.ts';
 import { BattleScene } from '../scenes/BattleScene.ts';
-import { drawCard } from '../view/card.ts';
+import { drawCard } from '../ui/card.ts';
 
 export default stories('Battle', loadResources, {
   // Drawing only.

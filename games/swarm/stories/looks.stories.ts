@@ -1,15 +1,15 @@
 import { animationFrame, drawText, drawTextCentered, stories, type FrameBuffer, type Sprite, type SpriteAnimation, type Story } from 'age';
-import { ACTIONS_PER_TURN } from '../battle/battle.ts';
-import { drawField, type DyingView, type EnemyView } from '../battle/view/field.ts';
-import { drawHand } from '../battle/view/hand.ts';
-import { CELL_SIZE, cellX, cellY, HAND_Y } from '../battle/view/layout.ts';
-import { CARD_NAMES, MAX_COST, type Card } from '../cards/card.ts';
-import { damageCard, rewardPool } from '../cards/pools.ts';
-import { ENEMY_KINDS, ENEMY_TYPES } from '../enemies/enemyTypes.ts';
-import { ROWS } from '../field/grid.ts';
+import { ACTIONS_PER_TURN } from '../rules/battle.ts';
+import { drawField, type DyingView, type EnemyView } from '../scenes/battle/field.ts';
+import { drawHand } from '../scenes/battle/hand.ts';
+import { CELL_SIZE, cellX, cellY, HAND_Y } from '../scenes/battle/layout.ts';
+import { CARD_NAMES, MAX_COST, type Card } from '../entities/card.ts';
+import { damageCard, rewardPool } from '../rules/pools.ts';
+import { ENEMY_KINDS, ENEMY_TYPES } from '../entities/enemyTypes.ts';
+import { ROWS } from '../rules/grid.ts';
 import { BACKGROUND, DANGER_FILL, TEXT_DIM, TEXT_LIGHT } from '../palette.ts';
 import { loadResources, type Resources } from '../resources.ts';
-import { newRun } from '../run/run.ts';
+import { newRun } from '../rules/run.ts';
 import { CARD_LIFT, CARD_WIDTH, drawCard, type CardLook } from '../ui/cardView.ts';
 
 const LABEL_X = 6;

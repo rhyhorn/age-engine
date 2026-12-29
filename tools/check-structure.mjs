@@ -7,12 +7,6 @@ import { fileURLToPath } from "node:url";
 
 const DOCS = "age/docs/game-structure.md";
 
-// Игры, написанные до появления слоёв. Переложил игру на слои — убери её
-// отсюда. Новые игры сюда не добавлять.
-const LEGACY_GAMES = [
-  "bastion", "blocks", "cellar", "crates", "duel", "maw", "pips", "poker", "reef", "satchel", "swarm",
-];
-
 /** Снизу вверх: слой импортирует только себя и те, что раньше в списке. */
 const LAYERS = ["entities", "rules", "ui", "scenes"];
 /** Слои, внутри которых соседние папки не знают друг о друге. */
@@ -20,8 +14,12 @@ const ISOLATED_LAYERS = ["entities", "scenes"];
 const OTHER_FOLDERS = ["art", "assets", "audio", "stories"];
 const ROOT_FILES = ["main.ts", "palette.ts", "resources.ts"];
 
-/** Что правилам можно брать из движка, кроме всего модуля math. */
-const RULES_API = ["DIAGONAL", "DPAD", "DpadDirection", "DpadEntry", "TICKS_PER_SECOND"];
+/** Модули движка, которые правилам доступны целиком: чистые вычисления. */
+const RULES_MODULES = ["./math/", "./animation/easing.ts"];
+/** Что ещё правилам можно брать из движка: таблицы, числа и чистые функции. */
+const RULES_API = [
+  "DIAGONAL", "DPAD", "DpadDirection", "DpadEntry", "SCREEN_HEIGHT", "SCREEN_WIDTH", "TICKS_PER_SECOND", "lerp", "lerpPoint",
+];
 
 const r = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 
@@ -53,15 +51,17 @@ function importedNames(clause) {
 }
 
 function engineRulesApi() {
-  const math = importsOf(r("age/src/index.ts")).filter(({ from }) => from.startsWith("./math/"));
-  return new Set([...RULES_API, ...math.flatMap(({ names }) => names)]);
+  const modules = importsOf(r("age/src/index.ts")).filter(({ from }) => RULES_MODULES.some((module) => from.startsWith(module)));
+  return new Set([...RULES_API, ...modules.flatMap(({ names }) => names)]);
 }
 
 function checkGame(name, rulesApi) {
   const root = r(`games/${name}`);
   const problems = [];
   for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.isDirectory() && ![...LAYERS, ...OTHER_FOLDERS].includes(entry.name)) {
+    const isKnownFolder = [...LAYERS, ...OTHER_FOLDERS].includes(entry.name);
+    // Папка без кода (заметки, черновики) структуре не мешает.
+    if (entry.isDirectory() && !isKnownFolder && sourceFiles(`${root}/${entry.name}`).length > 0) {
       problems.push(`${entry.name}/ — такой папки в структуре нет: слои — ${[...LAYERS].reverse().join(", ")}`);
     }
     if (entry.isFile() && entry.name.endsWith(".ts") && !ROOT_FILES.includes(entry.name)) {
@@ -82,20 +82,28 @@ function checkGame(name, rulesApi) {
 }
 
 function importProblem(file, target) {
-  const [layer, folder] = file.split("/");
-  const [targetLayer, targetFolder] = target.split("/");
+  const [layer] = file.split("/");
+  const [targetLayer] = target.split("/");
   if (target.startsWith("..")) return "игра не импортирует код за пределами своей папки";
   if (layer === "audio" && LAYERS.includes(targetLayer)) return "audio/ не зависит от слоёв";
   if (!LAYERS.includes(layer)) return null;
   if (target === "main.ts" || targetLayer === "stories") return `${targetLayer} не импортируют из слоёв`;
   if (LAYERS.indexOf(targetLayer) > LAYERS.indexOf(layer)) return `${layer}/ не импортирует ${targetLayer}/ — слой выше`;
 
-  const areNeighbours = layer === targetLayer && folder !== targetFolder;
-  if (!areNeighbours || !ISOLATED_LAYERS.includes(layer)) return null;
+  if (layer !== targetLayer || !ISOLATED_LAYERS.includes(layer)) return null;
+  // Файл прямо в слое, а не в его папке, — общий для всего слоя.
+  const [folder, targetFolder] = [folderInLayer(file), folderInLayer(target)];
+  if (folder === null || targetFolder === null || folder === targetFolder) return null;
   // Сцены переключаются друг на друга, поэтому саму соседнюю сцену импортировать можно.
   if (layer === "scenes" && target.endsWith("Scene.ts")) return null;
   const remedy = layer === "entities" ? "связь сущностей — в rules/" : "общее для сцен — в ui/";
   return `соседние папки ${layer}/ не импортируют друг друга, ${remedy}`;
+}
+
+/** `entities/enemies/Bat.ts` → `enemies`; у файла прямо в слое — null. */
+function folderInLayer(file) {
+  const parts = file.split("/");
+  return parts.length > 2 ? parts[1] : null;
 }
 
 /** Всё, до чего rules/ дотягивается по импортам, должно работать без экрана. */
@@ -130,7 +138,7 @@ if (unknown.length > 0) {
 }
 
 const rulesApi = engineRulesApi();
-const names = requested.length > 0 ? requested : games.filter((name) => !LEGACY_GAMES.includes(name));
+const names = requested.length > 0 ? requested : games;
 let failed = false;
 for (const name of names) {
   const problems = checkGame(name, rulesApi);

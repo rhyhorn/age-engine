@@ -2,9 +2,9 @@ import {
   buttonIcons, frameSequence, namedSprites, richText, spriteSheet,
   type Assets, type Bitmap, type ButtonIcons, type RichText, type Sprite, type SpriteAnimation,
 } from 'age';
-import { ENEMY_KINDS, type EnemyKind } from './enemies/enemyTypes.ts';
-import type { CardKind } from './cards/card.ts';
-import type { BattleResult } from './battle/view/result.ts';
+import { ENEMY_KINDS, type EnemyKind } from './entities/enemyTypes.ts';
+import type { CardKind } from './entities/card.ts';
+import type { BattleResult } from './scenes/battle/result.ts';
 import { BUTTON_ICON, BUTTON_ICON_HELD, BUTTON_LETTER, BUTTON_LETTER_HELD } from './palette.ts';
 
 /** Порядок картинок в cards.png — как ключи `ART` в art/generate.mjs. */

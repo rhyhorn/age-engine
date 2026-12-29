@@ -1,6 +1,6 @@
 import { Sprite, namedSprites, spriteSheet, type Assets, type Bitmap } from 'age';
-import type { Facing } from './battle/fighter.ts';
-import { CARD_ICONS, type CardIcon } from './cards/types.ts';
+import type { Facing } from './entities/fighters/fighter.ts';
+import { CARD_ICONS, type CardIcon } from './entities/cards/types.ts';
 
 const FIGHTER_SIZE = 36;
 

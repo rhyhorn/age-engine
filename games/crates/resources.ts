@@ -1,7 +1,7 @@
 import { buttonIcons, richText, type Assets, type RichText } from 'age';
 import { HUD_LABEL, PANEL_BG } from './palette.ts';
-import { slicePlayer, type PlayerAnimations } from './player.ts';
-import { sliceTiles, type TileSprites } from './tiles.ts';
+import { slicePlayer, type PlayerAnimations } from './entities/player.ts';
+import { sliceTiles, type TileSprites } from './entities/tiles.ts';
 
 /** Подсказки с иконками кнопок — разобраны один раз при загрузке. */
 export interface Hints {

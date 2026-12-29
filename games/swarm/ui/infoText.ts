@@ -1,5 +1,5 @@
 import { drawText, LINE_HEIGHT, wrapText, type FrameBuffer, type RichText } from 'age';
-import { CARD_NAMES, cardDescription, cardValue, type Card } from '../cards/card.ts';
+import { CARD_NAMES, cardDescription, cardValue, type Card } from '../entities/card.ts';
 import { CARD_SELECTED, CARD_VALUE, TEXT_LIGHT } from '../palette.ts';
 
 /** Что показать в блоке описания: заголовок золотом и текст с переносом по словам. */

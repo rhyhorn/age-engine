@@ -66,7 +66,7 @@ function cardSheet(width, height) {
   return image;
 }
 
-// Масти в порядке SUITS из cards/card.ts: трефы, бубны, червы, пики.
+// Масти в порядке SUITS из entities/card.ts: трефы, бубны, червы, пики.
 const SUITS = {
   clubs: [
     '...kkk...',

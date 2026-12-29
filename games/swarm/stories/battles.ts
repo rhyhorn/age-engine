@@ -1,13 +1,13 @@
 import { Random } from 'age';
-import { Battle } from '../battle/battle.ts';
-import { BattleScene } from '../battle/BattleScene.ts';
-import type { CardKind } from '../cards/card.ts';
-import { Deck } from '../cards/deck.ts';
-import { createEnemy, type Enemy } from '../enemies/enemy.ts';
-import type { EnemyKind } from '../enemies/enemyTypes.ts';
-import { COLUMNS, ROWS, type Cell } from '../field/grid.ts';
+import { Battle } from '../rules/battle.ts';
+import { BattleScene } from '../scenes/battle/BattleScene.ts';
+import type { CardKind } from '../entities/card.ts';
+import { Deck } from '../rules/deck.ts';
+import { createEnemy, type Enemy } from '../rules/enemy.ts';
+import type { EnemyKind } from '../entities/enemyTypes.ts';
+import { COLUMNS, ROWS, type Cell } from '../rules/grid.ts';
 import type { Resources } from '../resources.ts';
-import { newRun } from '../run/run.ts';
+import { newRun } from '../rules/run.ts';
 
 const SHIP = 'S';
 const ENEMIES: Readonly<Record<string, EnemyKind>> = { B: 'bug', G: 'gunner' };
